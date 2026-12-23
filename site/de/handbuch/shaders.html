@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Deine eigenen Shader - NyrexVJ-Handbuch</title>
-<meta name="description" content="Ein Shader ist ein kleines Programm, das die Grafikkarte für jeden Pixel des Bildes ausführt. In NyrexVJ kann eine Shader-Datei ein Clip, ein Effekt oder ein...">
+<meta name="description" content="Ein Shader ist ein kleines Programm, das die Grafikkarte für jeden Pixel des Bildes ausführt.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,56 +19,45 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/shaders.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/shaders.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -76,40 +65,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html" aria-current="page">Deine eigenen Shader</a>
-<ul><li><a href="#shader-clip">Einen Shader-Clip machen</a></li><li><a href="#shader-writing">Einen Shader Schritt für Schritt schreiben</a></li><li><a href="#shader-folder">Der Shader-Ordner</a></li><li><a href="#shader-styles">Zwei Stile</a></li><li><a href="#shader-passes">Transparenz und mehrere Durchgänge</a></li><li><a href="#isf">ISF-Dateien</a></li><li><a href="#shader-controls">Regler für deinen Shader</a></li><li><a href="#shader-filters">Bildfilter</a></li><li><a href="#shader-transitions">Übergänge als Shader-Dateien</a></li><li><a href="#shader-editor">Der Shader-Editor</a></li><li><a href="#shader-editor-tools">Suchen, Ersetzen, Zeilen und Bausteine</a></li><li><a href="#shader-plugins">Plugin-Effektformate</a></li><li><a href="#ffgl-plugins">FFGL-Plugins</a></li><li><a href="#shader-trouble">Was schiefgehen kann</a></li><li><a href="#shader-tested">Getestet und nicht ausprobiert</a></li></ul>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -117,27 +127,50 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html" aria-current="page">Deine eigenen Shader</a>
+<ul><li><a href="#shader-clip">Einen Shader-Clip machen</a></li><li><a href="#shader-writing">Einen Shader Schritt für Schritt schreiben</a></li><li><a href="#shader-folder">Der Shader-Ordner</a></li><li><a href="#shader-styles">Zwei Stile</a></li><li><a href="#shader-passes">Transparenz und mehrere Durchgänge</a></li><li><a href="#isf">ISF-Dateien</a></li><li><a href="#shader-controls">Regler für deinen Shader</a></li><li><a href="#shader-filters">Bildfilter</a></li><li><a href="#shader-transitions">Übergänge als Shader-Dateien</a></li><li><a href="#shader-editor">Der Shader-Editor</a></li><li><a href="#shader-editor-tools">Suchen, Ersetzen, Zeilen und Bausteine</a></li><li><a href="#shader-plugins">Plugin-Effektformate</a></li><li><a href="#ffgl-plugins">FFGL-Plugins</a></li><li><a href="#shader-trouble">Was schiefgehen kann</a></li><li><a href="#shader-tested">Getestet und nicht ausprobiert</a></li></ul>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,42 +178,30 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -188,40 +209,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html" aria-current="page">Deine eigenen Shader</a>
-<ul><li><a href="#shader-clip">Einen Shader-Clip machen</a></li><li><a href="#shader-writing">Einen Shader Schritt für Schritt schreiben</a></li><li><a href="#shader-folder">Der Shader-Ordner</a></li><li><a href="#shader-styles">Zwei Stile</a></li><li><a href="#shader-passes">Transparenz und mehrere Durchgänge</a></li><li><a href="#isf">ISF-Dateien</a></li><li><a href="#shader-controls">Regler für deinen Shader</a></li><li><a href="#shader-filters">Bildfilter</a></li><li><a href="#shader-transitions">Übergänge als Shader-Dateien</a></li><li><a href="#shader-editor">Der Shader-Editor</a></li><li><a href="#shader-editor-tools">Suchen, Ersetzen, Zeilen und Bausteine</a></li><li><a href="#shader-plugins">Plugin-Effektformate</a></li><li><a href="#ffgl-plugins">FFGL-Plugins</a></li><li><a href="#shader-trouble">Was schiefgehen kann</a></li><li><a href="#shader-tested">Getestet und nicht ausprobiert</a></li></ul>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -229,47 +271,72 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html" aria-current="page">Deine eigenen Shader</a>
+<ul><li><a href="#shader-clip">Einen Shader-Clip machen</a></li><li><a href="#shader-writing">Einen Shader Schritt für Schritt schreiben</a></li><li><a href="#shader-folder">Der Shader-Ordner</a></li><li><a href="#shader-styles">Zwei Stile</a></li><li><a href="#shader-passes">Transparenz und mehrere Durchgänge</a></li><li><a href="#isf">ISF-Dateien</a></li><li><a href="#shader-controls">Regler für deinen Shader</a></li><li><a href="#shader-filters">Bildfilter</a></li><li><a href="#shader-transitions">Übergänge als Shader-Dateien</a></li><li><a href="#shader-editor">Der Shader-Editor</a></li><li><a href="#shader-editor-tools">Suchen, Ersetzen, Zeilen und Bausteine</a></li><li><a href="#shader-plugins">Plugin-Effektformate</a></li><li><a href="#ffgl-plugins">FFGL-Plugins</a></li><li><a href="#shader-trouble">Was schiefgehen kann</a></li><li><a href="#shader-tested">Getestet und nicht ausprobiert</a></li></ul>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Eigene Inhalte</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / Eigenes bauen</p>
 <h1>Deine eigenen Shader</h1>
-<p class="meta">Kapitel 24 von 47 &middot; 28 Min. Lesezeit</p>
+<p class="meta">Kapitel 45 von 60 &middot; 24 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#shader-clip">Einen Shader-Clip machen</a><a href="#shader-writing">Einen Shader Schritt für Schritt schreiben</a><a href="#shader-folder">Der Shader-Ordner</a><a href="#shader-styles">Zwei Stile</a><a href="#shader-passes">Transparenz und mehrere Durchgänge</a><a href="#isf">ISF-Dateien</a><a href="#shader-controls">Regler für deinen Shader</a><a href="#shader-filters">Bildfilter</a><a href="#shader-transitions">Übergänge als Shader-Dateien</a><a href="#shader-editor">Der Shader-Editor</a><a href="#shader-editor-tools">Suchen, Ersetzen, Zeilen und Bausteine</a><a href="#shader-plugins">Plugin-Effektformate</a><a href="#ffgl-plugins">FFGL-Plugins</a><a href="#shader-trouble">Was schiefgehen kann</a><a href="#shader-tested">Getestet und nicht ausprobiert</a></nav>
-<p>Ein Shader ist ein kleines Programm, das die Grafikkarte für jeden Pixel des Bildes ausführt. In NyrexVJ kann eine Shader-Datei ein Clip, ein Effekt oder ein Deck-Übergang werden. Dieses Kapitel zeigt, wohin die Dateien gehören, welche Namen ein Shader benutzen kann, was die zusätzlichen Zeilen tun, wie ISF-Dateien gelesen werden, wie der Shader-Editor arbeitet und was schiefgehen kann.</p>
+<p>Ein Shader ist ein kleines Programm, das die Grafikkarte für jeden Pixel des Bildes ausführt. In NyrexVJ kann eine Shader-Datei ein Clip, ein Effekt, ein Deck-Übergang oder ein Material für 3D-Objekte werden. Du kannst Dateien von Shadertoy und ISF laden oder im Editor des Programms eigene schreiben.</p>
+<p>Dazu passen: <a href="decks.html#custom-transitions">Eigene Übergänge</a>, <a href="nodes.html">Der Node-Effekt-Editor</a>, <a href="creator.html#creator-glass">Glas und eigene Materialien</a>, <a href="own-content.html">Eigene Clips und 3D-Szenen</a></p>
 <h2 id="shader-clip"><a class="anchor" href="#shader-clip" aria-label="Link">#</a>Einen Shader-Clip machen</h2>
-<p>Jeder Fragment-Shader kann ein Clip werden. Leg eine <code>.glsl</code>-, <code>.frag</code>- oder <code>.fs</code>-Datei in den Ordner shaders oder zieh die Datei auf das Fenster. Sie erscheint in der Bibliothek als Shader: Dateiname unter dem Filter Shader.</p>
-<p>NyrexVJ sieht einmal pro Sekunde in den Ordner. Eine gespeicherte Änderung lädt den Shader neu, während er läuft, du kannst die Datei also in jedem Texteditor bearbeiten. Lässt sich der Shader nicht kompilieren, bleibt der Clip dunkel, und das Clip-Fenster zeigt die Meldung in Rot, mit der Zeilennummer ab der ersten Zeile deiner Datei. Nur der Shader-Editor behält ein letztes funktionierendes Bild, siehe unten. Bibliothek, Beispiel-Shader erstellen schreibt einen kleinen Shader als Ausgangspunkt.</p>
+<ol><li>Zieh eine <code>.glsl</code>-, <code>.frag</code>- oder <code>.fs</code>-Datei auf das Fenster oder leg sie in den Shader-Ordner.</li><li>Sie steht in der Bibliothek als Shader: Dateiname unter dem Filter Shader.</li><li>Leg sie in eine Zelle und spiel sie ab.</li></ol>
+<p>Keine Datei zur Hand? Bibliothek, Beispiel-Shader erstellen schreibt eine kleine, und Creator, Shader-Editor hat fertige Vorlagen.</p>
+<p>Du kannst die Datei auch in jedem Texteditor bearbeiten. NyrexVJ schaut einmal pro Sekunde in den Ordner und lädt eine gespeicherte Änderung, während der Clip läuft. Lässt sich der Shader nicht kompilieren, bleibt der Clip dunkel, und das Clip-Fenster zeigt die Meldung in Rot mit der Zeilennummer.</p>
 <h2 id="shader-writing"><a class="anchor" href="#shader-writing" aria-label="Link">#</a>Einen Shader Schritt für Schritt schreiben</h2>
 <p>Dieser Abschnitt führt dich durch einen ersten eigenen Shader. Du brauchst keine Programmiererfahrung, nur etwas Geduld mit Klammern und Semikolons.</p>
-<ol><li>Öffne Creator, Shader-Editor und drücke Neu. Wähle die Vorlage Starter mit Reglern. Jeder neue Shader beginnt mit einem Kopf wie diesem:</li></ol>
+<ol><li>Öffne Creator, Shader-Editor und drück Neu. Wähl die Vorlage Starter mit Steuerungen. Jeder neue Shader beginnt mit einem Kopf wie diesem:</li></ol>
 <pre><code>   #pragma nyrexvj name "Mein erster Shader"
    #pragma nyrexvj author "NyrexFur"
    #pragma nyrexvj info "Ringe, die mit dem Beat pulsieren"
    #pragma nyrexvj category "Abstrakt"</code></pre>
-<p>Autor und Info stehen im Clip-Fenster des Clips, und der Shader-Editor zeigt alle vier über dem Text. Alle vier Zeilen sind freiwillig. Info-Kopf hinzufügen im Editor setzt sie über eine ältere Datei.</p>
+<p>Autor und Info stehen im Clip-Fenster des Clips, und der Shader-Editor zeigt alle vier über dem Text. Alle vier Zeilen sind freiwillig. Info-Kopfzeile hinzufügen im Editor setzt sie über eine ältere Datei.</p>
 <ol><li>Unter dem Kopf kommt das Programm. Ein Shader im NyrexVJ-Stil hat eine Funktion <code>void main()</code>, die für jeden Bildpunkt einmal läuft und <code>fragColor</code> setzen muss, die Farbe dieses Punkts als Rot, Grün, Blau und Alpha von 0 bis 1:</li></ol>
 <pre><code>   void main() {
        vec2 p = centered();
@@ -280,38 +347,48 @@
 <ol><li>Lass ihn mit der Musik gehen. <code>uBeat</code> zählt die Schläge, <code>fract(uBeat)</code> geht innerhalb eines Schlags von 0 bis 1, und <code>uAudio.x</code> ist der Bass:</li></ol>
 <pre><code>       float radius = 0.3 + 0.2 * fract(uBeat) + 0.2 * uAudio.x;
        float ring = ss(0.02, 0.0, abs(length(p) - radius));</code></pre>
-<ol><li>Gib ihm Farbe. <code>pal(t)</code> gibt eine Farbe aus der Palette des Layers, der Clip folgt also Farbe A, Farbe B und Regenbogen des Layers:</li></ol>
+<ol><li>Gib ihm Farbe. <code>pal(t)</code> gibt eine Farbe aus der Palette der Ebene, der Clip folgt also Farbe A, Farbe B und Regenbogen der Ebene:</li></ol>
 <pre><code>       fragColor = vec4(pal(length(p) + uTime * 0.1) * ring, 1.0);</code></pre>
-<ol><li>Füge Regler hinzu. Eine Zeile <code>#pragma nyrexvj param width float "Width" 0.005 0.1 0.02</code> macht einen Schieber namens Width von 0.005 bis 0.1, der bei 0.02 beginnt; im Code schreibst du einfach <code>width</code>. Die Regler stehen im Clip-Fenster und lassen sich per MIDI, OSC, Zeitleiste und Dashboard bewegen. Siehe <a href="shaders.html#shader-controls">Regler für deinen Shader</a>.</li></ol>
-<ol><li>Speichere. Die Datei kommt in den Shader-Ordner, und der Clip erscheint unter seinem Namen in der Bibliothek. Zieh ihn auf eine Zelle und spiele ihn ab.</li></ol>
+<ol><li>Füg Regler hinzu. Eine Zeile <code>#pragma nyrexvj param width float "Width" 0.005 0.1 0.02</code> macht einen Schieber namens Width von 0.005 bis 0.1, der bei 0.02 beginnt; im Code schreibst du einfach <code>width</code>. Die Regler stehen im Clip-Fenster. Siehe <a href="shaders.html#shader-controls">Regler für deinen Shader</a>.</li></ol>
+<ol><li>Speicher. Die Datei kommt in den Shader-Ordner, und der Clip erscheint unter seinem Namen in der Bibliothek. Zieh ihn auf eine Zelle und spiel ihn ab.</li></ol>
 <p>Der Editor markiert jeden Fehler in seiner Zeile. Die häufigsten sind ein fehlendes Semikolon am Zeilenende, <code>1</code>, wo eine Kommazahl gebraucht wird (schreib <code>1.0</code>), und ein <code>vec2</code>, das mit einem <code>vec3</code> gemischt wird. Das Menü Referenz listet jeden Namen, den du benutzen kannst, mit einer kurzen Erklärung, und ein Klick setzt den Namen in deinen Code.</p>
 <p>Die Vorlagen sind ein guter zweiter Schritt: Neon-Tunnel (3D) und Raymarching-Formen (3D) zeigen 3D mit Ray Marching, Transparenter Hintergrund zeigt, wie man Alpha schreibt, Zwei Durchgänge mit Puffer zeigt einen Puffer, der das letzte Bild behält, und Shadertoy-Stil zeigt, wie man einen Shader von Shadertoy einfügt.</p>
 <h2 id="shader-folder"><a class="anchor" href="#shader-folder" aria-label="Link">#</a>Der Shader-Ordner</h2>
-<ul><li>Bibliothek, Shader-Ordner öffnen öffnet ihn. Es ist der Ordner <code>shaders</code> im Datenordner von NyrexVJ, siehe <a href="files.html#data-where">Dateien und der Datenordner</a>. Benutzt werden Dateien mit der Endung <code>.glsl</code>, <code>.frag</code> oder <code>.fs</code>, bis zu 128 Stück und je bis zu 256 KiB. Eine ISF-Datei wird an ihrem Kopf erkannt und funktioniert aus demselben Ordner.</li><li>Eine Datei, die du auf das NyrexVJ-Fenster ziehst, wird in den Ordner kopiert.</li><li>Eine neue Datei erscheint in der Bibliothek, eine gespeicherte Änderung lädt den Shader und sein Vorschaubild neu, und eine gelöschte Datei bleibt in der Liste mit dem Hinweis, dass die Datei fehlt.</li><li>Presets und Sessions merken sich einen Shader-Clip über seinen Dateinamen.</li><li>Zeilen, die mit <code>#version</code> beginnen, werden entfernt, eine Datei darf also ihre eigene behalten. Zeichen außerhalb von einfachem ASCII werden vor dem Kompilieren durch Leerzeichen ersetzt, Umlaute in Kommentaren sind also in Ordnung.</li></ul>
-<p>Eine Datei, die weder <code>void main()</code> noch <code>mainImage</code> hat, größer als 256 KiB ist oder keine Textdatei ist, steht mit einer Meldung in der Liste, die das sagt.</p>
+<p>Bibliothek, Shader-Ordner öffnen zeigt ihn. Es ist der Ordner <code>shaders</code> im <a href="files.html#data-where">Datenordner</a>.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Regel</th><th scope="col">Einzelheiten</th></tr></thead><tbody><tr><td>Dateien</td><td><code>.glsl</code>, <code>.frag</code> und <code>.fs</code>, bis zu 128 Dateien mit je bis zu 256 KiB</td></tr><tr><td>Name</td><td>Presets und Sessions merken sich einen Shader-Clip über seinen Dateinamen. Benenn eine Datei nicht um, die eine Show benutzt</td></tr><tr><td>Gelöschte Dateien</td><td>Der Clip bleibt in der Liste, mit dem Hinweis, dass die Datei fehlt</td></tr><tr><td>Zeilen mit <code>#version</code></td><td>Werden entfernt, eine Datei darf also ihre eigene behalten</td></tr><tr><td>Umlaute in Kommentaren</td><td>Sind in Ordnung, sie werden vor dem Kompilieren durch Leerzeichen ersetzt</td></tr></tbody></table></div>
+<p>Eine Datei ohne <code>void main()</code> und ohne <code>mainImage</code> steht mit einer Meldung in der Liste, die das sagt.</p>
 <h2 id="shader-styles"><a class="anchor" href="#shader-styles" aria-label="Link">#</a>Zwei Stile</h2>
-<p>Eine Datei mit <code>void main()</code> ist ein Shader im NyrexVJ-Stil, eine Datei mit einer <code>mainImage</code>-Funktion und ohne <code>void main()</code> ist ein Shader im Shadertoy-Stil. NyrexVJ erkennt das selbst. Im NyrexVJ-Stil schreibst du <code>void main()</code> und setzt <code>fragColor</code>. Diese Namen sind sofort nutzbar, du musst nichts deklarieren:</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Name</th><th scope="col">Was es ist</th></tr></thead><tbody><tr><td><code>vUv</code></td><td>Die Position im Bild, von 0 bis 1.</td></tr><tr><td><code>uRes</code></td><td>Die Größe des Bildes in Pixeln.</td></tr><tr><td><code>centered()</code></td><td>Die Position von etwa -1 bis 1 mit dem richtigen Seitenverhältnis. Sie folgt dem Regler Skalierung.</td></tr><tr><td><code>uTime</code></td><td>Die Zeit in Sekunden. Sie folgt Geschwindigkeit und Pause des Layers.</td></tr><tr><td><code>uBeat</code>, <code>uBpm</code></td><td>Der Beat-Zähler und das Tempo.</td></tr><tr><td><code>uColorA</code>, <code>uColorB</code>, <code>uRainbow</code></td><td>Die Farben des Layers. <code>duo(t)</code> mischt die beiden Farben, <code>pal(t)</code> liefert die Palette (den Regenbogen, wenn er an ist) und <code>rainbow(t)</code> den Regenbogen.</td></tr><tr><td><code>uAudio</code>, <code>uKick</code></td><td>Ein <code>vec4</code> mit Bass, Mitten, Höhen und Pegel, je von 0 bis 1, und der Kick.</td></tr><tr><td><code>spec(x)</code>, <code>wave(x)</code></td><td>Das Spektrum bei x von 0 bis 1 und die Wellenform von -1 bis 1.</td></tr><tr><td><code>PI</code>, <code>hash21</code>, <code>h22</code>, <code>vnoise</code>, <code>fbm</code>, <code>ss</code>, <code>rot</code>, <code>sdBox</code></td><td>Helfer. <code>ss</code> ist ein Smoothstep, der bei gleichen Kanten sicher ist.</td></tr></tbody></table></div>
+<p>NyrexVJ erkennt selbst, welchen Stil eine Datei hat.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Stil</th><th scope="col">Daran erkennst du ihn</th></tr></thead><tbody><tr><td>NyrexVJ-Stil</td><td>Er hat <code>void main()</code> und setzt <code>fragColor</code></td></tr><tr><td>Shadertoy-Stil</td><td>Er hat eine Funktion <code>mainImage</code> und kein <code>void main()</code></td></tr></tbody></table></div>
+<h3 id="shader-names"><a class="anchor" href="#shader-names" aria-label="Link">#</a>Namen im NyrexVJ-Stil</h3>
+<p>Diese Namen sind sofort nutzbar, du musst nichts deklarieren:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Name</th><th scope="col">Was es ist</th></tr></thead><tbody><tr><td><code>vUv</code></td><td>Die Position im Bild, von 0 bis 1</td></tr><tr><td><code>uRes</code></td><td>Die Größe des Bildes in Pixeln</td></tr><tr><td><code>centered()</code></td><td>Die Position von etwa -1 bis 1 mit dem richtigen Seitenverhältnis. Sie folgt dem Regler Skalierung</td></tr><tr><td><code>uTime</code></td><td>Die Zeit in Sekunden. Sie folgt Geschwindigkeit und Pause der Ebene</td></tr><tr><td><code>uBeat</code>, <code>uBpm</code></td><td>Der Beat-Zähler und das Tempo</td></tr><tr><td><code>uColorA</code>, <code>uColorB</code>, <code>uRainbow</code></td><td>Die Farben der Ebene. <code>duo(t)</code> mischt die beiden Farben, <code>pal(t)</code> liefert die Palette (den Regenbogen, wenn er an ist) und <code>rainbow(t)</code> den Regenbogen</td></tr><tr><td><code>uAudio</code>, <code>uKick</code></td><td>Ein <code>vec4</code> mit Bass, Mitten, Höhen und Pegel, je von 0 bis 1, und der Kick</td></tr><tr><td><code>spec(x)</code>, <code>wave(x)</code></td><td>Das Spektrum bei x von 0 bis 1 und die Wellenform von -1 bis 1</td></tr><tr><td><code>PI</code>, <code>hash21</code>, <code>h22</code>, <code>vnoise</code>, <code>fbm</code>, <code>ss</code>, <code>rot</code>, <code>sdBox</code></td><td>Helfer. <code>ss</code> ist ein Smoothstep, der bei gleichen Kanten sicher ist</td></tr></tbody></table></div>
 <p>Gib deiner eigenen Funktion oder Variablen keinen dieser Namen, der Compiler meldet sonst eine Neudefinition.</p>
-<p>Im Shadertoy-Stil fügst du die <code>mainImage(out vec4 fragColor, in vec2 fragCoord)</code> eines Shadertoy-Shaders unverändert ein. Verfügbar sind <code>iResolution</code>, <code>iTime</code>, <code>iFrame</code>, <code>iTimeDelta</code>, <code>iSampleRate</code>, <code>iMouse</code> (immer null) und <code>iDate</code> (ein fester Wert). <code>iChannel0</code> ist das Audio: <code>texture(iChannel0, vec2(x, 0.25))</code> ist das Spektrum und <code>vec2(x, 0.75)</code> die Wellenform, genau wie der Soundeingang von Shadertoy. Die NyrexVJ-Namen <code>uBeat</code>, <code>uBpm</code>, <code>uColorA</code>, <code>uColorB</code>, <code>uAudio</code> und <code>uKick</code> funktionieren auch, die Hilfsfunktionen aber nicht. Der Regler Skalierung zoomt um die Mitte des Bildes. Ohne eine <code>#pragma nyrexvj</code>-Zeile wird <code>iFrame</code> aus der Zeit berechnet (<code>int(iTime * 60.0)</code>), <code>iTimeDelta</code> ist fest 1/60 und die Ausgabe ist deckend, das Alpha, das du schreibst, wird also ignoriert. Die Datei <code>docs/shaders/spiral_shadertoy.glsl</code> ist ein Beispiel.</p>
-<p>Die vollständige Liste der Namen, Helfer und Grenzen steht im Dokument <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/SHADERS.md" target="_blank" rel="noopener noreferrer">docs/SHADERS.md</a> des Projekts.</p>
+<h3 id="shader-shadertoy"><a class="anchor" href="#shader-shadertoy" aria-label="Link">#</a>Shader von Shadertoy</h3>
+<ol><li>Kopier den Code eines Shaders, der nur einen Reiter Image hat.</li><li>Drück im Shader-Editor Neu, Shadertoy-Stil und ersetz das Beispiel damit.</li><li>Speicher ihn unter einem Namen.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Name</th><th scope="col">Was es in NyrexVJ ist</th></tr></thead><tbody><tr><td><code>iResolution</code>, <code>iTime</code>, <code>iFrame</code>, <code>iTimeDelta</code>, <code>iSampleRate</code></td><td>Wie bei Shadertoy</td></tr><tr><td><code>iChannel0</code></td><td>Der Ton: <code>vec2(x, 0.25)</code> ist das Spektrum und <code>vec2(x, 0.75)</code> die Wellenform</td></tr><tr><td><code>iMouse</code></td><td>Immer null</td></tr><tr><td><code>iDate</code></td><td>Ein fester Wert</td></tr><tr><td><code>uBeat</code>, <code>uBpm</code>, <code>uColorA</code>, <code>uColorB</code>, <code>uAudio</code>, <code>uKick</code></td><td>Funktionieren auch, die Hilfsfunktionen nicht</td></tr></tbody></table></div>
+<p>Ohne eine Zeile mit <code>#pragma nyrexvj</code> ist das Bild deckend, und das Alpha, das du schreibst, wird ignoriert. Ein Shader mit Puffern braucht die Zeilen aus dem nächsten Abschnitt. Prüf die Lizenz eines Shaders, bevor du ihn öffentlich benutzt.</p>
+<p>Die vollständige Liste der Namen, Helfer und Grenzen steht in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/SHADERS.md" target="_blank" rel="noopener noreferrer">docs/SHADERS.md</a> des Projekts.</p>
 <h2 id="shader-passes"><a class="anchor" href="#shader-passes" aria-label="Link">#</a>Transparenz und mehrere Durchgänge</h2>
-<p>Eine Zeile, die mit <code>#pragma nyrexvj</code> beginnt, schaltet eine Datei auf das um, was das Programm Shader 2.0 nennt. Eine Datei ohne so eine Zeile verhält sich genau wie immer, jeder alte Shader, jedes Preset und jede Session sieht also aus wie vorher. Die Zeile wird vor dem Kompilieren entfernt, und die Zeilennummern bleiben gleich. Die Wörter dahinter unterscheiden nicht zwischen Groß- und Kleinschreibung, und eine Zeile in einem Kommentar wird ignoriert. Eine falsch geschriebene Zeile ist ein Fehler mit ihrer Zeilennummer, ein Tippfehler schaltet also nicht stillschweigend eine Funktion ab.</p>
-<p><code>#pragma nyrexvj alpha</code> macht den Clip dort transparent, wo das Alpha, das du schreibst, unter 1 liegt. Schreib die Farbe unverändert, NyrexVJ multipliziert sie. Abschnitte namens <code>buffer a</code> bis <code>buffer d</code>, <code>image</code> und <code>channel</code> machen die Datei zu einem Multipass-Shader mit Feedback, wie bei Shadertoy. Das sind alle Zeilen:</p>
+<p>Zeilen, die mit <code>#pragma nyrexvj</code> beginnen, sagen dem Programm, was eine Datei kann. Eine falsch geschriebene Zeile ist ein Fehler mit ihrer Zeilennummer, ein Tippfehler schaltet also nicht stillschweigend eine Funktion ab.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Zeile</th><th scope="col">Was sie tut</th></tr></thead><tbody><tr><td><code>#pragma nyrexvj alpha</code></td><td>Macht den Clip transparent. Schreib <code>alpha premultiplied</code> für einen Shader, der die Farbe selbst mit dem Alpha multipliziert. Überall in der Datei, in beiden Stilen.</td></tr><tr><td><code>#pragma nyrexvj common</code></td><td>Code, der vor jeden Durchgang gesetzt wird. Code vor der ersten Abschnittszeile zählt als gemeinsamer Code.</td></tr><tr><td><code>#pragma nyrexvj buffer a</code> bis <code>d</code></td><td>Ein Puffer-Durchgang. Ein optionales <code>scale 0.25</code> bis <code>1</code> zeichnet ihn kleiner als das Bild. Jeder Durchgang hat sein eigenes <code>mainImage</code> oder <code>void main</code>, und alle Abschnitte einer Datei benutzen denselben Stil.</td></tr><tr><td><code>#pragma nyrexvj image</code></td><td>Das Bild, das gezeigt wird. Es wird gebraucht, sobald eine Datei Abschnitte hat.</td></tr><tr><td><code>#pragma nyrexvj channel N source</code></td><td>In einem Puffer- oder Bild-Abschnitt: was <code>iChannelN</code> (N von 0 bis 3) liest.</td></tr><tr><td><code>#pragma nyrexvj plain</code></td><td>Die Datei bekommt die Deklarationen der Namen, aber nicht die Hilfsfunktionen des NyrexVJ-Stils. Für Code, der eigene Helfer mit denselben Namen mitbringt.</td></tr><tr><td><code>#pragma nyrexvj param name kind "Label" ...</code></td><td>Ein Regler für den Shader, siehe <a href="shaders.html#shader-controls">Regler für deinen Shader</a>.</td></tr><tr><td><code>#pragma nyrexvj filter</code></td><td>Die Datei ist ein Effekt, siehe <a href="shaders.html#shader-filters">Bildfilter</a>.</td></tr><tr><td><code>#pragma nyrexvj transition</code></td><td>Die Datei ist ein Deck-Übergang, siehe <a href="shaders.html#shader-transitions">Übergänge als Shader-Dateien</a>.</td></tr></tbody></table></div>
-<p>Ein Kanal liest eine dieser Quellen: <code>audio</code> (der Standard für Kanal 0, Spektrum und Wellenform wie oben), <code>picture</code> (nur in einem Filter), <code>buffer a</code> bis <code>buffer d</code>, <code>media "Image: name"</code> oder <code>media "Video: name"</code> (ein Bild oder ein Video der Bibliothek, über seinen Clip-Namen oder nur seinen Dateinamen) oder <code>none</code> (transparentes Schwarz). Nach der Quelle kannst du <code>nearest</code> oder <code>linear</code> (Standard ist linear) und <code>clamp</code> oder <code>repeat</code> (Standard ist clamp) anfügen.</p>
+<h3 id="shader-channels"><a class="anchor" href="#shader-channels" aria-label="Link">#</a>Was ein Kanal lesen kann</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Quelle</th><th scope="col">Was es ist</th></tr></thead><tbody><tr><td><code>audio</code></td><td>Spektrum und Wellenform. Der Standard für Kanal 0</td></tr><tr><td><code>buffer a</code> bis <code>buffer d</code></td><td>Das Bild eines Puffers</td></tr><tr><td><code>media "Image: name"</code>, <code>media "Video: name"</code></td><td>Ein Bild oder Video der Bibliothek, über seinen Clip-Namen oder seinen Dateinamen</td></tr><tr><td><code>picture</code></td><td>Das Bild der Ebene, nur in einem Filter</td></tr><tr><td><code>none</code></td><td>Transparentes Schwarz</td></tr></tbody></table></div>
+<p>Nach der Quelle kannst du <code>nearest</code> oder <code>linear</code> (Standard) und <code>clamp</code> (Standard) oder <code>repeat</code> anfügen.</p>
+<h3 id="shader-order"><a class="anchor" href="#shader-order" aria-label="Link">#</a>Wie die Durchgänge laufen</h3>
 <p>Die Durchgänge laufen einmal pro Bild in der Reihenfolge Buffer A, B, C, D und dann Image, wie bei Shadertoy. Ein Durchgang, der einen Puffer liest, der in diesem Bild schon gezeichnet wurde, sieht das neue Bild. Ein Durchgang, der sich selbst oder einen späteren Puffer liest, sieht das Bild des vorigen Frames. Puffer halten Farbe als 16-Bit-Fließkommazahl, Werte über 1 und unter 0 bleiben also von Bild zu Bild erhalten.</p>
-<ul><li><code>iResolution</code> ist die Größe des Durchgangs, in dem du bist, <code>iChannelResolution[N]</code> die Größe dessen, was Kanal N liest, und <code>iChannelTime[N]</code> die Shader-Zeit. Im NyrexVJ-Stil heißen dieselben Namen <code>uChannel0</code> bis <code>uChannel3</code>, <code>uChannelRes[4]</code>, <code>uChannelTime[4]</code>, <code>uFrame</code> und <code>uDelta</code>.</li><li><code>iFrame</code> zählt die Bilder, die dieser Shader seit dem Start gezeichnet hat, und <code>iTimeDelta</code> ist der Schritt der Shader-Zeit (er folgt der Geschwindigkeit und ist bei Pause null). Ein Trigger, ein Deck-Wechsel und ein Layer, der kurz versteckt war, starten die Puffer neu, sie werden auf transparentes Schwarz gelöscht, und <code>iFrame</code>.</li><li>Skalierung zoomt nur den Bild-Durchgang, die Puffer behalten ihren eigenen Bildschirmraum.</li><li>Ein Video, das als Kanal benutzt wird, wird mit der Shader-Zeit gezeichnet. Spiel dasselbe Video nicht gleichzeitig in einem Layer, denn beide würden das Video an verschiedene Positionen ziehen.</li></ul>
-<p>Grenzen mehrerer Durchgänge:</p>
-<ul><li>Eine Datei kann bis zu 4 Puffer, 4 Kanäle pro Durchgang und 4 verschiedene Bilder oder Videos haben.</li><li>Puffer brauchen Grafikspeicher. Jeder Puffer besteht aus zwei Bildern (dem aktuellen und dem vorigen) mit 8 Byte pro Pixel, 4 Puffer bei 1920 x 1080 brauchen also etwa 133 MB für jeden Layer, der so einen Shader zeigt. Alle Shader-Puffer zusammen bleiben innerhalb eines Budgets von 512 MiB. Passt ein neuer Puffer nicht hinein, läuft er kleiner, bis zu einem Viertel der Größe, und das Clip-Fenster sagt es. Passt auch das nicht, bleibt der Layer transparent, das Clip-Fenster zeigt den Grund und die anderen Layer laufen weiter.</li><li>Puffer werden freigegeben, wenn der Shader 240 Bilder lang nicht gezeichnet wurde (etwa vier Sekunden bei 60 Bildern pro Sekunde), bei einem Neuladen und wenn sich die Bildgröße ändert. Einstellungen, Leistung zeigt den Speicher, den sie belegen, in der Zeile Shader-Puffer.</li><li>Ein Fehler in einem Durchgang wird mit dem Namen des Durchgangs (<code>Buffer B:</code>) und der Zeilennummer deiner Datei gemeldet.</li></ul>
+<ul><li><code>iResolution</code> ist die Größe des Durchgangs, in dem du bist, <code>iChannelResolution[N]</code> die Größe dessen, was Kanal N liest, und <code>iChannelTime[N]</code> die Shader-Zeit. Im NyrexVJ-Stil heißen dieselben Namen <code>uChannel0</code> bis <code>uChannel3</code>, <code>uChannelRes[4]</code>, <code>uChannelTime[4]</code>, <code>uFrame</code> und <code>uDelta</code>.</li><li><code>iFrame</code> zählt die Bilder, die dieser Shader seit dem Start gezeichnet hat, und <code>iTimeDelta</code> ist der Schritt der Shader-Zeit (er folgt der Geschwindigkeit und ist bei Pause null). Ein Trigger, ein Deck-Wechsel und eine Ebene, die kurz versteckt war, starten die Puffer und <code>iFrame</code> neu. Die Puffer sind danach transparentes Schwarz.</li><li>Skalierung zoomt nur den Bild-Durchgang, die Puffer behalten ihren eigenen Bildschirmraum.</li><li>Ein Video, das als Kanal benutzt wird, wird mit der Shader-Zeit gezeichnet. Spiel dasselbe Video nicht gleichzeitig in einer Ebene, denn beide würden das Video an verschiedene Positionen ziehen.</li></ul>
+<h3 id="shader-pass-limits"><a class="anchor" href="#shader-pass-limits" aria-label="Link">#</a>Grenzen mehrerer Durchgänge</h3>
+<ul><li>Eine Datei kann bis zu 4 Puffer, 4 Kanäle pro Durchgang und 4 verschiedene Bilder oder Videos haben.</li><li>Puffer brauchen Grafikspeicher. Jeder Puffer besteht aus zwei Bildern (dem aktuellen und dem vorigen) mit 8 Byte pro Pixel, 4 Puffer bei 1920 x 1080 brauchen also etwa 133 MB für jede Ebene, die so einen Shader zeigt. Alle Shader-Puffer zusammen bleiben innerhalb eines Budgets von 512 MiB. Passt ein neuer Puffer nicht hinein, läuft er kleiner, bis zu einem Viertel der Größe, und das Clip-Fenster sagt es. Passt auch das nicht, bleibt die Ebene transparent, das Clip-Fenster zeigt den Grund und die anderen Ebenen laufen weiter.</li><li>Puffer werden freigegeben, wenn der Shader 240 Bilder lang nicht gezeichnet wurde (etwa vier Sekunden bei 60 Bildern pro Sekunde), bei einem Neuladen und wenn sich die Bildgröße ändert. Einstellungen, Leistung zeigt den Speicher, den sie belegen, in der Zeile Shader-Puffer.</li><li>Ein Fehler in einem Durchgang wird mit dem Namen des Durchgangs (<code>Buffer B:</code>) und der Zeilennummer deiner Datei gemeldet.</li></ul>
 <p>Nicht unterstützt: Maus- und Tastatureingabe, Webcam, Cubemaps und 3D-Texturen, Mipmap-Abtastung, Sound-Shader und Live-Eingänge (NDI, Kamera, Spout) als Kanal.</p>
 <h2 id="isf"><a class="anchor" href="#isf" aria-label="Link">#</a>ISF-Dateien</h2>
-<p>ISF-Dateien, das Format von VDMX und anderen mit einem Kopf zwischen <code>/*{</code> und <code>}*/</code>, werden aus demselben Ordner gelesen. Eine Datei mit einem Eingang <code>inputImage</code> wird zu einem Effekt namens ISF: Dateiname. Jede andere ISF-Datei wird zu einem Clip. Die Eingänge der Datei erscheinen als Regler im Clip-Fenster oder als die vier Regler des Effekts. Eine ISF-Datei mit den Eingängen <code>startImage</code> und <code>endImage</code> ist ein Deck-Übergang und erscheint in der Übergangsliste (siehe <a href="decks.html#custom-transitions">Eigene Übergänge</a>). Was eine ISF-Datei nicht kann, wie Vertex-Shader und Audio-Eingänge, steht im Clip-Fenster.</p>
-<p>NyrexVJ macht aus einer ISF-Datei denselben Plan wie aus einer Shader-2.0-Datei (Puffer, Kanäle, Regler) und führt sie mit demselben Code aus, das Speicher-Budget, die Freigabe der Puffer, das Neuladen, die Fehler und die Vorschaubilder verhalten sich also gleich. So geht das Programm mit den Teilen des Formats um:</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">In der ISF-Datei</th><th scope="col">Was NyrexVJ tut</th></tr></thead><tbody><tr><td><code>DESCRIPTION</code>, <code>CREDIT</code>, <code>CATEGORIES</code>, <code>ISFVSN</code></td><td>Werden im Clip-Fenster unter der Art des Clips gezeigt.</td></tr><tr><td>Eingang <code>float</code></td><td>Ein Regler. Ein Standardwert außerhalb des Bereichs wird in den Bereich gesetzt, und das Clip-Fenster sagt es.</td></tr><tr><td>Eingang <code>long</code> (<code>VALUES</code>, <code>LABELS</code>)</td><td>Ein Menü. <code>VALUES</code> enthält die Zahlen, die der Shader als <code>int</code> bekommt.</td></tr><tr><td>Eingang <code>bool</code></td><td>Ein Schalter.</td></tr><tr><td>Eingang <code>event</code></td><td>Ein Schalter. Das Programm löst ihn nie als Impuls aus, und das Clip-Fenster sagt es.</td></tr><tr><td>Eingang <code>point2D</code></td><td>Zwei Regler. Ohne <code>MAX</code> gilt der Bereich 0 bis 1920 mal 0 bis 1080.</td></tr><tr><td>Eingang <code>color</code></td><td>Eine Farbe mit Alpha.</td></tr><tr><td>Eingang <code>image</code> namens <code>inputImage</code></td><td>Das Bild, auf dem der Filter arbeitet.</td></tr><tr><td><code>IMPORTED</code></td><td>Ein Bild aus der Bibliothek, gefunden über den Dateinamen ohne Endung (als <code>Image: name</code>). Kopiere das Bild unter diesem Namen in den Medienordner.</td></tr><tr><td><code>PASSES</code> mit <code>TARGET</code></td><td>Die Ziele werden in der Reihenfolge der Datei zu den Puffern A bis D. Puffer bleiben immer zwischen den Bildern erhalten und sind immer 16-Bit-Fließkomma, <code>PERSISTENT</code> und <code>FLOAT</code> brauchen also keine Einstellung. Der letzte Durchgang hat kein <code>TARGET</code> und ist das Bild, das gezeigt wird.</td></tr><tr><td><code>WIDTH</code>, <code>HEIGHT</code> eines Durchgangs</td><td>Berechnet aus <code>$WIDTH</code>, <code>$HEIGHT</code> und den Namen von Float-Eingängen mit <code>+ - * /</code>, Klammern, <code>floor</code>, <code>ceil</code>, <code>round</code>, <code>abs</code>, <code>min</code> und <code>max</code>. Ein fester Anteil des Bildes (zum Beispiel <code>$WIDTH/2</code>) wird zur Skalierung des Puffers, von einem Viertel bis zur vollen Größe.</td></tr><tr><td><code>PASSINDEX</code>, <code>TIME</code>, <code>TIMEDELTA</code>, <code>FRAMEINDEX</code>, <code>RENDERSIZE</code>, <code>isf_FragNormCoord</code>, <code>IMG_PIXEL</code>, <code>IMG_NORM_PIXEL</code>, <code>IMG_THIS_PIXEL</code>, <code>IMG_THIS_NORM_PIXEL</code>, <code>IMG_SIZE</code>, <code>texture2D</code>, <code>gl_FragColor</code></td><td>Unterstützt. <code>TIME</code> ist die Shader-Zeit, die Geschwindigkeit und Pause folgt. Das Alpha von <code>gl_FragColor</code> wird als gerades Alpha benutzt.</td></tr></tbody></table></div>
-<p>Was nicht unterstützt wird und was stattdessen passiert:</p>
+<p>ISF-Dateien, das Format von VDMX und anderen mit einem Kopf zwischen <code>/*{</code> und <code>}*/</code>, werden aus demselben Ordner gelesen. Eine Datei mit einem Eingang <code>inputImage</code> wird zu einem Effekt namens ISF: Dateiname. Jede andere ISF-Datei wird zu einem Clip. Die Eingänge der Datei erscheinen als Regler im Clip-Fenster oder als die Regler des Effekts. Eine ISF-Datei mit den Eingängen <code>startImage</code> und <code>endImage</code> ist ein Deck-Übergang und erscheint in der Übergangsliste (siehe <a href="decks.html#custom-transitions">Eigene Übergänge</a>). Was eine ISF-Datei nicht kann, wie Vertex-Shader und Audio-Eingänge, steht im Clip-Fenster.</p>
+<h3 id="isf-read"><a class="anchor" href="#isf-read" aria-label="Link">#</a>Was gelesen wird</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">In der ISF-Datei</th><th scope="col">Was NyrexVJ tut</th></tr></thead><tbody><tr><td><code>DESCRIPTION</code>, <code>CREDIT</code>, <code>CATEGORIES</code>, <code>ISFVSN</code></td><td>Werden im Clip-Fenster unter der Art des Clips gezeigt.</td></tr><tr><td>Eingang <code>float</code></td><td>Ein Regler. Ein Standardwert außerhalb des Bereichs wird in den Bereich gesetzt, und das Clip-Fenster sagt es.</td></tr><tr><td>Eingang <code>long</code> (<code>VALUES</code>, <code>LABELS</code>)</td><td>Ein Menü. <code>VALUES</code> enthält die Zahlen, die der Shader als <code>int</code> bekommt.</td></tr><tr><td>Eingang <code>bool</code></td><td>Ein Schalter.</td></tr><tr><td>Eingang <code>event</code></td><td>Ein Schalter. Das Programm löst ihn nie als Impuls aus, und das Clip-Fenster sagt es.</td></tr><tr><td>Eingang <code>point2D</code></td><td>Zwei Regler. Ohne <code>MAX</code> gilt der Bereich 0 bis 1920 mal 0 bis 1080.</td></tr><tr><td>Eingang <code>color</code></td><td>Eine Farbe mit Alpha.</td></tr><tr><td>Eingang <code>image</code> namens <code>inputImage</code></td><td>Das Bild, auf dem der Filter arbeitet.</td></tr><tr><td><code>IMPORTED</code></td><td>Ein Bild aus der Bibliothek, gefunden über den Dateinamen ohne Endung (als <code>Image: name</code>). Kopier das Bild unter diesem Namen in den Medien-Ordner.</td></tr><tr><td><code>PASSES</code> mit <code>TARGET</code></td><td>Die Ziele werden in der Reihenfolge der Datei zu den Puffern A bis D. Puffer bleiben immer zwischen den Bildern erhalten und sind immer 16-Bit-Fließkomma, <code>PERSISTENT</code> und <code>FLOAT</code> brauchen also keine Einstellung. Der letzte Durchgang hat kein <code>TARGET</code> und ist das Bild, das gezeigt wird.</td></tr><tr><td><code>WIDTH</code>, <code>HEIGHT</code> eines Durchgangs</td><td>Berechnet aus <code>$WIDTH</code>, <code>$HEIGHT</code> und den Namen von Float-Eingängen mit <code>+ - * /</code>, Klammern, <code>floor</code>, <code>ceil</code>, <code>round</code>, <code>abs</code>, <code>min</code> und <code>max</code>. Ein fester Anteil des Bildes (zum Beispiel <code>$WIDTH/2</code>) wird zur Skalierung des Puffers, von einem Viertel bis zur vollen Größe.</td></tr><tr><td><code>PASSINDEX</code>, <code>TIME</code>, <code>TIMEDELTA</code>, <code>FRAMEINDEX</code>, <code>RENDERSIZE</code>, <code>isf_FragNormCoord</code>, <code>IMG_PIXEL</code>, <code>IMG_NORM_PIXEL</code>, <code>IMG_THIS_PIXEL</code>, <code>IMG_THIS_NORM_PIXEL</code>, <code>IMG_SIZE</code>, <code>texture2D</code>, <code>gl_FragColor</code></td><td>Unterstützt. <code>TIME</code> ist die Shader-Zeit, die Geschwindigkeit und Pause folgt. Das Alpha von <code>gl_FragColor</code> wird als gerades Alpha benutzt.</td></tr></tbody></table></div>
+<h3 id="isf-missing"><a class="anchor" href="#isf-missing" aria-label="Link">#</a>Was nicht geht</h3>
 <ul><li><strong>Vertex-Shader und altes OpenGL.</strong> Nur der Fragment-Teil wird gelesen, und NyrexVJ benutzt OpenGL 3.3. Eine Datei, die <code>varying</code>, <code>attribute</code>, <code>isf_vertShaderInit</code>, <code>gl_TexCoord</code>, <code>gl_Vertex</code>, die alten Matrizen, <code>ftransform</code>, <code>sampler2DRect</code> oder <code>texture2DRect</code> benutzt, wird mit dem Namen des ersten gefundenen abgelehnt. <code>.vs</code>-Dateien werden nicht gelesen.</li><li><strong>Audio-Eingänge, Cubemaps und andere Bild-Eingänge.</strong> Die Eingänge <code>audio</code> und <code>audioFFT</code>, Cubemap-Importe und andere Bild-Eingänge als <code>inputImage</code> lesen transparentes Schwarz. Der Shader läuft trotzdem, und das Clip-Fenster listet jeden einzelnen auf.</li><li><strong>Das Datum.</strong> <code>DATE</code> hat einen festen Wert (Jahr 2026, Monat 1, Tag 1, 0 Sekunden).</li><li><strong>Zu viele Regler.</strong> Mehr als 8 Regler oder 16 Zahlen: Der Rest behält die Standardwerte, und die Datei funktioniert weiter.</li><li><strong>Puffergrößen.</strong> Eine Größe, die kein fester Anteil des Bildes ist (eine feste Pixelgröße, verschiedene Faktoren für Breite und Höhe, ein Ausdruck, der nicht verstanden wird), benutzt die volle Bildgröße, und das Clip-Fenster sagt es.</li><li><strong>Zu viele Puffer oder Bilder, und reservierte Namen.</strong> Mehr als 4 Puffer oder mehr als 4 verschiedene Bilder (Puffer, importierte Bilder und das Filterbild zusammen) in einer Datei werden abgelehnt. Ebenso ein Eingangsname, den GLSL 3.30 reserviert (<code>filter</code>, <code>input</code>, <code>long</code>, <code>common</code>, <code>smooth</code> und so weiter), oder ein Name von NyrexVJ oder von ISF, mit dem Namen in der Meldung.</li></ul>
-<p>Beim Lesen einer Datei darf der Kopf bis zu 64 KiB groß und 12 Ebenen tief verschachtelt sein, mit höchstens 64 Eingängen, 16 Durchgängen, 8 importierten Bildern und 8 Kategorien, Texten bis zu 512 Byte und Zahlen zwischen -1.000.000 und 1.000.000. Der Kopf wird als Daten gelesen und nie ausgeführt. Ein Fehler im Kopf wird mit der Zeilennummer im Kopf gemeldet, ein Fehler im Shader mit der Zeilennummer der Datei. Eine Datei, die scheitert, bleibt mit ihrer Meldung in der Bibliothek (oder in der Effektliste), das Bild bleibt dunkel (ein Filter reicht das Bild unverändert durch), und alle anderen Layer und Effekte laufen weiter.</p>
+<h3 id="isf-limits"><a class="anchor" href="#isf-limits" aria-label="Link">#</a>Grenzen und Fehler</h3>
+<p>Der Kopf darf bis zu 64 KiB groß sein, mit höchstens 64 Eingängen, 16 Durchgängen, 8 importierten Bildern und 8 Kategorien. Ein Fehler im Kopf wird mit der Zeilennummer im Kopf gemeldet, ein Fehler im Shader mit der Zeilennummer der Datei. Eine Datei, die scheitert, bleibt mit ihrer Meldung in der Liste, und alle anderen Ebenen und Effekte laufen weiter.</p>
 <p>Der Ordner <code>docs/shaders/</code> des Projekts hat Beispiele: <code>isf_plasma.fs</code> (ein Generator mit Reglern, einem Menü, einer Farbe und einem Schalter), <code>isf_feedback_dots.fs</code> (ein Generator mit einem Puffer, der in halber Größe verblasst), <code>isf_color_shift.fs</code> (ein Filter mit einem Durchgang), <code>isf_blur.fs</code> (ein Filter mit zwei Durchgängen und einem Puffer in halber Größe) und <code>isf_trails.fs</code> (ein Filter mit einem Puffer, der zwischen den Bildern erhalten bleibt).</p>
 <h2 id="shader-controls"><a class="anchor" href="#shader-controls" aria-label="Link">#</a>Regler für deinen Shader</h2>
 <p>Ein Shader kann mit <code>#pragma nyrexvj param</code>-Zeilen Regler, Schalter, Farben und Menüs anfordern. Du deklarierst nichts im Shader: NyrexVJ deklariert ein Uniform mit dem Namen, den du gibst, und du benutzt es nur.</p>
@@ -320,13 +397,13 @@
 #pragma nyrexvj param mode list "Mode" 0 "Waves" 0 "Rings" 1 "Checks" 2</code></pre>
 <div class="tablewrap"><table><thead><tr><th scope="col">Art</th><th scope="col">Argumente nach dem Label</th><th scope="col">Im Shader</th></tr></thead><tbody><tr><td><code>float</code></td><td>Minimum, Maximum, Standard</td><td><code>uniform float name</code></td></tr><tr><td><code>int</code></td><td>Minimum, Maximum, Standard, auf ganze Zahlen gerundet</td><td><code>uniform int name</code></td></tr><tr><td><code>bool</code></td><td><code>on</code> oder <code>off</code></td><td><code>uniform bool name</code></td></tr><tr><td><code>point</code></td><td>minX, minY, maxX, maxY, StandardX, StandardY</td><td><code>uniform vec2 name</code></td></tr><tr><td><code>color</code></td><td>Rot, Grün, Blau und Alpha, je von 0 bis 1</td><td><code>uniform vec4 name</code></td></tr><tr><td><code>list</code></td><td>die Nummer des Standardeintrags, dann Paare aus <code>"Label" Wert</code>, 1 bis 16 Einträge</td><td><code>uniform int name</code>, der Wert des gewählten Eintrags</td></tr></tbody></table></div>
 <p>Der Name besteht aus Buchstaben, Ziffern und Unterstrichen, bis zu 32 Zeichen, und darf kein Name sein, den NyrexVJ, Shadertoy oder GLSL schon benutzen (zum Beispiel <code>iTime</code>, <code>uTime</code>, <code>texture</code>, <code>filter</code> oder <code>input</code>). Die Namen <code>uFxBlend</code>, <code>nyrexFxBlend</code>, <code>uProgress</code>, <code>uFrom</code>, <code>uTo</code>, <code>colFrom</code> und <code>colTo</code> sind ebenfalls reserviert. Das Label hat 1 bis 40 Zeichen, und die Zahlen liegen zwischen -1.000.000 und 1.000.000. Eine Datei kann bis zu 8 Regler und zusammen bis zu 16 Zahlen haben (ein Punkt sind 2 Zahlen, eine Farbe 4).</p>
-<ul><li>In einem Clip zeigt das Clip-Fenster die Regler unter Shader-Regler für die Zelle, die gerade spielt. Ein Rechtsklick setzt einen Regler auf den Standardwert der Datei zurück, und Regler zurücksetzen setzt alle zurück. Jede Zelle behält ihre eigenen Werte, derselbe Shader kann also in zwei Zellen mit verschiedenen Einstellungen sitzen. Presets und Sessions speichern die Werte einer Zelle nur, wenn du einen geändert hast.</li><li>In einem Bildfilter sind die ersten vier Regler die vier Regler des Effekts, siehe <a href="shaders.html#shader-filters">Bildfilter</a>. Die Regler eines Clips stellst du von Hand ein: Audio, LFOs, MIDI und OSC können sie nicht bewegen.</li></ul>
+<ul><li>In einem Clip zeigt das Clip-Fenster die Regler unter Shader-Regler für die Zelle, die gerade spielt. Ein Rechtsklick setzt einen Regler auf den Standardwert der Datei zurück, und Regler zurücksetzen setzt alle zurück. Jede Zelle behält ihre eigenen Werte, derselbe Shader kann also in zwei Zellen mit verschiedenen Einstellungen sitzen. Presets und Sessions speichern die Werte einer Zelle nur, wenn du einen geändert hast.</li><li>In einem Bildfilter sind es die Regler des Effekts, sie können der Musik, LFOs und Makros folgen, siehe <a href="shaders.html#shader-filters">Bildfilter</a>. Die Regler eines Clips stellst du von Hand ein: Audio, LFOs, MIDI und OSC können sie nicht bewegen.</li></ul>
 <aside class="note note"><strong class="note-label">Hinweis</strong><p>Shader-Dateien sind Programme für deine Grafikkarte. Ein Shader kann nur zeichnen: Er kann keine Dateien lesen und das Netzwerk nicht benutzen. Aber ein kaputter oder sehr schwerer Shader kann das Bild ausbremsen, einfrieren oder den Grafiktreiber zurücksetzen, und unter Windows kann ein Zurücksetzen auch NyrexVJ schließen. NyrexVJ kann eine Zeichnung nicht anhalten, die die Grafikkarte schon begonnen hat.</p></aside>
 <h2 id="shader-filters"><a class="anchor" href="#shader-filters" aria-label="Link">#</a>Bildfilter</h2>
-<p>Eine Datei mit der Zeile <code>#pragma nyrexvj filter</code> ist ein Effekt und kein Clip. Sie erscheint in der Effektliste als ISF: Dateiname (jede Filter-Datei bekommt diesen Namen, egal in welchem Stil) und nicht in der Bibliothek. Das Bild des Layers, alles vor diesem Effekt im Rack, ist der Eingang: <code>#pragma nyrexvj channel 0 picture</code> liest es als <code>iChannel0</code>, im NyrexVJ-Stil als <code>uChannel0</code>.</p>
-<ul><li>Das Ergebnis wird mit der Stärke des Effekts mit dem Eingang gemischt, ein Filter blendet also wie jeder andere Effekt ein und aus, und das Gate der Musikreaktion benutzt diese Stärke. Deckkraft und Mischen des Slots werden nach deinem Filter angewendet, im selben Durchgang.</li><li>Die ersten vier Regler (float, int, bool oder list, in der Reihenfolge der Datei) werden zu den vier Reglern des Effekts, mit dem Label und dem Standard aus der Datei. Sie werden mit Presets gespeichert und können wie jeder Effekt-Regler Audio, LFOs und Makros folgen. Weitere Regler behalten den Wert aus der Datei, und das Clip-Fenster und das Effektfeld sagen es.</li><li>Ein Filter kann wie ein Clip Puffer und mehrere Durchgänge haben. Seine Puffer werden je Effekt-Slot gehalten, nach vier Sekunden ohne Gebrauch freigegeben und zählen im Budget von 512 MiB mit.</li><li>Ein Fehler bleibt beim Effekt: Das Bild läuft unverändert durch, das Effektfeld zeigt die Meldung in Rot mit der Zeilennummer der Datei, und die anderen Effekte und Layer laufen weiter.</li><li>Eine Filter-Datei, die gar nicht gelesen werden kann (ein Fehler im ISF-Kopf, eine nicht unterstützte Funktion), lässt sich nicht von einem Clip unterscheiden.</li></ul>
+<p>Eine Datei mit der Zeile <code>#pragma nyrexvj filter</code> ist ein Effekt und kein Clip. Sie erscheint in der Effektliste als ISF: Dateiname (jede Filter-Datei bekommt diesen Namen, egal in welchem Stil) und nicht in der Bibliothek. Das Bild der Ebene, alles vor diesem Effekt im Rack, ist der Eingang: <code>#pragma nyrexvj channel 0 picture</code> liest es als <code>iChannel0</code>, im NyrexVJ-Stil als <code>uChannel0</code>.</p>
+<ul><li>Das Ergebnis wird mit der Stärke des Effekts mit dem Eingang gemischt, ein Filter blendet also wie jeder andere Effekt ein und aus, und das Gate der Musikreaktion benutzt diese Stärke. Deckkraft und Mischen des Slots werden nach deinem Filter angewendet, im selben Durchgang.</li><li>Die Regler der Arten float, int, bool und list werden zu den Reglern des Effekts, mit dem Label und dem Standard aus der Datei. Sie werden mit Presets gespeichert und können wie jeder Effekt-Regler Audio, LFOs und Makros folgen. Punkte und Farben behalten den Wert aus der Datei.</li><li>Ein Filter kann wie ein Clip Puffer und mehrere Durchgänge haben. Seine Puffer werden je Effekt-Slot gehalten, nach vier Sekunden ohne Gebrauch freigegeben und zählen im Budget von 512 MiB mit.</li><li>Ein Fehler bleibt beim Effekt: Das Bild läuft unverändert durch, das Effektfeld zeigt die Meldung in Rot mit der Zeilennummer der Datei, und die anderen Effekte und Ebenen laufen weiter.</li><li>Eine Filter-Datei, die gar nicht gelesen werden kann (ein Fehler im ISF-Kopf, eine nicht unterstützte Funktion), lässt sich nicht von einem Clip unterscheiden.</li></ul>
 <h2 id="shader-transitions"><a class="anchor" href="#shader-transitions" aria-label="Link">#</a>Übergänge als Shader-Dateien</h2>
-<p>Eine Datei mit der Zeile <code>#pragma nyrexvj transition</code> ist ein Deck-Übergang. Sie erscheint in den Übergangslisten unter Deine Übergänge und nicht in der Bibliothek oder in der Effektliste. Bis zu 32 Übergangs-Dateien werden aufgelistet, und die 15 eingebauten Übergänge bleiben unberührt. Wie du einen wählst, steht in <a href="decks.html#custom-transitions">Eigene Übergänge</a>. Das ist ein vollständiges Beispiel:</p>
+<p>Eine Datei mit der Zeile <code>#pragma nyrexvj transition</code> ist ein Deck-Übergang. Sie erscheint in den Übergangslisten unter Deine Übergänge und nicht in der Bibliothek oder in der Effektliste. Bis zu 32 Übergangs-Dateien stehen neben den eingebauten in der Liste. Wie du einen wählst, steht in <a href="decks.html#custom-transitions">Eigene Übergänge</a>. Das ist ein vollständiges Beispiel:</p>
 <pre><code>#pragma nyrexvj transition
 #pragma nyrexvj param softness float "Softness" 0 0.5 0.15
 void main() {
@@ -335,49 +412,50 @@ void main() {
     fragColor = mix(colFrom(vUv), colTo(vUv), m);
 }</code></pre>
 <p>Außer den Namen des NyrexVJ-Stils (<code>vUv</code>, <code>uTime</code>, <code>uBeat</code>, <code>uBpm</code>, <code>uRes</code>, <code>ss</code> und die Namen deiner <code>param</code>-Zeilen) kann eine Übergangs-Datei benutzen:</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Name</th><th scope="col">Was es ist</th></tr></thead><tbody><tr><td><code>uProgress</code></td><td>Ein Float von 0 bis 1 über die Länge des Übergangs. Es ist der reine Fortschritt des Deck-Wechsels. Die eingebauten Übergänge glätten ihn in ihrem eigenen Shader, eine eigene Datei bekommt ihn unverändert, glätte ihn also selbst, zum Beispiel mit <code>ss(0.0, 1.0, uProgress)</code>.</td></tr><tr><td><code>colFrom(uv)</code></td><td>Das fertige Bild des ausgehenden Decks: alle Layer, Effekte, Farbe und der Look des Decks.</td></tr><tr><td><code>colTo(uv)</code></td><td>Dasselbe für das eingehende Deck.</td></tr><tr><td><code>uFrom</code>, <code>uTo</code></td><td>Die beiden Sampler dahinter (<code>uChannel0</code> und <code>uChannel1</code>).</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Name</th><th scope="col">Was es ist</th></tr></thead><tbody><tr><td><code>uProgress</code></td><td>Ein Float von 0 bis 1 über die Länge des Übergangs. Es ist der reine Fortschritt des Deck-Wechsels. Die eingebauten Übergänge glätten ihn in ihrem eigenen Shader, eine eigene Datei bekommt ihn unverändert, glätte ihn also selbst, zum Beispiel mit <code>ss(0.0, 1.0, uProgress)</code>.</td></tr><tr><td><code>colFrom(uv)</code></td><td>Das fertige Bild des ausgehenden Decks: alle Ebenen, Effekte, Farbe und der Look des Decks.</td></tr><tr><td><code>colTo(uv)</code></td><td>Dasselbe für das eingehende Deck.</td></tr><tr><td><code>uFrom</code>, <code>uTo</code></td><td>Die beiden Sampler dahinter (<code>uChannel0</code> und <code>uChannel1</code>).</td></tr></tbody></table></div>
 <p>Die Namen <code>uProgress</code>, <code>uFrom</code>, <code>uTo</code>, <code>colFrom</code> und <code>colTo</code> können nicht für eigene Regler benutzt werden.</p>
 <ul><li>Die Datei hat genau einen Bild-Durchgang. Puffer, <code>picture</code>, Medien-Kanäle, <code>alpha</code> und <code>filter</code> werden mit einer Meldung abgelehnt. Die Zeilen <code>channel 0 from</code> und <code>channel 1 to</code> hat eine Übergangs-Datei von selbst, sie werden nicht geschrieben.</li><li>Das Ergebnis ist immer deckend. Welches Alpha die Datei auch schreibt, das Bild geht mit Alpha 1 hinaus, weil das Bild eines Decks deckend ist, bevor es den Übergang erreicht.</li><li>Regler mit <code>param</code> funktionieren wie in einem Clip. Ihre Werte werden mit den Deck-Einstellungen gespeichert und erscheinen im Trigger-Fenster unter Shader-Regler.</li><li>Eine ISF-Datei mit den Eingängen <code>startImage</code> und <code>endImage</code> und einem Float-Eingang <code>progress</code> wird ebenfalls als Übergang gelesen, und <code>progress</code> wird zu <code>uProgress</code>. Sie darf nicht zusätzlich ein <code>inputImage</code> haben, Bilder importieren oder Durchgänge mit einem <code>TARGET</code> benutzen.</li><li>Eine Datei mit einem Fehler bleibt in der Liste, mit <code>(!)</code> markiert, und zeigt ihre Meldung in Rot.</li><li>Ist die Datei weg, in etwas verändert, das kein Übergang ist, oder lässt sie sich nicht kompilieren, benutzt der Deck-Wechsel den eingebauten Übergang, der daneben gewählt ist, die Meldung bleibt sichtbar und sonst ändert sich nichts.</li></ul>
-<p>Ein neuer Deck-Wechsel, während ein Übergang läuft, friert das Bild ein, das du siehst, und blendet von dort aus über, egal welche Art lief und welche Art beginnt. Ein Übergang lässt sich auch aus Nodes bauen, siehe <a href="nodes.html#nodes-transitions">Übergänge aus Nodes</a>. Der Ordner <code>docs/shaders/</code> hat zwei Beispiele: <code>transition_iris.glsl</code> (ein sich öffnender Kreis mit weichem Rand und einer Mitte, die du verschieben kannst) und <code>isf_transition_slide.fs</code> (ein ISF-Übergang, der das neue Bild von einer von vier Seiten hereinschiebt).</p>
+<p>Ein neuer Deck-Wechsel, während ein Übergang läuft, friert das Bild ein, das du siehst, und blendet von dort aus über, egal welche Art lief und welche Art beginnt. Ein Übergang lässt sich auch aus Knoten bauen, siehe <a href="nodes.html#nodes-transitions">Übergänge aus Knoten</a>. Der Ordner <code>docs/shaders/</code> hat zwei Beispiele: <code>transition_iris.glsl</code> (ein sich öffnender Kreis mit weichem Rand und einer Mitte, die du verschieben kannst) und <code>isf_transition_slide.fs</code> (ein ISF-Übergang, der das neue Bild von einer von vier Seiten hereinschiebt).</p>
 <h2 id="shader-editor"><a class="anchor" href="#shader-editor" aria-label="Link">#</a>Der Shader-Editor</h2>
-<p>Creator, Shader-Editor öffnet ein Fenster mit einem Texteditor links, einer Live-Vorschau rechts und einer Liste der Probleme unter dem Text. Im Clip-Fenster einer Shader-Datei öffnet Im Shader-Editor bearbeiten genau diese Datei. Neu beginnt mit einer von sieben Vorlagen, jede mit Info-Kopf, Öffnen listet die Dateien des Ordners shaders, und die Schaltflächen Speichern, Speichern unter, Von Festplatte neu laden, Rückgängig, Wiederherstellen und Jetzt kompilieren tun, was draufsteht. Live-Vorschau schaltet die Vorschau und das Kompilieren aus. Die Vorlagen sind Starter mit Reglern, NyrexVJ-Stil, Neon-Tunnel (3D), Shadertoy-Stil, Raymarching-Formen (3D), Transparenter Hintergrund und Zwei Durchgänge mit Puffer. Referenz listet jeden Namen, den ein Shader benutzen kann, und Info-Kopf hinzufügen setzt die vier Kopfzeilen über eine Datei, die keine hat. Die Startoption <code>--shader-editor [DATEI]</code> öffnet den Editor beim Start von NyrexVJ, siehe <a href="cli.html">Die Befehlszeile</a>.</p>
-<ul><li>Der Text hat Zeilennummern und Farben für Schlüsselwörter, Typen, eingebaute Funktionen, die NyrexVJ-Namen, <code>#pragma nyrexvj</code>-Zeilen, Zahlen und Kommentare. Strg+Z und Strg+Y machen rückgängig und stellen wieder her, Tab und Umschalt+Tab rücken ein, Strg+/ kommentiert eine Zeile, Strg+S speichert und F5 kompiliert sofort. Die Tasten zum Speichern und Kompilieren lassen sich ändern, siehe <a href="interface.html#own-shortcuts">Eigene Tastenkürzel</a>.</li><li>Ein Fehler wird in seiner Zeile rot markiert, die Meldung steht als Tooltip an der Markierung am Rand und in der Liste unter dem Text.</li><li>Der Shader wird etwa 0,6 Sekunden nach dem Tippen kompiliert, nie während du tippst. Wo der Grafiktreiber im Hintergrund kompilieren kann, wartet das Programm nur auf das Ergebnis. Sonst kompiliert der Treiber auf der Stelle, das Fenster sagt es, und das Programm kann kurz ruckeln. Die Vorschau ist von deinen Clips getrennt: Sie verändert nie einen Clip, der gerade läuft, und ein Shader, der sich nicht kompilieren lässt, lässt das letzte funktionierende Bild stehen und zeigt die Meldung daneben.</li><li>Ein sehr langsamer Shader wird in der Vorschau nur jedes paar Bilder gezeichnet, und einer, der für ein Bild mehr als 120 ms braucht, wird angehalten, bis du Fortsetzen drückst. Bildfilter werden in der Vorschau nicht gezeigt, und Bilder und Videos als Kanäle sind dort leer.</li><li>Speichern schreibt die Datei in einem Schritt in den Ordner shaders, und ein Clip, der die Datei nutzt, lädt sich von selbst neu, wie oben beschrieben. Der Name darf Buchstaben, Ziffern, Leerzeichen und <code>- _ . ( )</code> enthalten, bis zu 64 Zeichen, und muss auf <code>.glsl</code>, <code>.frag</code> oder <code>.fs</code> enden. Hat ein anderes Programm die Datei geändert oder gelöscht, während du bearbeitest, fragt der Editor, ob du deine Version behalten, die Version von der Festplatte laden oder eine Kopie speichern willst.</li></ul>
-<p>Der Editor hat keine Suche, keine mehreren offenen Dateien, keine Autovervollständigung, keinen Debugger und keine Wiederherstellungsdateien für ungespeicherten Text. Text über 256 KiB wird abgelehnt, und Zeilen über 1.500 Zeichen werden abgeschnitten gezeichnet, aber behalten.</p>
-<aside class="note warning"><strong class="note-label">Warnung</strong><p>Ein Shader, der nie endet, kann den Grafiktreiber einfrieren, in der Vorschau wie in einem Clip, weil sich eine begonnene Zeichnung nicht abbrechen lässt.</p></aside>
-<aside class="note tip"><strong class="note-label">Tipp</strong><p>Lass den Editor neben dem Ausgabefenster offen, während du an einem Shader arbeitest.</p></aside>
+<p>Creator, Shader-Editor öffnet ein Fenster mit dem Text links, einer Live-Vorschau rechts und der Liste der Probleme unter dem Text. Für die Datei eines Clips drückst du im Clip-Fenster Im Shader-Editor bearbeiten.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knopf oder Menü</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Neu</td><td>Beginnt mit einer Vorlage: Starter mit Steuerungen, NyrexVJ-Stil, Neon-Tunnel (3D), Shadertoy-Stil, Raymarching-Formen (3D), Transparenter Hintergrund, Zwei Durchgänge mit Puffer, 3D-Material: Glas oder 3D-Material: Leuchtrand</td></tr><tr><td>Öffnen</td><td>Eine Datei aus dem Shader-Ordner</td></tr><tr><td>Speichern, Speichern unter</td><td>Schreibt in den Shader-Ordner. Ein Clip, der die Datei nutzt, lädt von selbst neu</td></tr><tr><td>Von Festplatte neu laden</td><td>Verwirft deine Änderungen und liest die Datei neu</td></tr><tr><td>Jetzt kompilieren (<code>F5</code>)</td><td>Kompiliert sofort</td></tr><tr><td>Live-Vorschau</td><td>Schaltet die Vorschau und das Kompilieren ab</td></tr><tr><td>Einfügen, Referenz</td><td>Fertige Funktionen und jeder Name, den ein Shader benutzen kann</td></tr><tr><td>Info-Kopfzeile hinzufügen</td><td>Setzt die vier Zeilen mit Name, Autor, Info und Kategorie nach oben</td></tr></tbody></table></div>
+<h3 id="shader-typing"><a class="anchor" href="#shader-typing" aria-label="Link">#</a>Während du tippst</h3>
+<p>Etwa eine halbe Sekunde nach dem letzten Tastendruck wird der Shader kompiliert. Ein Fehler ist in seiner Zeile rot markiert und steht unter dem Text in der Liste. Ein Klick darauf springt zur Zeile. Das letzte funktionierende Bild bleibt stehen, bis der Text wieder kompiliert, und laufende Clips ändern sich nie, bevor du speicherst.</p>
+<p>Ein sehr langsamer Shader wird in der Vorschau nur alle paar Bilder gezeichnet, und einer, der mehr als 120 ms pro Bild braucht, wird angehalten, bis du Fortsetzen drückst. Bildfilter und Material-Shader zeigt die Vorschau nicht, und Kanäle mit Bildern oder Videos sind dort leer.</p>
+<h3 id="shader-saving"><a class="anchor" href="#shader-saving" aria-label="Link">#</a>Speichern</h3>
+<p>Ein Name darf Buchstaben, Ziffern, Leerzeichen und <code>- _ . ( )</code> enthalten, bis zu 64 Zeichen, und muss auf <code>.glsl</code>, <code>.frag</code> oder <code>.fs</code> enden. Hat ein anderes Programm die Datei inzwischen geändert, fragt der Editor, ob du deine Version behalten, die von der Festplatte laden oder eine Kopie speichern willst. Für ungespeicherten Text gibt es keine Sicherung, speicher also oft.</p>
+<aside class="note warning"><strong class="note-label">Warnung</strong><p>Ein Shader, der nie endet, kann den Grafiktreiber einfrieren, in der Vorschau wie in einem Clip, weil sich eine begonnene Zeichnung nicht abbrechen lässt. Bearbeite während einer Show keine Shader auf dem Show-PC.</p></aside>
 <h2 id="shader-editor-tools"><a class="anchor" href="#shader-editor-tools" aria-label="Link">#</a>Suchen, Ersetzen, Zeilen und Bausteine</h2>
-<p>Der Editor hat die Werkzeuge, die du aus einem Code-Editor kennst. Keines davon ändert, wie der Shader kompiliert wird, sie sparen nur Tipparbeit.</p>
-<ul><li><strong>Suchen und Ersetzen.</strong> <code>Strg+F</code> öffnet die Suchleiste über dem Text, <code>Strg+H</code> öffnet sie mit dem Feld zum Ersetzen. Jeder Treffer wird im Text markiert, die Leiste zeigt, beim wievielten von wie vielen Treffern du bist, <code>Eingabe</code> geht zum nächsten Treffer und <code>Umschalt+Eingabe</code> zum vorherigen. Groß/klein beachten entscheidet, ob Groß- und Kleinschreibung passen müssen. Ersetzen ändert den aktuellen Treffer und geht zum nächsten, Alle ersetzen ändert alle Treffer auf einmal und sagt, wie viele es waren. <code>Esc</code> oder Ersetzen ausblenden schließt die Leiste.</li><li><strong>Zu einer Zeile gehen.</strong> <code>Strg+G</code> öffnet ein kleines Feld. Tipp die Zeilennummer ein und drück <code>Eingabe</code> oder Los. Eine Zahl hinter dem Ende springt zur letzten Zeile.</li><li><strong>Zeilen.</strong> <code>Strg+D</code> dupliziert die Zeile mit dem Cursor oder alle Zeilen der Auswahl darunter. <code>Alt</code> mit Pfeil hoch oder runter schiebt diese Zeilen nach oben und unten. Beides ist ein Schritt für Rückgängig.</li><li><strong>Klammern.</strong> Steht der Cursor neben einer Klammer, werden die Klammer und ihr Gegenstück markiert, für <code>( )</code>, <code>[ ]</code> und <code>{ }</code>. Eine Klammer ohne Gegenstück wird nicht markiert.</li><li><strong>Zoom.</strong> Halte <code>Strg</code> und dreh das Mausrad über dem Text, um ihn größer oder kleiner zu machen, von 60 bis 250 Prozent. Die Größe bleibt, solange der Editor offen ist.</li></ul>
-<p><strong>Bausteine.</strong> Das Menü Einfügen enthält 17 fertige GLSL-Funktionen in fünf Gruppen. Ein Klick setzt die Funktion über <code>void mainImage</code> oder <code>void main</code>, sodass du sie von dort aufrufen kannst, und der Editor meldet Eingefügt. Den Aufruf schreibst du selbst.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Taste</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td><code>Strg+S</code>, <code>F5</code> oder <code>Strg+Enter</code></td><td>Speichern, jetzt kompilieren</td></tr><tr><td><code>Strg+Z</code>, <code>Strg+Y</code></td><td>Rückgängig, Wiederherstellen</td></tr><tr><td><code>Strg+F</code>, <code>Strg+H</code></td><td>Suchen, suchen und ersetzen. <code>Enter</code> geht zum nächsten Treffer, <code>Umschalt+Enter</code> zum vorigen. Groß/klein beachten und Ganzes Wort grenzen die Suche ein</td></tr><tr><td><code>Strg+G</code></td><td>Zu einer Zeile gehen</td></tr><tr><td><code>Strg+D</code></td><td>Die Zeile oder die gewählten Zeilen verdoppeln</td></tr><tr><td><code>Alt+Hoch</code>, <code>Alt+Runter</code></td><td>Die Zeilen nach oben oder unten schieben</td></tr><tr><td><code>Tab</code>, <code>Umschalt+Tab</code></td><td>Einrücken, ausrücken</td></tr><tr><td><code>Strg+/</code></td><td>Eine Zeile zum Kommentar machen und zurück</td></tr><tr><td><code>Strg</code> und Mausrad</td><td>Größerer oder kleinerer Text, 60 bis 250 Prozent</td></tr></tbody></table></div>
+<p>Die Tasten zum Speichern und Kompilieren lassen sich unter Einstellungen, Tastenkürzel ändern. Die anderen gehören zum Text. Neben einer Klammer markiert der Editor ihr Gegenstück.</p>
+<h3 id="shader-snippets"><a class="anchor" href="#shader-snippets" aria-label="Link">#</a>Fertige Funktionen</h3>
+<p>Im Menü Einfügen stehen 17 GLSL-Funktionen in fünf Gruppen. Ein Klick setzt die Funktion über die Hauptfunktion. Den Aufruf schreibst du selbst. Im Menü stehen die Namen in der Sprache der Oberfläche, hier in der Tabelle auf Englisch.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Gruppe</th><th scope="col">Bausteine</th></tr></thead><tbody><tr><td>Color</td><td>HSV to RGB, Cosine palette, Brightness of a color</td></tr><tr><td>Noise</td><td>Hash (random number), Value noise, Fractal noise (fbm)</td></tr><tr><td>Shapes</td><td>Circle distance, Box distance, Line segment distance, Soft edge from a distance, Smooth union</td></tr><tr><td>Space</td><td>Rotate 2D, Mirror into segments (kaleidoscope), Polar coordinates, Repeat space</td></tr><tr><td>Motion</td><td>Ease in and out, Pulse on the beat</td></tr></tbody></table></div>
-<p>Die Namen der Bausteine stehen in der Sprache der Oberfläche im Menü, in dieser Tabelle englisch. Die Tasten <code>Strg+F</code>, <code>Strg+H</code>, <code>Strg+G</code>, <code>Strg+D</code> und <code>Alt</code> mit den Pfeiltasten gehören zum Text und lassen sich wie die anderen Texttasten keiner anderen Aktion geben. Die Fußzeile des Editors nennt sie.</p>
 <h2 id="shader-plugins"><a class="anchor" href="#shader-plugins" aria-label="Link">#</a>Plugin-Effektformate</h2>
-<p>Seit 0.123.0 kann NyrexVJ FFGL-2-Videoeffekte laden, wie unten beschrieben, und CLAP-Audioeffekte für den Clip-Ton, siehe <a href="video.html#clip-sound">Clip-Ton</a>. Beides ist experimentell und anfangs aus. Seit 0.125.0 lädt es dort auch VST3-Audioeffekte für den Clip-Ton. Das Dokument <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/EFFECT_PLUGIN_FORMATS.md" target="_blank" rel="noopener noreferrer">docs/EFFECT_PLUGIN_FORMATS.md</a> des Projekts liest die öffentlichen Quellen zu den drei Formaten und ihren Lizenzen.</p>
-<p>Was du heute stattdessen für einen Video-Effekt benutzen kannst:</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Weg</th><th scope="col">Läuft auf</th><th scope="col">Wo er erscheint</th></tr></thead><tbody><tr><td>Eine Shader-Datei mit <code>#pragma nyrexvj filter</code> oder ein ISF-Filter</td><td>Der Grafikkarte</td><td>In der Effektliste, als ISF: Dateiname</td></tr><tr><td>Ein Node-Effekt</td><td>Der Grafikkarte</td><td>In der Effektliste, als Node: Name</td></tr><tr><td>Ein FFGL-2-Effekt</td><td>Der Grafikkarte, innerhalb von NyrexVJ</td><td>In der Effektliste, als FFGL: Name</td></tr><tr><td>Ein Plugin der Kategorie effect.video</td><td>Dem Prozessor, das Ergebnis kommt also ein bis drei Bilder zu spät; mit Shader-Durchgängen (API 1.4, in NyrexVJ selbst) der Grafikkarte, ohne Verzögerung</td><td>In der Effektliste, siehe <a href="plugins.html#plugin-effects">Video-Effekte</a></td></tr></tbody></table></div>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Shader-Dateien, ISF-Filter und Node-Effekte laufen auf der Grafikkarte und brauchen kein Plugin. Ein Plugin-Video-Effekt ist nie auf einer Grafikkarte gelaufen. Wie spät er ist und was er auf einer echten Karte kostet, ist nicht bekannt.</p></aside>
+<p>Es gibt mehrere Wege, einen eigenen oder fremden Effekt in die Effektliste zu bekommen:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Weg</th><th scope="col">Läuft auf</th><th scope="col">Name in der Effektliste</th></tr></thead><tbody><tr><td>Eine Shader-Datei mit <code>#pragma nyrexvj filter</code> oder ein ISF-Filter</td><td>Der Grafikkarte</td><td>ISF: Dateiname</td></tr><tr><td>Ein Node-Effekt, siehe <a href="nodes.html">Der Node-Effekt-Editor</a></td><td>Der Grafikkarte</td><td>Node: Name</td></tr><tr><td>Ein FFGL-2-Effekt, siehe unten</td><td>Der Grafikkarte, innerhalb von NyrexVJ</td><td>FFGL: Name</td></tr><tr><td>Ein Video-Effekt-Plugin, siehe <a href="plugins.html#plugin-effects">Video-Effekte</a></td><td>Dem Prozessor, ein bis drei Bilder zu spät</td><td>Der Name des Plugins</td></tr></tbody></table></div>
+<p>Nimm zuerst einen Shader oder einen Node-Effekt. Die haben keine Verzögerung und reißen das Programm nicht so leicht mit wie ein Plugin. CLAP- und VST3-Plugins sind für Ton und stecken im <a href="video.html#clip-sound">Clip-Ton</a>.</p>
 <h2 id="ffgl-plugins"><a class="anchor" href="#ffgl-plugins" aria-label="Link">#</a>FFGL-Plugins</h2>
 <p>FFGL ist das Plugin-Format für Videoeffekte, das Resolume und andere VJ-Programme nutzen. NyrexVJ lädt Effekte der Version 2 (FFGL 2), die ein Bild nehmen. Quellen, Mischer und FFGL-1-Plugins werden mit dem Grund aufgelistet und nicht geladen.</p>
 <ol><li>Öffne Einstellungen, Plugins, FFGL-Plugins (experimentell) und hak FFGL-Plugins laden an.</li><li>Drück FFGL-Ordner öffnen und leg die Plugin-Dateien hinein. Unter Windows sind das 64-Bit-<code>.dll</code>-Dateien; unter Linux und macOS müssen sie für dieses System gebaut sein.</li><li>Drück Neu einlesen. Jede Datei erscheint mit ihrem Namen und wie viele ihrer Regler NyrexVJ nutzen kann, oder mit dem Grund, warum sie nicht geladen wurde.</li><li>Der Effekt steht jetzt in der Effektliste als FFGL: Name und funktioniert wie jeder andere Effekt, mit Deckkraft, Mischmodus, Bypass, Musik-Reaktion, Animation und Automation.</li></ol>
-<ul><li>Die ersten vier Regler der Arten Zahl, ganze Zahl, Liste oder Schalter sind die vier Regler des Slots. NyrexVJ öffnet nicht das eigene Fenster eines Plugins, die übrigen Regler behalten also ihren Standardwert.</li><li>NyrexVJ gibt dem Plugin die Zeit, das Tempo und die Stelle im Takt, ein Effekt, der dem Beat folgt, kann also dem von NyrexVJ folgen.</li><li>Die Einstellung wird im Effekt mit dem Namen des Plugins gespeichert. Auf einem Computer ohne das Plugin, oder mit ausgeschalteten FFGL-Plugins, zeigt der Slot Dieses FFGL-Plugin ist nicht geladen und lässt das Bild durch. Bis zu 64 Plugin-Dateien werden geladen.</li></ul>
+<ul><li>Die ersten 16 Regler der Arten Zahl, ganze Zahl, Liste oder Schalter sind die Regler des Slots. Das eigene Fenster eines Plugins öffnet NyrexVJ nicht, die übrigen Regler behalten also ihren Standardwert.</li><li>NyrexVJ gibt dem Plugin die Zeit, das Tempo und die Stelle im Takt, ein Effekt, der dem Beat folgt, kann also dem von NyrexVJ folgen.</li><li>Die Einstellung wird im Effekt mit dem Namen des Plugins gespeichert. Auf einem Computer ohne das Plugin, oder mit ausgeschalteten FFGL-Plugins, zeigt der Slot Dieses FFGL-Plugin ist nicht geladen und lässt das Bild durch. Bis zu 64 Plugin-Dateien werden geladen.</li></ul>
 <aside class="note warning"><strong class="note-label">Warnung</strong><p>Ein FFGL-Plugin zeichnet auf der Grafikkarte innerhalb von NyrexVJ. Ein fehlerhaftes kann das Programm einfrieren oder abstürzen lassen, und NyrexVJ kann es nicht aufhalten. Noch kein echtes FFGL-Plugin wurde ausprobiert, weder unter Windows noch auf einer Grafikkarte. Probier jedes Plugin vor einer Show aus.</p></aside>
 <h2 id="shader-trouble"><a class="anchor" href="#shader-trouble" aria-label="Link">#</a>Was schiefgehen kann</h2>
 <p>Die meisten Probleme zeigen sich als rote Meldung im Clip-Fenster oder im Effektfeld. Diese Tabelle listet, was du sehen kannst.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Was es bedeutet</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Der Clip bleibt dunkel, und das Clip-Fenster zeigt eine Meldung in Rot mit einer Zeilennummer</td><td>Der Shader lässt sich nicht kompilieren. Die Nummer zählt ab der ersten Zeile deiner Datei.</td><td>Behebe diese Zeile und speichere die Datei. Ein Shader, der auf einem Computer funktioniert, kann auf einem anderen eine kleine Korrektur brauchen, weil Treiber nicht gleich streng sind, zum Beispiel bei <code>int</code> und <code>float</code>.</td></tr><tr><td>Der Compiler meldet eine Neudefinition</td><td>Deine Datei benutzt einen Namen, den NyrexVJ schon deklariert, etwa <code>PI</code>, <code>rot</code> oder <code>ss</code>.</td><td>Benenne deine Funktion oder Variable um. Für Code mit eigenen Helfern füge die Zeile <code>#pragma nyrexvj plain</code> hinzu.</td></tr><tr><td>"Die Datei hat Abschnitte, aber keinen Bild-Abschnitt (#pragma nyrexvj image)"</td><td>Die Datei hat Abschnitte <code>buffer</code> oder <code>common</code>, aber keiner sagt, welches Bild gezeigt wird.</td><td>Füge die Abschnittszeile <code>#pragma nyrexvj image</code> hinzu.</td></tr><tr><td>Ein Multipass-Layer bleibt transparent, und das Clip-Fenster nennt das Videospeicher-Budget</td><td>Das Budget von 512 MiB für die Shader-Puffer ist aufgebraucht.</td><td>Benutze weniger Layer mit Puffern, gib den Puffern eine kleinere <code>scale</code> oder senke die Auflösung des Layers.</td></tr><tr><td>Eine ISF-Datei bleibt mit einer Meldung in der Bibliothek oder in der Effektliste</td><td>Die Datei benutzt etwas, das nicht unterstützt wird, zum Beispiel einen Vertex-Shader.</td><td>Lies die Meldung. Die Tabelle unter ISF-Dateien sagt, was gelesen wird und was nicht.</td></tr><tr><td>Eine gespeicherte Änderung zeigt sich nicht</td><td>Die Datei liegt nicht im Ordner shaders, hat eine andere Endung als <code>.glsl</code>, <code>.frag</code> oder <code>.fs</code> oder gehört zu mehr als 128 Dateien.</td><td>Prüfe den Ordner und den Namen. Der Ordner wird einmal pro Sekunde angesehen.</td></tr><tr><td>Das Bild friert ein, oder der Grafiktreiber setzt sich zurück</td><td>Eine Endlosschleife oder ein sehr schwerer Shader.</td><td>Starte NyrexVJ neu und probiere Schleifen zuerst mit kleinen Zählern aus. Unter Windows kann ein Zurücksetzen das Programm schließen.</td></tr><tr><td>Ein eigener Übergang wird nicht benutzt</td><td>Die Datei ist weg, lässt sich nicht kompilieren oder ist kein Übergang mehr. Das Deck benutzt den eingebauten Übergang daneben.</td><td>Öffne das Trigger-Fenster. Eine Datei mit einem Fehler ist mit <code>(!)</code> markiert und zeigt ihre Meldung in Rot.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Was es bedeutet</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Der Clip bleibt dunkel, und das Clip-Fenster zeigt eine Meldung in Rot mit einer Zeilennummer</td><td>Der Shader lässt sich nicht kompilieren. Die Nummer zählt ab der ersten Zeile deiner Datei.</td><td>Beheb diese Zeile und speicher die Datei. Ein Shader, der auf einem Computer funktioniert, kann auf einem anderen eine kleine Korrektur brauchen, weil Treiber nicht gleich streng sind, zum Beispiel bei <code>int</code> und <code>float</code>.</td></tr><tr><td>Der Compiler meldet eine Neudefinition</td><td>Deine Datei benutzt einen Namen, den NyrexVJ schon deklariert, etwa <code>PI</code>, <code>rot</code> oder <code>ss</code>.</td><td>Benenne deine Funktion oder Variable um. Für Code mit eigenen Helfern füg die Zeile <code>#pragma nyrexvj plain</code> hinzu.</td></tr><tr><td>"Die Datei hat Abschnitte, aber keinen Bild-Abschnitt (#pragma nyrexvj image)"</td><td>Die Datei hat Abschnitte <code>buffer</code> oder <code>common</code>, aber keiner sagt, welches Bild gezeigt wird.</td><td>Füg die Abschnittszeile <code>#pragma nyrexvj image</code> hinzu.</td></tr><tr><td>Eine Multipass-Ebene bleibt transparent, und das Clip-Fenster nennt das Videospeicher-Budget</td><td>Das Budget von 512 MiB für die Shader-Puffer ist aufgebraucht.</td><td>Benutz weniger Ebenen mit Puffern, gib den Puffern eine kleinere <code>scale</code> oder senk die Auflösung der Ebene.</td></tr><tr><td>Eine ISF-Datei bleibt mit einer Meldung in der Bibliothek oder in der Effektliste</td><td>Die Datei benutzt etwas, das nicht unterstützt wird, zum Beispiel einen Vertex-Shader.</td><td>Lies die Meldung. Die Tabelle unter ISF-Dateien sagt, was gelesen wird und was nicht.</td></tr><tr><td>Eine gespeicherte Änderung zeigt sich nicht</td><td>Die Datei liegt nicht im Ordner shaders, hat eine andere Endung als <code>.glsl</code>, <code>.frag</code> oder <code>.fs</code> oder gehört zu mehr als 128 Dateien.</td><td>Prüf den Ordner und den Namen. Der Ordner wird einmal pro Sekunde angesehen.</td></tr><tr><td>Das Bild friert ein, oder der Grafiktreiber setzt sich zurück</td><td>Eine Endlosschleife oder ein sehr schwerer Shader.</td><td>Starte NyrexVJ neu und probier Schleifen zuerst mit kleinen Zählern aus. Unter Windows kann ein Zurücksetzen das Programm schließen.</td></tr><tr><td>Ein eigener Übergang wird nicht benutzt</td><td>Die Datei ist weg, lässt sich nicht kompilieren oder ist kein Übergang mehr. Das Deck benutzt den eingebauten Übergang daneben.</td><td>Öffne das Trigger-Fenster. Eine Datei mit einem Fehler ist mit <code>(!)</code> markiert und zeigt ihre Meldung in Rot.</td></tr></tbody></table></div>
 <h2 id="shader-tested"><a class="anchor" href="#shader-tested" aria-label="Link">#</a>Getestet und nicht ausprobiert</h2>
-<p>Die Shader-Funktionen wurden automatisch getestet, mit einem echten Rendering auf einem Software-Renderer (Mesa llvmpipe unter Linux), und von Hand mit Screenshots auf demselben Renderer.</p>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Nichts wurde auf einer echten Grafikkarte ausprobiert. Wie streng die Treiber von NVIDIA, AMD und Intel mit einem kaputten Shader sind, wie lange ein großer Shader dort zum Kompilieren braucht und wie schnell Shader dort laufen, ist nicht bekannt. Windows wurde nur gebaut, nicht in einem Render-Test ausgeführt. Ebenfalls nicht ausprobiert: ein Video als Kanal (nur Bilder wurden getestet), 4K-Ausgabe, eine ISF-Datei eines anderen Programms in großer Zahl (nur die fünf Beispiele des Projekts wurden gerendert), ein Vergleich des Bildes mit VDMX, Resolume oder einem anderen Programm, das ISF liest, Tastaturen mit Tottasten und Eingabemethoden, die Text zusammensetzen, und ein Editor, der während einer langen Show mit Video und Projektoren offen bleibt.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="video.html"><small>Zurück</small><span>Video- und Bild-Clips</span></a><a class="next" href="models.html"><small>Weiter</small><span>3D-Modelle</span></a></nav>
+<p>Die Shader-Funktionen werden automatisch auf einem Rechner ohne Grafikkarte getestet. Treiber sind verschieden: Ein Shader, der auf einer Karte läuft, braucht auf einer anderen manchmal eine kleine Korrektur, und wie schnell er läuft, zeigt dir nur dein eigener Rechner. Spiel vor dem Abend jeden Shader einmal auf dem Show-PC ab, in der Bildgröße der Show.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="generators.html"><small>Zurück</small><span>Text, Partikel und Effektketten</span></a><a class="next" href="nodes.html"><small>Weiter</small><span>Der Node-Effekt-Editor</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

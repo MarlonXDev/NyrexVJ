@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Plugins - NyrexVJ Manual</title>
-<meta name="description" content="A plugin is a library with a small C interface that adds modulation sources and image sources from your own code. A modulation source is a number from 0 to 1 about 60...">
+<meta name="description" content="A plugin adds something to NyrexVJ that the program does not have itself: a new effect, a source for modulation, a picture or a connection to another program.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/plugins.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/plugins.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -68,47 +59,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -116,28 +127,50 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html" aria-current="page">Plugins</a>
-<ul><li><a href="#plugin-what">What a plugin is</a></li><li><a href="#plugin-versions">API versions and categories</a></li><li><a href="#plugin-enable">Enabling plugins</a></li><li><a href="#plugin-install">Install and remove</a></li><li><a href="#plugin-manager">The Plugins page</a></li><li><a href="#plugin-parameters">Parameters</a></li><li><a href="#plugin-sync">Sync sources</a></li><li><a href="#plugin-effects">Video effects</a></li><li><a href="#plugin-safety">Safety</a></li><li><a href="#plugin-limits">Limits</a></li><li><a href="#plugin-process">Running a plugin in its own process</a></li><li><a href="#plugin-write">Writing a plugin</a></li><li><a href="#plugin-examples">Example plugins</a></li><li><a href="#official-plugins">Official plugins</a></li><li><a href="#plugin-files">Files and start options</a></li><li><a href="#plugin-tried">What is not checked and not tried</a></li></ul>
+<ul><li><a href="#official-plugins">Official plugins</a></li><li><a href="#plugin-what">What a plugin is</a></li><li><a href="#plugin-enable">Use a plugin</a></li><li><a href="#plugin-install">Install and remove</a></li><li><a href="#plugin-manager">The Plugins page</a></li><li><a href="#plugin-parameters">Parameters</a></li><li><a href="#plugin-effects">Video effects</a></li><li><a href="#plugin-sync">Sync sources</a></li><li><a href="#plugin-safety">Safety</a></li><li><a href="#plugin-process">Running a plugin in its own process</a></li><li><a href="#plugin-limits">Limits</a></li><li><a href="#plugin-versions">API versions and categories</a></li><li><a href="#plugin-write">Writing a plugin</a></li><li><a href="#plugin-examples">Example plugins</a></li><li><a href="#plugin-files">Files and start options</a></li><li><a href="#plugin-tried">What is not checked and not tried</a></li></ul>
+</li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
 </li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -180,47 +203,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -228,119 +271,138 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html" aria-current="page">Plugins</a>
-<ul><li><a href="#plugin-what">What a plugin is</a></li><li><a href="#plugin-versions">API versions and categories</a></li><li><a href="#plugin-enable">Enabling plugins</a></li><li><a href="#plugin-install">Install and remove</a></li><li><a href="#plugin-manager">The Plugins page</a></li><li><a href="#plugin-parameters">Parameters</a></li><li><a href="#plugin-sync">Sync sources</a></li><li><a href="#plugin-effects">Video effects</a></li><li><a href="#plugin-safety">Safety</a></li><li><a href="#plugin-limits">Limits</a></li><li><a href="#plugin-process">Running a plugin in its own process</a></li><li><a href="#plugin-write">Writing a plugin</a></li><li><a href="#plugin-examples">Example plugins</a></li><li><a href="#official-plugins">Official plugins</a></li><li><a href="#plugin-files">Files and start options</a></li><li><a href="#plugin-tried">What is not checked and not tried</a></li></ul>
+<ul><li><a href="#official-plugins">Official plugins</a></li><li><a href="#plugin-what">What a plugin is</a></li><li><a href="#plugin-enable">Use a plugin</a></li><li><a href="#plugin-install">Install and remove</a></li><li><a href="#plugin-manager">The Plugins page</a></li><li><a href="#plugin-parameters">Parameters</a></li><li><a href="#plugin-effects">Video effects</a></li><li><a href="#plugin-sync">Sync sources</a></li><li><a href="#plugin-safety">Safety</a></li><li><a href="#plugin-process">Running a plugin in its own process</a></li><li><a href="#plugin-limits">Limits</a></li><li><a href="#plugin-versions">API versions and categories</a></li><li><a href="#plugin-write">Writing a plugin</a></li><li><a href="#plugin-examples">Example plugins</a></li><li><a href="#plugin-files">Files and start options</a></li><li><a href="#plugin-tried">What is not checked and not tried</a></li></ul>
+</li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
 </li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Live control and shows</p>
+<p class="crumb"><a href="index.html">Manual</a> / Creating own things</p>
 <h1>Plugins</h1>
-<p class="meta">Chapter 38 of 47 &middot; 21 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#plugin-what">What a plugin is</a><a href="#plugin-versions">API versions and categories</a><a href="#plugin-enable">Enabling plugins</a><a href="#plugin-install">Install and remove</a><a href="#plugin-manager">The Plugins page</a><a href="#plugin-parameters">Parameters</a><a href="#plugin-sync">Sync sources</a><a href="#plugin-effects">Video effects</a><a href="#plugin-safety">Safety</a><a href="#plugin-limits">Limits</a><a href="#plugin-process">Running a plugin in its own process</a><a href="#plugin-write">Writing a plugin</a><a href="#plugin-examples">Example plugins</a><a href="#official-plugins">Official plugins</a><a href="#plugin-files">Files and start options</a><a href="#plugin-tried">What is not checked and not tried</a></nav>
+<p class="meta">Chapter 47 of 60 &middot; 10 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#official-plugins">Official plugins</a><a href="#plugin-what">What a plugin is</a><a href="#plugin-enable">Use a plugin</a><a href="#plugin-install">Install and remove</a><a href="#plugin-manager">The Plugins page</a><a href="#plugin-parameters">Parameters</a><a href="#plugin-effects">Video effects</a><a href="#plugin-sync">Sync sources</a><a href="#plugin-safety">Safety</a><a href="#plugin-process">Running a plugin in its own process</a><a href="#plugin-limits">Limits</a><a href="#plugin-versions">API versions and categories</a><a href="#plugin-write">Writing a plugin</a><a href="#plugin-examples">Example plugins</a><a href="#plugin-files">Files and start options</a><a href="#plugin-tried">What is not checked and not tried</a></nav>
+<p>A plugin adds something to NyrexVJ that the program does not have itself: a new effect, a source for modulation, a picture or a connection to another program. You do not need plugins for a show. If you want some, start with the official ones, they install with one click.</p>
+<p>Related: <a href="effects.html">Effects</a>, <a href="shaders.html#ffgl-plugins">FFGL plugins</a>, <a href="video.html#clip-sound">CLAP and VST3 for the clip sound</a>, <a href="modulation.html">Macros, LFOs and the beat grid</a></p>
+<h2 id="official-plugins"><a class="anchor" href="#official-plugins" aria-label="Link">#</a>Official plugins</h2>
+<p>The NyrexVJ project makes these plugins itself. They are free, also for paid shows, and exist for Windows and Linux (64 bit).</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Plugin</th><th scope="col">Kind</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Heat Map</td><td>Video effect</td><td>Colours the picture like a heat camera</td></tr><tr><td>Light Leaks</td><td>Video effect</td><td>Soft light drifts in from the edges, like in an old film camera, and can flare up on every beat</td></tr><tr><td>Light Sweep</td><td>Video effect</td><td>A band of light sweeps over the picture in time with the beat</td></tr><tr><td>VHS</td><td>Video effect</td><td>Colour bleed, tracking errors and scan lines like a worn tape</td></tr><tr><td>Bar Counter</td><td>Image source</td><td>Bar, beat, phrase and tempo in big digits</td></tr><tr><td>Countdown</td><td>Image source</td><td>Counts down to a time of day, runs as a timer or shows the clock</td></tr><tr><td>Beat Patterns</td><td>Modulation</td><td>Five sources that follow the beat, from a pulse to a build over many bars</td></tr><tr><td>Euclid Rhythms</td><td>Modulation</td><td>Rhythms beyond four to the floor: Euclid patterns, chance gates and rolls</td></tr></tbody></table></div>
+<h3 id="plugin-first"><a class="anchor" href="#plugin-first" aria-label="Link">#</a>Install one</h3>
+<ol><li>Open Settings, Plugins, Official plugins and press Show the official plugins. Nothing is loaded from the internet before that.</li><li>Press Install next to the plugin. NyrexVJ downloads the file for your system and compares it with its checksum.</li><li>A new plugin is switched off. Tick Enable for it under Installed plugins.</li><li>Use it: a video effect is in the effect list, an image source and a modulation source get a slot, see <a href="plugins.html#plugin-enable">Use a plugin</a>.</li></ol>
+<p>When a newer version is there, the button reads Update to and the version. Switch the plugin off first, then update it.</p>
+<p>You may use these plugins for free. Changing them or passing them on needs the written permission of MarlonXDev, link to <a href="https://github.com/MarlonXDev/NyrexVJ-Plugins" target="_blank" rel="noopener noreferrer">NyrexVJ-Plugins on GitHub</a> instead. NyrexVJ itself is under the MIT licence.</p>
 <h2 id="plugin-what"><a class="anchor" href="#plugin-what" aria-label="Link">#</a>What a plugin is</h2>
-<p>A plugin is a library with a small C interface that adds modulation sources and image sources from your own code. A modulation source is a number from 0 to 1 about 60 times a second. It appears as Plugin 1 to Plugin 8 next to the audio bands, so you can use it anywhere that accepts a band. An image source delivers a picture of 1280 x 720 about 30 times a second, and it shows up as the clips Plugin Source 1 to Plugin Source 4.</p>
-<aside class="note warning"><strong class="note-label">Warning</strong><p>A plugin is native code and runs with the same rights as NyrexVJ. There is no sandbox. Enable only plugins from sources you trust.</p></aside>
-<p>Two more kinds exist. A sync source reports the tempo, the beat position and the play state of another program or device, and it can feed the beat clock. A video effect changes the picture of an effect slot and shows up in the effect list as <code>plugin:&lt;plugin id&gt;/&lt;source id&gt;</code>. The sections below say how each kind works.</p>
-<h2 id="plugin-versions"><a class="anchor" href="#plugin-versions" aria-label="Link">#</a>API versions and categories</h2>
-<p>The interface is a C header with a version number. This build has API 1.3. Every 1.x version is stable: a plugin built for 1.0, 1.1 or 1.2 loads and behaves as before. A plugin that needs a higher minor version than the program has is listed as Not compatible, and none of its code runs. A different major version is refused the same way.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Version</th><th scope="col">What it added</th></tr></thead><tbody><tr><td>1.0</td><td>Modulation sources and image sources, up to 8 sources per plugin and 4 sliders per source.</td></tr><tr><td>1.1</td><td>Capabilities (<code>requires</code> in the manifest and <code>has_capability</code>), <code>get_limits</code> and <code>set_error</code>.</td></tr><tr><td>1.2</td><td>Sync sources, categories, typed parameters, and up to 32 sources with up to 16 parameters each.</td></tr><tr><td>1.3</td><td>Video effects.</td></tr></tbody></table></div>
-<p>A category says what a plugin is for. It is optional in <code>plugin.json</code> and needs API 1.2. Without one, the plugin gets its category from its sources, and a plugin that mixes kinds shows every category that fits. The page shows it in the line Category.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Category</th><th scope="col">What it is for</th><th scope="col">Runs in this version</th></tr></thead><tbody><tr><td>Control input (<code>control.input</code>)</td><td>A controller value, such as a sensor or a fader. These are the modulation sources.</td><td>Yes</td></tr><tr><td>Video source (<code>source.video</code>)</td><td>Image sources.</td><td>Yes</td></tr><tr><td>Sync provider (<code>sync.provider</code>)</td><td>Sync sources for the beat clock.</td><td>Yes</td></tr><tr><td>Video effect (<code>effect.video</code>)</td><td>Video effects. The manifest must say API 1.3.</td><td>Yes</td></tr><tr><td>Audio source, Control output, Audio effect, Background service</td><td>Names kept free for later (<code>source.audio</code>, <code>control.output</code>, <code>effect.audio</code>, <code>service.background</code>).</td><td>No. A plugin that declares one is listed as Not compatible.</td></tr></tbody></table></div>
-<h2 id="plugin-enable"><a class="anchor" href="#plugin-enable" aria-label="Link">#</a>Enabling plugins</h2>
-<p>Plugins are off until you tick them. Settings, Plugins lists the plugin folders found in the plugins folder of the data folder. A folder needs a <code>plugin.json</code> file. Tick Enable for a plugin, then pick its source for Plugin 1 to Plugin 8 or for one of the four image slots. A sync source is picked in Settings, Sync, see <a href="sync.html">Sync</a>. Sources have parameters, see <a href="plugins.html#plugin-parameters">Parameters</a>. The start option <code>--no-plugins</code> switches all plugins off for one run. A plugin can also arrive in a community package, which copies it here and leaves it off, see <a href="presets.html#community-packages">Community packages</a>.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Kind</th><th scope="col">What it adds</th><th scope="col">Where you find it</th></tr></thead><tbody><tr><td>Modulation source</td><td>A number that moves, about 60 times a second</td><td>As Plugin 1 to Plugin 8 next to the audio bands</td></tr><tr><td>Image source</td><td>A picture of 1280 x 720, about 30 times a second</td><td>As the clips Plugin Source 1 to Plugin Source 4</td></tr><tr><td>Video effect</td><td>Changes the picture of an effect slot</td><td>In the effect list</td></tr><tr><td>Sync source</td><td>Tempo and beat of another program or device</td><td>In Settings, Sync, Plugin sync</td></tr></tbody></table></div>
+<aside class="note warning"><strong class="note-label">Warning</strong><p>A plugin is a program with the same rights as NyrexVJ. There is no sandbox. Enable only plugins from sources you trust, and try every plugin before the show.</p></aside>
+<h2 id="plugin-enable"><a class="anchor" href="#plugin-enable" aria-label="Link">#</a>Use a plugin</h2>
+<p>Plugins are off until you tick Enable in Settings, Plugins. What comes next depends on the kind:</p>
+<ul><li><strong>Modulation source:</strong> pick it for Plugin 1 to 8 in Modulation sources. Then choose that name as the source of a modulation, like Bass or Kick.</li><li><strong>Image source:</strong> pick it for one of the four slots in Image sources. Then put the clip Plugin Source 1 to 4 into a cell.</li><li><strong>Video effect:</strong> press Add to the selected layer or Add to master, or take it from the effect list.</li><li><strong>Sync source:</strong> choose it in Settings, Sync, Plugin sync.</li></ul>
+<p><code>--no-plugins</code> starts NyrexVJ once without any plugin. That helps when a plugin makes trouble.</p>
 <h2 id="plugin-install"><a class="anchor" href="#plugin-install" aria-label="Link">#</a>Install and remove</h2>
-<p>A plugin is a folder with a <code>plugin.json</code> and a library file. There is no installer.</p>
-<ol><li>Open Settings, Plugins and press Open plugins folder. It is the folder <code>plugins</code> in the data folder.</li><li>Put the plugin folder into it, so that you have <code>plugins/&lt;folder&gt;/plugin.json</code> with the library next to it (<code>.dll</code> on Windows, <code>.so</code> on Linux).</li><li>Press Rescan. The plugin appears in the list with its state.</li><li>Tick Enable. NyrexVJ opens the library only now.</li><li>Pick one of its sources for a slot, in Modulation sources or Image sources on the same page, or in Settings, Sync for a sync source.</li></ol>
-<p>At most 16 plugin folders are read. Before any code runs, NyrexVJ checks the manifest: the format, the id, the API version, the capabilities it asks for and the library name for your system. A folder with a damaged manifest is listed with the reason and nothing else happens.</p>
-<p>To remove a plugin, untick Enable, close NyrexVJ and delete the plugin folder. A library is never unloaded during a run, so a plugin that was loaded stays in memory until you quit. A plugin that came in a community package is removed together with its package, and it must be switched off first. A project that uses a plugin effect keeps the slot when the plugin is gone. The effect passes the picture through, and the effect list shows it as broken with the reason.</p>
+<p>A plugin from another source is a folder with a <code>plugin.json</code> and a library file.</p>
+<ol><li>Open Settings, Plugins and press Open plugins folder.</li><li>Put the plugin folder into it, so that you have <code>plugins/&lt;folder&gt;/plugin.json</code> with the library next to it (<code>.dll</code> on Windows, <code>.so</code> on Linux).</li><li>Press Rescan. The plugin appears in the list.</li><li>Tick Enable. Only now does NyrexVJ open the library.</li></ol>
+<p><strong>Remove it:</strong> untick Enable, close NyrexVJ and delete the folder. A plugin that came in a <a href="presets.html#community-packages">community package</a> is removed together with the package. When a plugin of a show is missing, its effect lets the picture through and the effect list says why.</p>
+<p>At most 16 plugin folders are read.</p>
 <h2 id="plugin-manager"><a class="anchor" href="#plugin-manager" aria-label="Link">#</a>The Plugins page</h2>
-<p>Settings, Plugins is the plugin manager. The warning about native code stays at the top. Under Installed plugins every plugin has a block with these parts:</p>
-<ul><li>The name and the version. A tooltip shows the folder and the API version the plugin asks for.</li><li>The lines Category, Needs and Uses. Needs is what the manifest asks for. Uses is what the sources of a loaded plugin rely on. NyrexVJ reads it from what the plugin declared, it does not trace the calls the plugin makes.</li><li>Enable and the state next to it. A plugin in Safe mode or Not compatible cannot be ticked.</li><li>Run in its own process, see <a href="plugins.html#plugin-process">Running a plugin in its own process</a>.</li><li>For a failed plugin, the kind and the reason, for example [Time budget exceeded] frame took 140 ms, the limit is 100 ms.</li><li>For a loaded plugin, the Mode (Own process or In NyrexVJ) and every source with its kind (Modulation source, Image source, Sync source or Video effect) and its parameters.</li></ul>
-<div class="tablewrap"><table><thead><tr><th scope="col">State</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>Not enabled</td><td>Found and switched off. None of its code has run.</td></tr><tr><td>Loading</td><td>The library is being opened on a separate thread.</td></tr><tr><td>Loaded</td><td>The library is open and its sources can be used.</td></tr><tr><td>Failed</td><td>The plugin broke a rule. It stays off until you restart NyrexVJ. The reason is shown.</td></tr><tr><td>Not compatible</td><td>The manifest or the API version does not fit. None of its code has run.</td></tr><tr><td>Safe mode</td><td>The plugin was running when NyrexVJ crashed. Press Enable again after you have dealt with the cause.</td></tr></tbody></table></div>
-<p>Below the list the sections Modulation sources and Image sources hold the slots. Next to a slot you see how the source runs: Idle when nothing reads it, the slowest call in milliseconds, Slowed down when the plugin uses more than 80 % of its thread, or Failed with the reason. A source only runs while something uses it. A modulation source that nobody has read for 3 seconds is stopped and starts again at the next read. An image source runs while its clip is on a layer.</p>
+<p>Under Installed plugins every plugin shows its name, its version, its category, what it needs and its state:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">State</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>Not enabled</td><td>Switched off. None of its code has run</td></tr><tr><td>Loading, Loaded</td><td>The library is being opened, or its sources can be used</td></tr><tr><td>Failed</td><td>The plugin broke a rule. It stays off until you restart NyrexVJ. The reason is shown</td></tr><tr><td>Not compatible</td><td>It was made for another version or system</td></tr><tr><td>Safe mode</td><td>It was running when NyrexVJ crashed. Press Enable again when you have found the cause</td></tr></tbody></table></div>
+<p>Next to a slot you see how the source runs: Idle, the slowest call in milliseconds, Slowed down or Failed with the reason. A source runs only while something uses it.</p>
+<p>Extra plugin folders in the same page names more folders that are searched for FFGL, CLAP and VST3 plugins.</p>
 <h2 id="plugin-parameters"><a class="anchor" href="#plugin-parameters" aria-label="Link">#</a>Parameters</h2>
-<p>A plugin written for API 1.0 or 1.1 has up to four parameters per source. They are sliders from 0 to 1 with the default 0.5. A plugin for 1.2 describes up to 16 typed parameters per source, and the page draws the right control for each one.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Type</th><th scope="col">Value</th><th scope="col">Control</th></tr></thead><tbody><tr><td>Number</td><td>A number inside a range, with a unit when the plugin gives one</td><td>Slider</td></tr><tr><td>Whole number</td><td>A whole number inside a range</td><td>Slider with whole steps</td></tr><tr><td>Switch</td><td>On or off</td><td>Check box</td></tr><tr><td>List</td><td>One of up to 8 options</td><td>Drop-down list</td></tr><tr><td>Text</td><td>Text of at most 63 characters</td><td>Text field</td></tr></tbody></table></div>
-<ul><li>Reset to defaults sets every parameter of the source back.</li><li>The values are saved in <code>plugins/config.json</code> and come back after a restart. A value that no longer fits, because a plugin update changed the range or a list got shorter, is replaced by the default. A parameter that the plugin no longer has is dropped.</li><li>NyrexVJ sends all values to a new instance before its first call, and afterwards only the ones that changed. A value is never sent from the render thread. A value that the plugin refuses fails the source and names the parameter.</li><li>The sliders of an older plugin keep working as before.</li></ul>
-<h2 id="plugin-sync"><a class="anchor" href="#plugin-sync" aria-label="Link">#</a>Sync sources</h2>
-<p>A sync source connects NyrexVJ to something with its own clock, such as another program or a device. The plugin does the talking and only reports the tempo, the beat position, the play state and how many take part. NyrexVJ keeps the clock. The beat clock decides with the same priority, smoothing, fallback and bar alignment as for every other source. You choose the source in Settings, Sync, Plugin sync, see <a href="sync.html">Sync</a>.</p>
-<ul><li>In the Automatic order the plugin comes after Timecode and before Ableton Link. A fixed choice in Settings, Sync, Source always wins.</li><li>The plugin drives the clock only while at least one other participant is there and it reports a tempo. A session with nobody else is shown and never takes the clock over. When the data does not change for 1 second the source shows No answer, and Automatic falls back to the next source 1.5 seconds after the last data.</li><li>When the plugin goes offline, fails, is switched off or is removed, the clock keeps its last tempo and the internal sources take over. The tempo does not jump.</li><li>Send my tempo to the plugin and Share play and pause are off by default. They pass the tempo and the play state of NyrexVJ on, and only when the plugin says it can take them.</li><li>A plugin written before API 1.2 has no sync source. Choosing one of its sources for the clock is refused, and the message names the kind of the source.</li></ul>
-<p>An adapter for Ableton Link through a separate bridge program exists and is installed from Settings, Sync, see <a href="sync.html#link-bridge">The Link bridge</a> and <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LINK_BRIDGE.md" target="_blank" rel="noopener noreferrer">docs/LINK_BRIDGE.md</a>. Do not run it together with the built-in Link source: both stop sending while both are on.</p>
-<aside class="note note"><strong class="note-label">Note</strong><p>Sync plugins never talked to a real peer. They were run on Linux against simulated sessions, test programs on the same computer and the Link SDK as the only peer. Nobody tried them with Ableton Live, another computer, a DJ program or Windows. The example sync plugin is a simulation.</p></aside>
+<p>The controls of a source are on the Plugins page: sliders, whole numbers, switches, lists and text. Reset to defaults sets them back. The values are saved and come back after a restart.</p>
+<p>For a video effect the first four numbers and switches are also the sliders of the effect slot. Only those can follow the music, MIDI or an animation.</p>
 <h2 id="plugin-effects"><a class="anchor" href="#plugin-effects" aria-label="Link">#</a>Video effects</h2>
-<p>A video effect takes the picture of its effect slot on the processor, changes it and gives it back. It works like any other effect: opacity, blend mode, bypass, reaction to audio and automation. Under a loaded plugin the page shows the effect name. The buttons Add to the selected layer and Add to master put it into an effect slot.</p>
-<ul><li>The result is late. The picture is read back from the graphics card, the plugin works on it on its own thread, and the result is uploaded when it is ready. Under the effect the page shows Plugin time and the line Delay on screen, measured while the effect runs.</li><li>When the plugin is slower than the frame rate, pictures are dropped and the effect repeats its last result. Until the first result is there, and whenever the plugin is stopped or failed, the effect passes the picture through.</li><li>Pictures up to 1920 x 1080 are processed. A larger picture passes through unchanged.</li><li>The first four parameters of the type number, whole number or switch are the four sliders of the effect slot. Automation and modulation reach only those four. All other parameters are set on the Plugins page.</li><li>The offline render does not run plugin effects. The picture passes through, because a render has to give the same pictures every time.</li><li>A call that takes longer than 100 ms fails the plugin for the session.</li></ul>
-<p>Since NyrexVJ 0.121.0 a plugin of API 1.4 can also hand NyrexVJ shader passes for its effect. NyrexVJ draws them itself on the graphics card, so the effect is not late. The page then says Runs on the graphics card with the time of the passes, or Can run on the graphics card before the effect is used. The effect goes back to the processor when a pass does not compile or when the passes take longer than 6 ms three frames in a row, and the page says why. A plugin in its own process always runs on the processor. The example is plugins/example-gpu-effect (Colour Split).</p>
-<aside class="note note"><strong class="note-label">Note</strong><p>Video effects never ran on a graphics card, neither on the processor path nor with shader passes. The measured delay of two frames and the 25 ms of the example passes come from a software renderer on Linux. How late the effect is on a real card and what it costs there is not known. Read the line Delay on screen before a show, and use a built-in effect or an <a href="shaders.html#isf">ISF</a> effect where the timing has to be exact.</p></aside>
+<p>A video effect of a plugin works like any other effect, with opacity, blend mode, bypass and automation. There are two ways it can run:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Way</th><th scope="col">What it means</th></tr></thead><tbody><tr><td>On the processor</td><td>The picture comes back one to three frames late. The page shows it as Delay on screen</td></tr><tr><td>On the graphics card</td><td>No delay. The plugin hands over shader passes and NyrexVJ draws them. The page says Runs on the graphics card</td></tr></tbody></table></div>
+<ul><li>A slow effect repeats its last picture instead of stopping the show.</li><li>On the processor pictures up to 1920 x 1080 are processed, larger ones pass through unchanged.</li><li>An effect goes back to the processor when its passes take longer than 6 ms for three frames.</li><li>An offline render leaves plugin effects out.</li></ul>
+<aside class="note tip"><strong class="note-label">Tip</strong><p>Where the timing has to be exact, take a built-in effect, an <a href="shaders.html#isf">ISF</a> filter or a node effect.</p></aside>
+<h2 id="plugin-sync"><a class="anchor" href="#plugin-sync" aria-label="Link">#</a>Sync sources</h2>
+<p>A sync source reports the tempo and the beat of something with its own clock. NyrexVJ keeps the clock and smooths it like every other source, see <a href="sync.html">Show sync and timecode</a>.</p>
+<ul><li>With the source on Automatic a plugin comes after Timecode and before Ableton Link.</li><li>It drives the clock only while somebody else takes part and it reports a tempo. Without new data for one second it shows No answer, and NyrexVJ takes the next source.</li><li>When it fails or is switched off, the clock keeps its last tempo. Nothing jumps.</li><li>Send my tempo to the plugin and Share play and pause are off at the start.</li></ul>
+<p>There is an adapter for a separate Link bridge program, see <a href="sync.html#link-bridge">The Link bridge</a>. Do not use it together with the built-in Ableton Link.</p>
 <h2 id="plugin-safety"><a class="anchor" href="#plugin-safety" aria-label="Link">#</a>Safety</h2>
-<p>Plugin code never runs on the render thread. Every call has a time budget. A plugin that is too slow, hangs or fails is switched off for the session without stopping the picture, and the list shows why. A plugin that was running when the program crashed is put into safe mode and stays off until you enable it again. Plugin bands are not available in the stage output.</p>
-<p>These are the time budgets. A call that takes longer fails the plugin for the session. A call that never returns is abandoned: its thread stays behind and the plugin is switched off.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Call</th><th scope="col">Time allowed</th></tr></thead><tbody><tr><td>Modulation value, sync update, setting a parameter</td><td>20 ms</td></tr><tr><td>A picture of an image source or of a video effect</td><td>100 ms</td></tr><tr><td>Creating and destroying an instance</td><td>500 ms</td></tr><tr><td>Loading the library</td><td>1 s</td></tr></tbody></table></div>
-<p>Every failure has a kind and a text, and the page shows both. A plugin can add its own reason to the text.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Kind</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>Load error</td><td>The library or the entry function could not be loaded, or the table the plugin filled in is wrong.</td></tr><tr><td>Not compatible</td><td>The manifest says the plugin does not fit this program. None of its code has run.</td></tr><tr><td>Call failed</td><td>A function returned an error code, or an instance could not be created.</td></tr><tr><td>Exception</td><td>A C++ exception left a plugin function.</td></tr><tr><td>Time budget exceeded</td><td>A call took longer than allowed or never returned.</td></tr><tr><td>Invalid result</td><td>The result is not valid, for example a changed image description. A modulation value outside 0 to 1 is cut to that range and is not an error.</td></tr><tr><td>Memory guard</td><td>The program found a write behind a table or the image buffer. The plugin is switched off at once, because the memory behind it may be damaged.</td></tr><tr><td>Limit reached</td><td>One of the limits below.</td></tr><tr><td>Process stopped</td><td>The plugin process ended and could not be started again, see below.</td></tr></tbody></table></div>
-<p>The crash report names the plugin that was running (a line <code>plugin: &lt;id&gt;</code>). At the next start that plugin is listed in <code>plugins/disabled.json</code> and stays off. Safe mode does not make the crash harmless, the program still ends. It only makes sure that a plugin that crashes does not crash the program at every start.</p>
-<h2 id="plugin-limits"><a class="anchor" href="#plugin-limits" aria-label="Link">#</a>Limits</h2>
-<p>These limits protect the picture and the thread count. In the program itself nothing limits the memory, the processor use of the plugin's own threads or anything else a plugin can do with the rights of the program. A plugin in its own process has a memory limit. On Windows and Linux a request for more memory than the limit fails inside the plugin. On macOS the limit counts the memory the plugin really uses, and the plugin process is ended when it goes over it.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Limit</th><th scope="col">Value</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>Plugin folders read</td><td>16</td><td>The rest is not read.</td></tr><tr><td>Sources per plugin</td><td>8, or 32 with API 1.2 and typed parameters</td><td>The plugin fails.</td></tr><tr><td>Parameters per source</td><td>4, or 16 with API 1.2 and typed parameters</td><td>The plugin fails.</td></tr><tr><td>Instances</td><td>12 per plugin, 24 in total</td><td>The next instance is refused. The plugin and the other slots go on.</td></tr><tr><td>Share of one thread</td><td>80 %</td><td>The source waits between calls and the page shows Slowed down. It does not fail.</td></tr><tr><td>Log lines</td><td>20 a second per plugin, 400 characters each</td><td>The rest is dropped.</td></tr><tr><td>Calls that never returned</td><td>16 in a session</td><td>No plugin is loaded any more. Restart NyrexVJ.</td></tr></tbody></table></div>
+<p>A plugin must not stop your show. NyrexVJ watches every call:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Call</th><th scope="col">Time allowed</th></tr></thead><tbody><tr><td>A modulation value, a sync update, a parameter</td><td>20 ms</td></tr><tr><td>A picture of an image source or an effect</td><td>100 ms</td></tr><tr><td>Creating and destroying an instance</td><td>500 ms</td></tr><tr><td>Loading the library</td><td>1 s</td></tr></tbody></table></div>
+<p>A plugin that is too slow, hangs or returns nonsense is switched off for the session, the picture goes on, and the list shows the reason. After a crash the plugin that was running stays off at the next start (Safe mode), so the program does not crash again and again.</p>
+<p>What NyrexVJ cannot do is stop a plugin from doing harm on purpose or from writing into memory that is not its own.</p>
+<h3 id="plugin-reasons"><a class="anchor" href="#plugin-reasons" aria-label="Link">#</a>Reasons you may read</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Reason</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>Load error</td><td>The library could not be opened or is built wrong</td></tr><tr><td>Call failed, Exception</td><td>An error inside the plugin</td></tr><tr><td>Time budget exceeded</td><td>A call took too long or never came back</td></tr><tr><td>Invalid result</td><td>A picture with the wrong description</td></tr><tr><td>Memory guard</td><td>The plugin wrote behind its picture. It is switched off at once</td></tr><tr><td>Limit reached</td><td>Too many instances or sources</td></tr><tr><td>Process stopped</td><td>Its own process ended again and again</td></tr></tbody></table></div>
 <h2 id="plugin-process"><a class="anchor" href="#plugin-process" aria-label="Link">#</a>Running a plugin in its own process</h2>
-<p>Settings, Plugins has a box Run in its own process for every plugin. It is off by default. When it is on, the plugin runs in a second NyrexVJ process that is started for it. If the plugin crashes, hangs or asks for too much memory, only that process is stopped and NyrexVJ goes on. A process that ended by itself is started again up to 3 times within a minute, and then the plugin is switched off for the session with the reason *Process stopped*. A plugin in its own process is not put into safe mode, because the program did not crash.</p>
-<p>This protects the show from the mistakes of a plugin. It is <strong>not a sandbox</strong>: the plugin has the same rights as NyrexVJ and can still read files, use the network and start programs. Running in its own process costs a little time for every call. If the system can not start the process, the plugin is not loaded and the list says so.</p>
-<p>The details:</p>
-<ul><li>The extra process is NyrexVJ itself, started with <code>--plugin-worker</code>. You see it in your task list. It ends when NyrexVJ ends, also after a crash.</li><li>A call that does not answer within its time plus 250 ms is not abandoned. NyrexVJ stops the plugin process, and nothing stays behind. Such calls do not count towards the 16 calls that never returned.</li><li>After a crash the process starts again after 0.25 s, 1 s and 2 s. The state inside the plugin is lost every time. The fourth stop within 60 seconds fails the plugin for the session.</li><li>A call that returns an error, takes longer than allowed or breaks the picture rules is not restarted. It fails the plugin as it would in the program.</li><li>The process has a memory limit of 2 GiB. A plugin that asks for more gets no memory, and it cannot take the memory of the computer. This is the only limit of resources.</li><li>Loading may take up to 3 seconds, because a process has to start. In the program the limit is 1 second. The library of such a plugin is never loaded into NyrexVJ itself.</li><li>The plugin has its own memory, files and global variables. The audio values, the beat and the slider values it reads are the ones that came with the last call.</li></ul>
-<p>It costs time. Measured on Linux with the example plugin: a modulation call takes about 0.19 ms instead of a few microseconds, and an image source about 1 ms more per frame. Windows was not measured.</p>
+<p>Tick Run in its own process and the plugin runs in a second NyrexVJ process. When it crashes, hangs or wants too much memory, only that process ends and your show goes on. This is the safer way for a plugin you do not know well. It is off at the start.</p>
+<ul><li>The process is started again up to 3 times within a minute. After that the plugin is off with the reason Process stopped.</li><li>It has a memory limit of 2 GiB.</li><li>You see it as a second NyrexVJ in the task list. It ends together with the program.</li><li>Every call takes a little longer, a picture about 1 ms.</li><li>Effects always run on the processor there.</li></ul>
+<p>It is still not a sandbox. The plugin can read files, use the network and start programs.</p>
+<h2 id="plugin-limits"><a class="anchor" href="#plugin-limits" aria-label="Link">#</a>Limits</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Limit</th><th scope="col">Value</th></tr></thead><tbody><tr><td>Plugin folders</td><td>16</td></tr><tr><td>Sources per plugin</td><td>32 (8 for plugins older than API 1.2)</td></tr><tr><td>Parameters per source</td><td>16 (4 for plugins older than API 1.2)</td></tr><tr><td>Instances</td><td>12 per plugin, 24 in total</td></tr><tr><td>Share of one thread</td><td>80 percent, then the source waits and the page says Slowed down</td></tr><tr><td>Log lines</td><td>20 a second per plugin</td></tr><tr><td>Calls that never came back</td><td>16 in a session, then no plugin is loaded any more until a restart</td></tr></tbody></table></div>
+<h2 id="plugin-versions"><a class="anchor" href="#plugin-versions" aria-label="Link">#</a>API versions and categories</h2>
+<p>This part is for people who write plugins. The interface is a C header with version 1.4. A plugin for an older 1.x version keeps working. One that needs a newer version is listed as Not compatible.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Version</th><th scope="col">What it added</th></tr></thead><tbody><tr><td>1.0</td><td>Modulation sources and image sources</td></tr><tr><td>1.1</td><td>Capabilities (<code>requires</code> and <code>has_capability</code>), <code>get_limits</code>, <code>set_error</code></td></tr><tr><td>1.2</td><td>Sync sources, categories, typed parameters, more sources and parameters</td></tr><tr><td>1.3</td><td>Video effects</td></tr><tr><td>1.4</td><td>Shader passes for video effects, drawn by NyrexVJ on the graphics card</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Category in <code>plugin.json</code></th><th scope="col">Kind</th></tr></thead><tbody><tr><td><code>control.input</code></td><td>Modulation source</td></tr><tr><td><code>source.video</code></td><td>Image source</td></tr><tr><td><code>sync.provider</code></td><td>Sync source</td></tr><tr><td><code>effect.video</code></td><td>Video effect, needs API 1.3</td></tr></tbody></table></div>
+<p>The names <code>source.audio</code>, <code>control.output</code>, <code>effect.audio</code> and <code>service.background</code> are kept free for later. A plugin that uses one is Not compatible.</p>
 <h2 id="plugin-write"><a class="anchor" href="#plugin-write" aria-label="Link">#</a>Writing a plugin</h2>
-<p>The C header, an example plugin and the full reference are in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/PLUGINS.md" target="_blank" rel="noopener noreferrer">docs/PLUGINS.md</a> of the project. The interface is stable for every 1.x version. A plugin does not need to be changed to run in its own process.</p>
-<p>A plugin is one library with one exported function, <code>nyrexvj_plugin_entry</code>. NyrexVJ calls it once after loading, and the plugin fills in a table: its id, its name, the lowest API version it needs, up to 8 sources (32 with API 1.2) and the functions it offers. The header is plugins/include/nyrexvj_plugin.h.</p>
-<ol><li>Write <code>plugin.json</code>: the format <code>nyrexvj-plugin</code>, a unique id, a name, a version, the API version, the capabilities the plugin cannot work without and the library file for each system (<code>linux-x64</code>, <code>windows-x64</code>). The file may be 16 KiB at most.</li><li>Write the entry function. Describe every source with its kind (modulation, image, sync or video effect) and its parameters.</li><li>Fill in the function of each kind. A modulation source writes one number from 0 to 1. An image source writes a picture of 1280 x 720 as RGBA with straight alpha, first row on top. A sync source writes the tempo and the status. A video effect turns an input picture into an output picture.</li><li>Build a shared library. The example is plain C99 with no dependency.</li><li>Copy the folder into the plugins folder, then check it with <code>--plugin-selftest</code>, once with and once without <code>--plugin-isolated</code>.</li></ol>
-<p>The program gives a plugin a few functions: a log line, the audio values bass, mid, high, level and kick, the beat clock, the slider values, and <code>has_capability</code> and <code>get_limits</code> to ask what this NyrexVJ offers. A plugin that cannot work without a capability lists it under <code>requires</code> in the manifest, and an unknown name makes it Not compatible. Calls run on threads of their own, so a plugin must not keep global state without a lock, must not block for ever and must not start threads that outlive <code>destroy</code>.</p>
+<p>A plugin is one library with one exported function, <code>nyrexvj_plugin_entry</code>. The header is plugins/include/nyrexvj_plugin.h, the full reference is <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/PLUGINS.md" target="_blank" rel="noopener noreferrer">docs/PLUGINS.md</a> of the project.</p>
+<ol><li>Write <code>plugin.json</code>: the format <code>nyrexvj-plugin</code>, a unique id, a name, a version, the API version and the library file for each system (<code>linux-x64</code>, <code>windows-x64</code>).</li><li>Write the entry function. It fills in a table with the sources, their kind and their parameters.</li><li>Write the function of each kind. A modulation source writes a number from 0 to 1, an image source a picture of 1280 x 720 as RGBA with straight alpha, a sync source the tempo and its status, a video effect an output picture.</li><li>Build a shared library. Plain C99 is enough.</li><li>Copy the folder into the plugins folder and check it with <code>--plugin-selftest FOLDER</code>, once with and once without <code>--plugin-isolated</code>.</li></ol>
+<p>Calls run on threads of their own. A plugin must not wait for ever, must not start threads that live longer than <code>destroy</code>, and needs a lock around global state.</p>
 <h2 id="plugin-examples"><a class="anchor" href="#plugin-examples" aria-label="Link">#</a>Example plugins</h2>
-<p>The project has working plugins in C. A normal build makes them under <code>build/plugins/</code>.</p>
-<ul><li>plugins/example/example_plugin.c: the source Pulse (modulation, with the parameters Rate and Kick mix) and the source Plasma (image, with Speed, Color shift and Zoom).</li><li>plugins/example-sync/example_sync_plugin.c: a simulated session with the typed parameters Session tempo, Other participants and Connected. It has no connection to any real program and exists to show the interface and to run the tests.</li><li>plugins/example-effect/example_effect_plugin.c: the video effect Tone with the parameters Gain, Invert and Flip upside down (the three sliders) and Channels (a list, set on the page).</li><li>plugins/link-bridge-adapter/link_bridge_adapter.c: the adapter for the Link bridge program.</li></ul>
+<div class="tablewrap"><table><thead><tr><th scope="col">Folder in the project</th><th scope="col">What it shows</th></tr></thead><tbody><tr><td>plugins/example/</td><td>A modulation source (Pulse) and an image source (Plasma)</td></tr><tr><td>plugins/example-sync/</td><td>A simulated sync session with typed parameters</td></tr><tr><td>plugins/example-effect/</td><td>A video effect on the processor (Tone)</td></tr><tr><td>plugins/example-gpu-effect/</td><td>A video effect with shader passes (Colour Split)</td></tr><tr><td>plugins/link-bridge-adapter/</td><td>The adapter for the Link bridge</td></tr></tbody></table></div>
 <pre><code>cmake -S . -B build
 cmake --build build --target nyrexvj_example_plugin</code></pre>
-<p>The result is the folder <code>build/plugins/nyrexvj-example</code> with <code>plugin.json</code> and the library. Copy it into the plugins folder.</p>
-<h2 id="official-plugins"><a class="anchor" href="#official-plugins" aria-label="Link">#</a>Official plugins</h2>
-<p>Official plugins made by the NyrexVJ project are collected in their own repository, <a href="https://github.com/MarlonXDev/NyrexVJ-Plugins" target="_blank" rel="noopener noreferrer">NyrexVJ-Plugins on GitHub</a>. There are three so far:</p>
-<ul><li><strong>Beat Patterns</strong> adds five modulation sources that follow the beat: a pulse on every beat or bar, an offbeat pulse, a gate pattern, a build that rises over several bars and a random value that changes on the beat.</li><li><strong>Countdown</strong> is an image source with large glowing digits on a transparent background. It counts down to a time of day, runs as a timer or shows the clock, and blinks when the time is up.</li><li><strong>VHS</strong> is a video effect with colour bleed, tracking errors and scan lines. It runs on the graphics card and has a slower fallback without one.</li></ul>
-<p>In Settings, Plugins, the block Official plugins installs them. Nothing is loaded until you press Show the official plugins. The list then comes from the latest release of the repository and shows each plugin with its version and a short description. Install downloads the file for this system, checks its size and SHA-256 checksum against the list and puts it into the plugins folder. A newly installed plugin is switched off; switch it on below like any other plugin. When a newer version is in the list, the button reads Update to and the version. Switch the plugin off first, then update it. If the list cannot be loaded, the block says so and the rest of the program keeps working.</p>
-<p>You can also download a zip from the release page of the repository and unpack it into the plugins folder, see <a href="plugins.html#plugin-install">Install and remove</a>. The downloads exist for Windows and Linux (64 bit).</p>
-<p>The plugins in that repository may be used free of charge with NyrexVJ, at private and at paid shows. Changing them, passing them on or publishing them somewhere else needs the written permission of MarlonXDev; link to the repository instead. The licence file of the repository has the exact terms. This is different from NyrexVJ itself, which is under the MIT licence.</p>
+<p>The result is the folder <code>build/plugins/nyrexvj-example</code>. Copy it into the plugins folder.</p>
 <h2 id="plugin-files"><a class="anchor" href="#plugin-files" aria-label="Link">#</a>Files and start options</h2>
-<ul><li><code>plugins/&lt;folder&gt;/plugin.json</code> is the manifest of a plugin.</li><li><code>plugins/config.json</code> holds which plugins are enabled, which of them run in their own process, which source sits in which slot, the parameter values and the sync choice.</li><li><code>plugins/disabled.json</code> lists the plugins in safe mode.</li><li><code>--no-plugins</code> switches all plugins off for one run, and the page says so.</li><li><code>--plugin-selftest FOLDER</code> loads the plugin in FOLDER, runs the checks and exits with 1 on an error. With <code>--plugin-isolated</code> the plugin runs in its own process. See <a href="cli.html">Command line</a>.</li></ul>
+<div class="tablewrap"><table><thead><tr><th scope="col">File or option</th><th scope="col">What it holds or does</th></tr></thead><tbody><tr><td><code>plugins/&lt;folder&gt;/plugin.json</code></td><td>The description of a plugin</td></tr><tr><td><code>plugins/config.json</code></td><td>Which plugins are on, their slots and values</td></tr><tr><td><code>plugins/disabled.json</code></td><td>The plugins in safe mode</td></tr><tr><td><code>--no-plugins</code></td><td>Starts once without plugins</td></tr><tr><td><code>--plugin-selftest FOLDER</code></td><td>Loads a plugin, checks it and ends with 1 on an error</td></tr></tbody></table></div>
 <h2 id="plugin-tried"><a class="anchor" href="#plugin-tried" aria-label="Link">#</a>What is not checked and not tried</h2>
-<ul><li>NyrexVJ does not stop a plugin from doing something harmful, only from blocking or damaging the picture by mistake. A plugin that writes into memory that is not its own can still crash the program. The program checks the image buffer, not the rest of the memory.</li><li>Plugins were tried on Linux with the example plugins and with test plugins that break every rule on purpose. The plugin tests also pass on Windows in the automatic build (loading a <code>.dll</code>, the crash handler, the hang test). Nobody has used a plugin by hand on Windows.</li><li>The own process was tried on Linux with test plugins that crash, hang, ask for too much memory and break the protocol. On Windows it is built the same way and runs the same automatic tests. Nobody has measured it or used it by hand there.</li><li>No plugin from outside has used the interface so far, only the examples and the test plugins.</li><li>Sync plugins and video effects have the open limits described in the notes above: no real peer, no graphics card.</li></ul>
-<nav class="pager" aria-label="Pager"><a class="prev" href="stage.html"><small>Previous</small><span>Stage: DMX, VRSL and VRChat</span></a><a class="next" href="settings.html"><small>Next</small><span>Settings reference</span></a></nav>
+<p>The rules above are covered by automatic tests on Windows and Linux with test plugins that break every rule on purpose. Not tried by the developers: plugins of other authors, sync plugins with a real partner such as Ableton Live, and the cost of video effects on many different graphics cards. Look at Delay on screen and at the frame rate before you use one in a show.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="nodes.html"><small>Previous</small><span>The node effect editor</span></a><a class="next" href="resolume-import.html"><small>Next</small><span>Bring a Resolume show over</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

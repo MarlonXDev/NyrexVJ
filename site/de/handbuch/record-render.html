@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Set aufnehmen oder Video rendern - NyrexVJ-Handbuch</title>
+<meta name="description" content="Es gibt zwei Wege zu einer Videodatei. Die Aufnahme läuft mit, während du spielst, und nimmt, was rausgeht.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/record-render.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/record-render.html" hreflang="en" lang="en">English</a></li></ul></details>
+<nav class="nav" aria-label="Navigation">
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a class="lang" href="../../manual/record-render.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html" aria-current="page">Set aufnehmen oder Video rendern</a>
+<ul><li><a href="#recrender-which">Welcher Weg</a></li><li><a href="#recrender-record">Beim Spielen aufnehmen</a></li><li><a href="#recrender-render">Ein Video rendern</a></li><li><a href="#recrender-check">Das solltest du sehen</a></li><li><a href="#recrender-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html" aria-current="page">Set aufnehmen oder Video rendern</a>
+<ul><li><a href="#recrender-which">Welcher Weg</a></li><li><a href="#recrender-record">Beim Spielen aufnehmen</a></li><li><a href="#recrender-render">Ein Video rendern</a></li><li><a href="#recrender-check">Das solltest du sehen</a></li><li><a href="#recrender-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Ausgabe und Streaming</p>
+<h1>Set aufnehmen oder Video rendern</h1>
+<p class="meta">Kapitel 27 von 60 &middot; 3 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#recrender-which">Welcher Weg</a><a href="#recrender-record">Beim Spielen aufnehmen</a><a href="#recrender-render">Ein Video rendern</a><a href="#recrender-check">Das solltest du sehen</a><a href="#recrender-trouble">Wenn es nicht klappt</a></nav>
+<p>Es gibt zwei Wege zu einer Videodatei. Die <strong>Aufnahme</strong> läuft mit, während du spielst, und nimmt, was rausgeht. Der <strong>Offline-Render</strong> macht aus einer vorbereiteten Show ein Video, Bild für Bild und so langsam, wie es nötig ist, damit nichts verloren geht. Alle Einzelheiten stehen unter <a href="recording.html">Aufnahme</a>. Dazu passen: <a href="video.html">Video- und Bild-Clips</a>.</p>
+<h2 id="recrender-which"><a class="anchor" href="#recrender-which" aria-label="Link">#</a>Welcher Weg</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Du willst</th><th scope="col">Nimm</th></tr></thead><tbody><tr><td>Den ganzen Abend, so wie er war</td><td>Aufnahme</td></tr><tr><td>Einen sauberen Loop oder ein kurzes Video für einen Post</td><td>Offline-Render</td></tr><tr><td>Nur den Ton des Abends</td><td>Aufnahme, Nur den Ton aufnehmen</td></tr><tr><td>Einen Clip, der ohne NyrexVJ läuft</td><td>Diesen Clip als Videodatei rendern, siehe <a href="recording.html#offline-clip">Einen Clip rendern</a></td></tr></tbody></table></div>
+<h2 id="recrender-record"><a class="anchor" href="#recrender-record" aria-label="Link">#</a>Beim Spielen aufnehmen</h2>
+<p><strong>Vorher.</strong> Du brauchst die FFmpeg-Bibliotheken, siehe <a href="install.html#install-ffmpeg">FFmpeg für Video einrichten</a>. Eine Stunde H.264 in 1920 x 1080 mit Qualität 70 braucht bei 30 Bildern pro Sekunde ungefähr 4,5 GB und bei 60 Bildern 9 GB. Nimm auf eine schnelle Platte auf und nicht auf die, von der deine Videos laufen.</p>
+<ol><li>Öffne Ausgabe, Aufnahme-Einstellungen....</li><li>Stell Format auf H.264 MP4 (GPU), wenn es in der Liste steht, sonst auf H.264 MP4.</li><li>Lass Größe auf Wie die Ausgabe und stell Bildrate für einen langen Abend auf 30.</li><li>Hak Ton aufnehmen an. Es ist der Ton der Audioquelle, das Demo-Signal wird nicht aufgenommen.</li><li>Lass Datei nach einem Absturz lesbar halten an.</li><li>Mach einen Test: Drück <code>Strg+Umschalt+R</code>, warte zehn Sekunden, drück es noch einmal. Öffne die Datei über Ordner öffnen und prüf Bild und Ton.</li><li>Starte richtig, mit denselben Tasten. Die Statusleiste zeigt REC und die Zeit.</li><li>Drück am Ende die Tasten noch einmal und warte, bis die Statusleiste nicht mehr Aufnahme wird gespeichert... sagt.</li></ol>
+<aside class="note warning"><strong class="note-label">Warnung</strong><p>Schalt den Rechner nicht aus, solange die Aufnahme gespeichert wird.</p></aside>
+<h2 id="recrender-render"><a class="anchor" href="#recrender-render" aria-label="Link">#</a>Ein Video rendern</h2>
+<p><strong>Vorher.</strong> Bau die Show so, dass sie von allein läuft: Clips in Zellen, die Zeitleiste oder eine Automation. Der Render hört nicht auf einen Live-Eingang. Bring die Musik als WAV-Datei mit.</p>
+<ol><li>Öffne Ausgabe, Offline-Render ... und hak Offline-Rendern erlauben an.</li><li>Tipp auf dem Reiter Neuer Job einen Namen ein und wähl Format, Größe und Bildrate. Zum späteren Schneiden nimm ProRes, fürs Netz H.264.</li><li>Stell den Start und die Länge in Sekunden ein.</li><li>Wähl beim Ton WAV-Datei und tipp den Pfad deiner Musik ein. Die Visuals reagieren auf diese Datei, und sie wird der Ton des Videos.</li><li>Hak Zeitleiste abspielen an, wenn du sie benutzt.</li><li>Drück Zur Warteschlange hinzufügen und dann Die Warteschlange Job für Job abarbeiten, oder starte den einzelnen Job in der Warteschlange.</li><li>Probier zuerst fünf Sekunden. Stimmen sie, render die ganze Länge.</li></ol>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die Ausgabefenster zeigen den Render, während er läuft, und die Show ist gesperrt. Mach das nicht während eines Auftritts.</p></aside>
+<h2 id="recrender-check"><a class="anchor" href="#recrender-check" aria-label="Link">#</a>Das solltest du sehen</h2>
+<ul><li>Bei der Aufnahme bleiben die verworfenen Bilder auf der Seite Aufnahme bei null.</li><li>Die Datei läuft in einem normalen Player, ist so lang wie das Set und hat Ton.</li><li>Der Bericht eines Render-Jobs nennt bei den Befunden nichts.</li></ul>
+<h2 id="recrender-trouble"><a class="anchor" href="#recrender-trouble" aria-label="Link">#</a>Wenn es nicht klappt</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Für die Aufnahme wird FFmpeg gebraucht, es wurde aber nicht gefunden</td><td>Richte es unter Einstellungen, Leistung ein und drück dann Erneut prüfen</td></tr><tr><td>Die Zahl der verworfenen Bilder wächst</td><td>Nimm das Format der Grafikkarte, 30 Bilder pro Sekunde oder eine kleinere Größe. ProRes und FFV1 sind am schwersten</td></tr><tr><td>Die Datei hat keinen Ton</td><td>Wähl einen echten Eingang oder Systemaudio. Aus und Demo-Signal geben keinen Ton</td></tr><tr><td>Die Aufnahme hat von allein aufgehört</td><td>Die Platte war fast voll, bei 256 MB frei hört sie sauber auf</td></tr><tr><td>Die Show ruckelt, seit du aufnimmst</td><td>Siehe <a href="stutter.html">Wenn es ruckelt</a>. Nimm 30 Bilder oder einen zweiten PC</td></tr><tr><td>Der Render zeigt ein schwarzes Bild</td><td>Kameras, NDI, Spout und Streams werden als nichts gerendert</td></tr></tbody></table></div>
+<nav class="pager" aria-label="Pager"><a class="prev" href="outputs.html"><small>Zurück</small><span>Ausgaben, Mapping und OBS</span></a><a class="next" href="recording.html"><small>Weiter</small><span>Aufnahme</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

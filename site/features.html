@@ -53,7 +53,7 @@
 <div><h3>Transitions</h3><p>Glide from deck to deck with one of <span data-fact="transitions">20</span> transitions, timed in seconds or beats. A shader file or a graph of nodes can be a transition of your own. <a href="manual/decks.html#transitions">Transitions</a></p></div>
 <div><h3>Clips that go on by themselves</h3><p>A clip can say what plays next: the next one, a random one or a numbered one, after its end or after a number of beats or frames. Autopilots do this for layers and columns. <a href="manual/clip-window.html#clip-transport">Follow actions</a></p></div>
 <div><h3>Crossfader and groups</h3><p>Put layers on side A or B and mix them with a crossfader. Up to eight groups have their own opacity, blend mode and effects. <a href="manual/layers.html#crossfader-mixer">Crossfader and groups</a></p></div>
-<div><h3>Cells you can protect</h3><p>Lock a cell, give it a note, a colour and a label, or save it as a file. A layer such as a logo can stay when the deck changes. <a href="manual/new-131.html#new-131-grid">Grid, cells and columns</a></p></div>
+<div><h3>Cells you can protect</h3><p>Lock a cell, give it a note, a colour and a label, or save it as a file. A layer such as a logo can stay when the deck changes. <a href="manual/clip-grid.html#menu-cell">Grid, cells and columns</a></p></div>
 </div>
 </section>
 <section class="group" id="effects">
@@ -64,7 +64,7 @@
 <div><h3><span data-fact="effects">237</span> effects</h3><p>Glow, blur, glitch, kaleidoscopes, colour, masks, feedback trails, and effects that put the picture on a cube, a sphere, a tunnel or a mirror ball. <a href="manual/effects.html#effect-ref">Effect reference</a></p></div>
 <div><h3>Chains and racks</h3><p>A chain holds up to 32 effects, each with opacity and blend mode. A rack groups some of them under one switch. Chains can be saved and shared. <a href="manual/effects.html#slots">Effect slots</a></p></div>
 <div><h3>Animated values</h3><p>A value can also run along a curve you draw, driven by seconds, beats, the clip position or the mouse. <a href="manual/effects.html#effect-animation">Animating a value</a></p></div>
-<div><h3>Effect clips</h3><p>Drop an effect on an empty cell and it works on all layers below while the cell plays. <a href="manual/new-127.html#new-127-grid">Effect clips</a></p></div>
+<div><h3>Effect clips</h3><p>Drop an effect on an empty cell and it works on all layers below while the cell plays. <a href="manual/clip-grid.html#filling">Effect clips</a></p></div>
 <div><h3><span data-fact="looks">42</span> factory looks</h3><p>Complete decks to start from, with clips, colours and effects. Your own looks are saved as presets. <a href="manual/presets.html#factory-looks">Factory looks</a></p></div>
 <div><h3>Colour</h3><p>.cube LUTs with ten built-in looks, HDR videos turned into SDR, 16 bit composition and colour settings for each output. <a href="manual/color.html">Colour</a></p></div>
 </div>
@@ -79,7 +79,7 @@
 <div><h3>LFOs</h3><p>Waves in time with the tempo, also with steps you draw. A delay per layer lets a wave run across the layers. <a href="manual/modulation.html#lfos">LFOs</a></p></div>
 <div><h3>Dashboard</h3><p>64 knobs with names. One knob can move up to 16 controls, each with its own range and curve. <a href="manual/modulation.html#dashboard">Dashboard</a></p></div>
 <div><h3>Clip sound</h3><p>Videos and audio files play their sound through a mixer with equaliser, filter, compressor, delay and reverb. Off until you switch it on. <a href="manual/video.html#clip-sound">Clip sound</a></p></div>
-<div><h3>Cue and more sound outputs</h3><p>Listen to a layer on headphones first, and send layers to up to four more sound outputs. <a href="manual/new-132.html#new-132-sound">More sound outputs</a></p></div>
+<div><h3>Cue and more sound outputs</h3><p>Listen to a layer on headphones first, and send layers to up to four more sound outputs. <a href="manual/video.html#sound-outputs">More sound outputs</a></p></div>
 </div>
 </section>
 <section class="group" id="media">
@@ -102,7 +102,7 @@
 <figure><img src="assets/pictures/en/nodes.webp" width="1054" height="645" loading="lazy" alt="The node editor with a graph that bends the picture in waves and shifts its colours"><figcaption>The node editor</figcaption></figure>
 <div class="pair">
 <div><h3>Clip Creator</h3><p>Build scenes from shapes, .glb and .gltf models, lights and up to eight cameras. Size, glow, colour and surface can react to the music. <a href="manual/creator.html">The Clip Creator</a></p></div>
-<div><h3>Glass</h3><p>Objects of glass bend the picture of the layers below and split it into colours. <a href="manual/new-135.html#new-135-glass">Glass over a video</a></p></div>
+<div><h3>Glass</h3><p>Objects of glass bend the picture of the layers below and split it into colours. <a href="manual/creator.html#glass-over-video">Glass over a video</a></p></div>
 <div><h3>Shared 3D worlds</h3><p>Layers can draw into one space, so that objects of different layers hide each other. <a href="manual/creator.html#shared-worlds">Shared 3D worlds</a></p></div>
 <div><h3>Node editor</h3><p>Connect more than a hundred kinds of nodes for picture, sound, beat, maths, colour and shapes. The graph becomes one shader: an effect, a source, a mixer or a transition. <a href="manual/nodes.html">The node editor</a></p></div>
 <div><h3>Shader editor</h3><p>GLSL in the style of Shadertoy, ISF files and material shaders for 3D objects, with a live preview and the messages of the compiler. A mistake never stops the clip that plays. <a href="manual/shaders.html#shader-editor">The shader editor</a></p></div>
@@ -130,9 +130,9 @@
 <div><h3>MIDI</h3><p>Pick a control, move a knob, done. With eight pages of mappings, lights on the controller, and profiles for Akai APC mini, APC40 mk2 and Korg nanoKONTROL2. <a href="manual/control.html#midi">MIDI</a></p></div>
 <div><h3>OSC</h3><p>Receive on port 9010 and send levels, spectrum, beat and values of your own to other programs. OSCQuery shows every control to apps such as TouchOSC. <a href="manual/control.html#osc">OSC input</a></p></div>
 <div><h3>Phone and web</h3><p>A web page for master, blackout, decks, columns, layers and presets, protected by a token. The same server has a REST API, a WebSocket stream and an MCP endpoint. <a href="manual/control.html#web">The web interface</a></p></div>
-<div><h3>Stream Deck and gamepads</h3><p>An Elgato Stream Deck works without the Elgato software, as a clip grid with pictures or with keys of your own. Gamepads arrive as MIDI. <a href="manual/new-132.html#new-132-streamdeck">Stream Deck</a></p></div>
+<div><h3>Stream Deck and gamepads</h3><p>An Elgato Stream Deck works without the Elgato software, as a clip grid with pictures or with keys of your own. Gamepads arrive as MIDI. <a href="manual/control.html#stream-deck">Stream Deck</a></p></div>
 <div><h3>DMX input</h3><p>A lighting desk can move any control over Art-Net. <a href="manual/control.html#dmx-in">DMX input</a></p></div>
-<div><h3>Twitch chat</h3><p>Commands in the chat can trigger an action, with a pause between two uses. <a href="manual/new-131.html#new-131-control">Modulation and control</a></p></div>
+<div><h3>Twitch chat</h3><p>Commands in the chat can trigger an action, with a pause between two uses. <a href="manual/control.html#twitch-chat">Modulation and control</a></p></div>
 </div>
 </section>
 <section class="group" id="shows">
@@ -143,7 +143,7 @@
 <div><h3>Show timeline</h3><p>Tracks for clips, effects, columns and sound, and curves for any slider. It runs on its own or follows LTC or MTC timecode. <a href="manual/timeline.html">The show timeline</a></p></div>
 <div><h3>DJ show</h3><p>Give a song a trigger or a part of its title, and a list of cues plays on the beat from the start of the song. <a href="manual/timeline.html#timeline-dj-show">DJ show automation</a></p></div>
 <div><h3>Rules</h3><p>When something happens, do something: on every fourth bar, when a value passes a limit, when the timecode is lost. <a href="manual/timeline.html#timeline-events">Event automation</a></p></div>
-<div><h3>Show schedule</h3><p>Columns can have a planned time. A window shows how early or late you are and counts down to the next one. <a href="manual/new-131.html#new-131-grid">Planned times</a></p></div>
+<div><h3>Show schedule</h3><p>Columns can have a planned time. A window shows how early or late you are and counts down to the next one. <a href="manual/show-tools.html#show-schedule">Planned times</a></p></div>
 <div><h3>Show packages</h3><p>One .nyxshow file with the show and every file it uses, for another computer. Importing shows what will happen first. <a href="manual/presets.html#show-packages">Show packages</a></p></div>
 <div><h3>Import from Resolume</h3><p>ResoPort takes over media clips, layers, blend modes and deck names from an .avc file and reports what it left out. <a href="manual/presets.html#resoport">ResoPort</a></p></div>
 </div>
@@ -156,7 +156,7 @@
 <div><h3>Art-Net and sACN</h3><p>Up to 128 channels in four universes, each from a fixed value, the music, an LFO, a macro or the beat. <a href="manual/stage.html#artnet">Art-Net</a></p></div>
 <div><h3>VRSL strip</h3><p>The same channels as grey blocks in the video, for the lights of VRChat worlds. <a href="vrchat.html#light">Light in the world</a></p></div>
 <div><h3>LED pixel mapping</h3><p>Matrices, strips, rings and single points read the picture and send it to LED controllers over Art-Net. Up to 64 fixtures. <a href="manual/stage.html#pixelmap">LED pixel mapping</a></p></div>
-<div><h3>Laser</h3><p>The outline of the picture or a shape goes to an Ether Dream or a Helios DAC. The laser stays dark until you arm it. <a href="manual/new-132.html#new-132-laser">Laser output</a></p></div>
+<div><h3>Laser</h3><p>The outline of the picture or a shape goes to an Ether Dream or a Helios DAC. The laser stays dark until you arm it. <a href="manual/stage.html#laser">Laser output</a></p></div>
 <div><h3>Stage simulator</h3><p>A 3D room shows where projectors, walls and LED surfaces land before you set them up. <a href="manual/stage.html#stagesim">Stage simulator</a></p></div>
 </div>
 </section>
@@ -176,7 +176,7 @@
 <p class="lead">Help, languages, windows, plugins and updates.</p>
 <figure><img src="assets/pictures/en/manual-window.webp" width="1042" height="704" loading="lazy" alt="The manual inside the program with the list of chapters and the page about the first show"></figure>
 <div class="pair">
-<div><h3>A manual inside</h3><p>Press F1. <span data-fact="chapters">47</span> chapters with search and pictures, in English and German, without internet. The same text is on this site. <a href="manual/index.html">The manual</a></p></div>
+<div><h3>A manual inside</h3><p>Press F1. <span data-fact="chapters">60</span> chapters with search and pictures, in English and German, without internet. The same text is on this site. <a href="manual/index.html">The manual</a></p></div>
 <div><h3>Languages and looks</h3><p><span data-fact="languages">45</span> interface languages, <span data-fact="themes">11</span> colour themes, sizes from 70 to 250 percent and high contrast. Except for English and German the translations were made by machine. <a href="manual/languages.html">Languages</a></p></div>
 <div><h3>Workspaces and shortcuts</h3><p>Save arrangements of windows, change every shortcut and find any action by its name with Ctrl+Shift+P. <a href="manual/interface.html">Interface and workspaces</a></p></div>
 <div><h3>Undo</h3><p>Changes to clips, effects, layers and decks can be taken back, and the window Undo steps lists them. <a href="manual/presets.html#undo">Undo and redo</a></p></div>

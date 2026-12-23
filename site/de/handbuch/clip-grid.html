@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Das Clip-Raster - NyrexVJ-Handbuch</title>
-<meta name="description" content="Das Clip-Raster ist der Ort, an dem du spielst: anfangs vier Layer mal acht Spalten Zellen, bis zu acht Layer mal sechzehn Spalten, jede Zelle mit einem Clip, links eine...">
+<meta name="description" content="Das Clip-Raster ist der Ort, an dem du spielst. Jede Zelle enthält einen Clip, jede Zeile ist eine Ebene, und jede Spalte ist ein Look.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,57 +19,46 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/clip-grid.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/clip-grid.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html" aria-current="page">Das Clip-Raster</a>
-<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#cell-look">Was eine Zelle zeigt</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#cell-colors">Farben für Zellen</a></li><li><a href="#layer-row">Die Layer-Leiste neben dem Raster</a></li><li><a href="#composition-strip">Der Composition-Block</a></li><li><a href="#layer-strip-settings">Größe, Breite und Speichern</a></li><li><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a></li><li><a href="#grid-size">Größere Raster</a></li><li><a href="#groups-four">Layer-Gruppen</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
+<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#cell-look">Was eine Zelle zeigt</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#grid-menus">Was die Menüs von Zellen, Spalten und Ebenen können</a></li><li><a href="#cell-colors">Farben für Zellen</a></li><li><a href="#layer-row">Die Ebenenleiste neben dem Raster</a></li><li><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a></li><li><a href="#grid-size">Größere Raster</a></li><li><a href="#groups-four">Ebenen-Gruppen</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -77,39 +66,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -117,27 +128,49 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,43 +178,31 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html" aria-current="page">Das Clip-Raster</a>
-<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#cell-look">Was eine Zelle zeigt</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#cell-colors">Farben für Zellen</a></li><li><a href="#layer-row">Die Layer-Leiste neben dem Raster</a></li><li><a href="#composition-strip">Der Composition-Block</a></li><li><a href="#layer-strip-settings">Größe, Breite und Speichern</a></li><li><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a></li><li><a href="#grid-size">Größere Raster</a></li><li><a href="#groups-four">Layer-Gruppen</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
+<ul><li><a href="#cells">Zellen, Zeilen und Spalten</a></li><li><a href="#filling">Das Raster füllen</a></li><li><a href="#cell-look">Was eine Zelle zeigt</a></li><li><a href="#playing">Abspielen und Vorschau</a></li><li><a href="#cell-selection">Viele Zellen auswählen und ändern</a></li><li><a href="#grid-menus">Was die Menüs von Zellen, Spalten und Ebenen können</a></li><li><a href="#cell-colors">Farben für Zellen</a></li><li><a href="#layer-row">Die Ebenenleiste neben dem Raster</a></li><li><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a></li><li><a href="#grid-size">Größere Raster</a></li><li><a href="#groups-four">Ebenen-Gruppen</a></li><li><a href="#quantize">Auf den Takt starten</a></li></ul>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -189,39 +210,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -229,98 +272,152 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Visuals spielen</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / Live spielen</p>
 <h1>Das Clip-Raster</h1>
-<p class="meta">Kapitel 13 von 47 &middot; 14 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#cells">Zellen, Zeilen und Spalten</a><a href="#filling">Das Raster füllen</a><a href="#cell-look">Was eine Zelle zeigt</a><a href="#playing">Abspielen und Vorschau</a><a href="#cell-selection">Viele Zellen auswählen und ändern</a><a href="#cell-colors">Farben für Zellen</a><a href="#layer-row">Die Layer-Leiste neben dem Raster</a><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a><a href="#grid-size">Größere Raster</a><a href="#groups-four">Layer-Gruppen</a><a href="#quantize">Auf den Takt starten</a></nav>
-<p>Das Clip-Raster ist der Ort, an dem du spielst: anfangs vier Layer mal acht Spalten Zellen, bis zu acht Layer mal sechzehn Spalten, jede Zelle mit einem Clip, links eine Leiste mit Reglern für jeden Layer und darunter die Transportleiste. Dieses Kapitel behandelt die Zellen, wie du sie füllst und auswählst, die Layer-Leiste und das Starten auf den Takt.</p>
+<p class="meta">Kapitel 8 von 60 &middot; 16 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#cells">Zellen, Zeilen und Spalten</a><a href="#filling">Das Raster füllen</a><a href="#cell-look">Was eine Zelle zeigt</a><a href="#playing">Abspielen und Vorschau</a><a href="#cell-selection">Viele Zellen auswählen und ändern</a><a href="#grid-menus">Was die Menüs von Zellen, Spalten und Ebenen können</a><a href="#cell-colors">Farben für Zellen</a><a href="#layer-row">Die Ebenenleiste neben dem Raster</a><a href="#layer-lock">Sperren, Fader-Start und der erste Clip</a><a href="#grid-size">Größere Raster</a><a href="#groups-four">Ebenen-Gruppen</a><a href="#quantize">Auf den Takt starten</a></nav>
+<p>Das Clip-Raster ist der Ort, an dem du spielst. Jede Zelle enthält einen Clip, jede Zeile ist eine Ebene, und jede Spalte ist ein Look. Links sitzt eine Leiste mit den Reglern jeder Ebene, unter dem Raster die Transportleiste. Dieses Kapitel behandelt die Zellen, wie du sie füllst und auswählst, die Ebenenleiste und das Starten auf den Takt.</p>
+<p>Dazu passen: <a href="clip-window.html">Das Clip-Fenster</a> für den einzelnen Clip, <a href="decks.html">Decks und Übergänge</a>, <a href="layers.html">Ebenen und Mischmodi</a> und <a href="library.html">Die Bibliothek</a>.</p>
 <h2 id="cells"><a class="anchor" href="#cells" aria-label="Link">#</a>Zellen, Zeilen und Spalten</h2>
-<p>Jedes Deck hat anfangs ein Raster aus 4 Layern mal 8 Spalten; eine Show kann auf 16 Layer mal 32 Spalten wachsen. Eine Zelle enthält einen Clip. Ein Klick auf eine Zelle spielt ihren Clip auf ihrem Layer ab, und der Layer spielt ihn weiter, bis du eine andere Zelle desselben Layers abspielst oder den Layer stoppst. Layer 1 ist der unterste Layer und Layer 4 der oberste, höhere Layer werden also über niedrigere gezeichnet.</p>
-<p>Eine Spalte ist ein Satz Zellen, eine pro Layer. Ein Klick auf den Spaltenkopf oder die Taste <code>1</code> bis <code>8</code> spielt alle Zellen dieser Spalte auf einmal ab. So wechselst du einen ganzen Look mit einer Taste: Bau Looks als Spalten. Eine Zelle, bei der im Clip-Fenster Spalten-Trigger ignorieren gesetzt ist, bleibt davon ausgenommen, siehe <a href="clip-window.html#clip-transport">Folgeaktionen und Transport</a>. Die obere Zeile des Rasters mit den Spaltenköpfen und die Leiste links bleiben sichtbar, wenn du ein Raster scrollst, das größer ist als sein Fenster.</p>
-<p>Die Zelle, die du anklickst, ist die gewählte Zelle. Ein kleines Dreieck in ihrer oberen linken Ecke zeigt sie, und das Clip-Fenster arbeitet an ihr. Das Raster zeigt die Layer vom obersten (4) bis zum untersten (1), wie einen Stapel.</p>
-<figure class="shot"><a href="../../assets/manual/de/clip-grid.webp"><img src="../../assets/manual/de/clip-grid.webp" width="1290" height="392" loading="lazy" alt="Das Clip-Raster mit vier Layern und acht Spalten"></a><figcaption>Das Clip-Raster mit vier Layern und acht Spalten</figcaption></figure>
+<p>Ein Deck beginnt mit 4 Ebenen und 8 Spalten und kann auf 16 Ebenen und 32 Spalten wachsen, siehe <a href="clip-grid.html#grid-size">Größere Raster</a>.</p>
+<ul><li><strong>Zelle.</strong> Enthält einen Clip. Ein Klick spielt ihn auf seiner Ebene ab, und die Ebene spielt ihn weiter, bis du eine andere Zelle derselben Ebene startest oder die Ebene stoppst.</li><li><strong>Zeile.</strong> Eine Ebene. Ebene 1 liegt unten, höhere Ebenen werden über niedrigere gezeichnet. Das Raster zeigt sie wie einen Stapel.</li><li><strong>Spalte.</strong> Eine Zelle pro Ebene. Ein Klick auf den Spaltenkopf oder die Taste <code>1</code> bis <code>8</code> startet alle Zellen dieser Spalte auf einmal. So wechselst du einen ganzen Look mit einer Taste: Bau deine Looks als Spalten.</li></ul>
+<p>Eine Zelle, bei der im Clip-Fenster Spalten-Trigger ignorieren gesetzt ist, macht bei einem Spaltenstart nicht mit, siehe <a href="clip-window.html#clip-transport">Folgeaktionen und Transport</a>.</p>
+<p>Die Zelle, die du anklickst, ist die gewählte Zelle. Ein kleines Dreieck in ihrer oberen linken Ecke zeigt sie, und das Clip-Fenster arbeitet an ihr. Die Spaltenköpfe und die Ebenenleiste bleiben sichtbar, wenn du ein Raster scrollst, das größer ist als sein Fenster.</p>
+<figure class="shot"><a href="../../assets/manual/de/clip-grid.webp"><img src="../../assets/manual/de/clip-grid.webp" width="1290" height="392" loading="lazy" alt="Das Clip-Raster mit vier Ebenen und acht Spalten"></a><figcaption>Das Clip-Raster mit vier Ebenen und acht Spalten</figcaption></figure>
 <h2 id="filling"><a class="anchor" href="#filling" aria-label="Link">#</a>Das Raster füllen</h2>
-<ul><li>Zieh einen Clip aus der Bibliothek auf eine Zelle, oder auf einen Spaltenkopf, um ihn in den gewählten Layer dieser Spalte zu legen.</li><li>Wähl eine Zelle und klick einen Clip in der Bibliothek an. Der Clip kommt in die gewählte Zelle und spielt.</li><li>Klick mit rechts auf eine Zelle und wähle Clip zuweisen, um einen Clip aus einer Liste aller Clips zu holen.</li><li>Zieh eine Zelle auf eine andere Zelle, um den Clip zu kopieren. Kopiert wird nur der Clip: Die Zielzelle startet mit Standardwerten für Wiedergabe, Transport und Clip-Transformation.</li><li>Halte beim Ziehen einer Zelle auf eine andere Zelle Umschalt gedrückt, um sie mit ihren Einstellungen zu verschieben. Die Beschriftung beim Ziehen sagt Mit Einstellungen verschieben.</li><li>Klick mit rechts auf eine Zelle und wähle Zelle kopieren und dann in einer anderen Zelle Zelle einfügen. Die Tasten sind anfangs <code>Strg+C</code> und <code>Strg+V</code>.</li><li>Klick mit rechts auf eine Zelle und wähle Zelle leeren, um sie zu leeren.</li></ul>
-<p>Eine leere Zelle zeigt einen Hinweis, wenn du den Zeiger darüber hältst. Legst du einen anderen Clip in eine Zelle, gehen ihre Einstellungen auf die Standardwerte zurück, denn sie gehören zur Zelle. <a href="presets.html#clipboard">Kopieren, einfügen und die Reihenfolge ändern</a> erklärt, was eine kopierte Zelle mitnimmt, und <a href="presets.html#undo">Rückgängig und Wiederherstellen</a>, wie du eine Änderung zurücknimmst.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Du willst</th><th scope="col">So geht es</th></tr></thead><tbody><tr><td>Einen Clip in eine Zelle legen</td><td>Zieh ihn aus der Bibliothek auf die Zelle, oder wähl die Zelle und klick den Clip in der Bibliothek an. Beim Klick spielt er auch gleich</td></tr><tr><td>Eine Zelle der gewählten Ebene in einer anderen Spalte füllen</td><td>Zieh den Clip auf den Spaltenkopf</td></tr><tr><td>Aus einer Liste wählen</td><td>Rechtsklick auf die Zelle, Clip zuweisen</td></tr><tr><td>Einen Clip kopieren</td><td>Zieh die Zelle auf eine andere. Das Ziel startet mit Standardwerten</td></tr><tr><td>Einen Clip mit seinen Einstellungen verschieben</td><td>Halt beim Ziehen Umschalt gedrückt</td></tr><tr><td>Einen Clip mit seinen Einstellungen kopieren</td><td>Rechtsklick, Zelle kopieren, dann in einer anderen Zelle Zelle einfügen. Die Tasten sind <code>Strg+C</code> und <code>Strg+V</code></td></tr><tr><td>Eine Zelle leeren</td><td>Rechtsklick, Zelle leeren</td></tr><tr><td>Einen Effekt-Clip machen</td><td>Zieh einen Effekt aus der Bibliothek auf eine leere Zelle. Er wirkt auf alle Ebenen darunter, solange er läuft. Mit Alt kommt er mit Deckkraft 0</td></tr><tr><td>Eine Tondatei mit einem Video spielen</td><td>Zieh die Tondatei auf die Video-Zelle. Das Video wird auf die Länge des Tons gedehnt. Das Zellenmenü entfernt den Ton wieder</td></tr></tbody></table></div>
+<p>Legst du einen anderen Clip in eine Zelle, gehen ihre Einstellungen auf die Standardwerte zurück, denn sie gehören zur Zelle. <a href="presets.html#clipboard">Kopieren, einfügen und die Reihenfolge ändern</a> erklärt, was eine kopierte Zelle mitnimmt, und <a href="presets.html#undo">Rückgängig und Wiederherstellen</a>, wie du eine Änderung zurücknimmst.</p>
+<p>Ein Ordner mit nummerierten Bildern im Medien-Ordner (zum Beispiel shot_0001.png, shot_0002.png) erscheint als ein Video-Clip. Animierte GIFs laufen.</p>
 <h2 id="cell-look"><a class="anchor" href="#cell-look" aria-label="Link">#</a>Was eine Zelle zeigt</h2>
-<p>Eine Zelle zeigt ein kleines Bild ihres Clips mit dem Namen unten. Hat das Preset der Zelle eine eigene Beschriftung gegeben, steht sie stattdessen da. Das Bild ist ein kleines Vorschaubild des Clips (160 x 90 Pixel). Ein paar weitere Markierungen:</p>
-<ul><li>Eine Zelle, die gerade spielt, hat einen Rahmen in der Akzentfarbe und zeigt das Live-Bild ihres Layers, solange der Layer einen Clip rendert. Sonst wird das Vorschaubild abgedunkelt gezeigt.</li><li>Die Zelle unter dem Zeiger hat einen hellen Rahmen, und eine Zelle in der Auswahl hat einen blauen Rahmen und eine blaue Tönung.</li><li>Ein rotes Band <strong>Datei fehlt</strong> quer über der Oberkante sagt, dass der Clip im Moment keine Datei hat, siehe <a href="library.html#library-media">Fehlende Dateien und die Medienverwaltung</a>.</li><li>Eine leere Zelle ist ein dunkles Feld.</li></ul>
-<p>Halte den Zeiger einen Moment über eine Zelle, dann siehst du einen Tooltip mit den Mausaktionen: Klick spielt ab, Strg+Klick zeigt die Vorschau, Umschalt+Klick wählt einen Bereich, Strg+Umschalt+Klick fügt eine Zelle hinzu, Ziehen kopiert, Umschalt+Ziehen verschiebt, Rechtsklick für mehr.</p>
+<p>Eine Zelle zeigt ein kleines Bild ihres Clips und unten den Namen. Hat die Zelle eine eigene Beschriftung, steht sie stattdessen da.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Zeichen</th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td>Rahmen in der Akzentfarbe, bewegtes Bild</td><td>Die Zelle spielt und zeigt das Live-Bild ihrer Ebene</td></tr><tr><td>Heller Rahmen</td><td>Die Maus ist über der Zelle</td></tr><tr><td>Kleines Dreieck oben links</td><td>Die gewählte Zelle</td></tr><tr><td>Blauer Rahmen und blaue Tönung</td><td>Die Zelle gehört zu einer Auswahl aus mehreren Zellen</td></tr><tr><td>Ring</td><td>Die Restzeit eines laufenden Videos</td></tr><tr><td>Punkt</td><td>Der Clip bleibt auf jedem Deck</td></tr><tr><td>Farbiger Streifen</td><td>Die Farbe, die du der Zelle gegeben hast</td></tr><tr><td>Rotes Band Datei fehlt</td><td>Der Clip hat im Moment keine Datei, siehe <a href="library.html#library-media">Fehlende Dateien und die Medienverwaltung</a></td></tr><tr><td>Dunkles Feld</td><td>Eine leere Zelle</td></tr></tbody></table></div>
+<p>Halt den Zeiger einen Moment über eine Zelle, dann siehst du einen Tooltip mit den Mausaktionen. Das Menü der Ebenenleiste schaltet den Ring und die Tempo-Regler ein und aus.</p>
 <h2 id="playing"><a class="anchor" href="#playing" aria-label="Link">#</a>Abspielen und Vorschau</h2>
 <p>Ein normaler Klick spielt die Zelle ab. Strg+Klick zeigt sie nur im Fenster Vorschau, und Nur Vorschau, nicht abspielen im Zellmenü macht dasselbe. Damit siehst du dir den nächsten Clip an, bevor das Publikum ihn sieht, und drückst dann Jetzt abspielen. Beides wählt die Zelle, das Clip-Fenster zeigt sie also.</p>
 <p>Wie sich der Klick verhält, hängt vom Auslösemodus des Clips ab. Bei Normal startet der Clip bei jedem Klick, bei Umschalter stoppt ihn der nächste Klick, und bei Piano spielt er nur, solange du die Maustaste hältst. Das Startverhalten legt fest, ob er neu startet oder weiterläuft. Beides stellst du im Clip-Fenster ein, siehe <a href="clip-window.html#clip-transport">Folgeaktionen und Transport</a>. Ist das Start-Raster an, wartet ein Klick auf den Beat, siehe <a href="clip-grid.html#quantize">Auf den Takt starten</a>.</p>
 <h2 id="cell-selection"><a class="anchor" href="#cell-selection" aria-label="Link">#</a>Viele Zellen auswählen und ändern</h2>
-<p>Umschalt+Klick auf eine Zelle wählt das Rechteck von der zuletzt angeklickten Zelle bis zu dieser aus. Strg+Umschalt+Klick fügt eine einzelne Zelle hinzu oder nimmt sie wieder heraus. Ein normaler Klick oder Strg+Klick geht zurück auf eine Zelle. Gewählte Zellen haben einen blauen Rahmen, und eine Leiste unter dem Raster zeigt, was du mit ihnen tun kannst.</p>
-<p>Die Leiste zeigt, wie viele Zellen gewählt sind, zum Beispiel 4 Zellen ausgewählt, und drei Knöpfe: <strong>Verschieben oder kopieren...</strong>, <strong>Gemeinsame Einstellungen...</strong> und <strong>Auswahl aufheben</strong>.</p>
-<p><strong>Verschieben oder kopieren.</strong> Der Knopf öffnet ein kleines Fenster. Wähle Layer und Spalte für die Zelle oben links der Auswahl mit den beiden Reglern Zelle oben links: Ebene und Zelle oben links: Spalte, wähle dann Verschieben oder Kopieren und drücke Anwenden. Die Clips nehmen ihre Schleifen-, Tempo- und Transport-Einstellungen und ihre Clip-Transformation mit. Passen die Zellen nicht ins Raster, ändert sich nichts und das Fenster sagt, warum. Es sagt auch, wie viele Clips gesetzt werden, wie viele Clips in den Zielzellen ersetzt werden und ob ein laufender Clip stoppt. Danach sagt eine Meldung, wie viele Clips verschoben oder kopiert wurden. Das ganze Verschieben ist ein Rückgängig-Schritt.</p>
-<p><strong>Einstellungen für alle gewählten Clips.</strong> Der Knopf Gemeinsame Einstellungen... öffnet ein Fenster mit diesen Einstellungen: Schleifenmodus, Clip-Tempo, Clip-Länge in Beats, Auslösemodus, Startverhalten, Quantisierung und Spalten-Trigger ignorieren. Hak eine Einstellung an, stell den Wert ein und drücke Anwenden. Nur die angehakten Einstellungen ändern sich, leere Zellen werden übersprungen. Haben die Zellen verschiedene Werte, steht im Fenster Verschiedene Werte. Ein Rückgängig-Schritt nimmt die Änderung zurück.</p>
-<p>Folgeaktionen speichern eine Spalte ihres Layers. Ein Verschieben ändert diese Zahlen nicht, prüf sie also nach dem Verschieben von Zellen mit Folgeaktion.</p>
+<ul><li><strong>Umschalt+Klick</strong> wählt das Rechteck von der zuletzt angeklickten Zelle bis zu dieser.</li><li><strong>Strg+Umschalt+Klick</strong> nimmt eine einzelne Zelle dazu oder wieder heraus.</li><li>Ein normaler Klick geht zurück auf eine Zelle.</li></ul>
+<p>Gewählte Zellen haben einen blauen Rahmen. Eine Leiste unter dem Raster zeigt, wie viele es sind, und hat die Knöpfe Verschieben oder kopieren..., Gemeinsame Einstellungen... und Auswahl aufheben.</p>
+<h3 id="cell-move"><a class="anchor" href="#cell-move" aria-label="Link">#</a>Verschieben oder kopieren</h3>
+<ol><li>Drück Verschieben oder kopieren...</li><li>Wähl mit den Reglern Zelle oben links: Ebene und Zelle oben links: Spalte, wohin die obere linke Zelle der Auswahl kommt.</li><li>Wähl Verschieben oder Kopieren und drück Anwenden.</li></ol>
+<p>Die Clips nehmen ihre Schleifen-, Tempo- und Transport-Einstellungen und ihre Clip-Transformation mit. Passen die Zellen nicht ins Raster, ändert sich nichts, und das Fenster sagt, warum. Es sagt auch, wie viele Clips ersetzt werden und ob ein laufender Clip stoppt. Alles zusammen ist ein Rückgängig-Schritt.</p>
+<p>Folgeaktionen speichern eine Spalte ihrer Ebene. Ein Verschieben ändert diese Zahlen nicht, prüf sie also, wenn du Zellen mit Folgeaktion verschoben hast.</p>
+<h3 id="cell-shared"><a class="anchor" href="#cell-shared" aria-label="Link">#</a>Einstellungen für alle gewählten Clips</h3>
+<p>Gemeinsame Einstellungen... öffnet ein Fenster mit Schleifenmodus, Clip-Tempo, Clip-Länge in Beats, Auslösemodus, Startverhalten, Quantisierung und Spalten-Trigger ignorieren. Hak eine Einstellung an, stell den Wert ein und drück Anwenden. Nur die angehakten Einstellungen ändern sich, leere Zellen werden übersprungen. Haben die Zellen verschiedene Werte, steht im Fenster Verschiedene Werte.</p>
+<h2 id="grid-menus"><a class="anchor" href="#grid-menus" aria-label="Link">#</a>Was die Menüs von Zellen, Spalten und Ebenen können</h2>
+<p>Klick mit rechts auf eine Zelle, einen Spaltenkopf, den Namen einer Ebene oder einen Deck-Reiter. Das sind alle Einträge.</p>
+<h3 id="menu-cell"><a class="anchor" href="#menu-cell" aria-label="Link">#</a>Zellenmenü</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Eintrag</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Nur Vorschau, nicht abspielen</td><td>Zeigt den Clip nur im Vorschaufenster, wie <code>Strg+Klick</code></td></tr><tr><td>Farbe</td><td>Ein farbiger Streifen auf der Zelle, siehe <a href="clip-grid.html#cell-colors">Farben für Zellen</a></td></tr><tr><td>Angehängten Sound entfernen</td><td>Erscheint, wenn du eine Tondatei auf das Video gezogen hast. Danach spielt das Video wieder seinen eigenen Ton in seiner eigenen Länge</td></tr><tr><td>Einpassen</td><td>Wie das Bild in die Ausgabe passt: Originalgröße, Einpassen, Füllen oder Strecken. Sind mehrere Zellen gewählt, gilt es für alle</td></tr><tr><td>Hinweis</td><td>Eine Notiz, die erscheint, wenn die Maus auf der Zelle ruht</td></tr><tr><td>Diese Zelle speichern, Gespeicherte Zelle laden</td><td>Der Clip mit Effekten und Einstellungen als Datei im Ordner saved_cells. Du kannst sie in jede Show laden</td></tr><tr><td>Diese Zelle sperren</td><td>Die Zelle lässt sich nicht leeren, ersetzen, verschieben oder überschreiben. Sie spielt trotzdem</td></tr><tr><td>Zelle leeren</td><td>Macht die Zelle leer</td></tr><tr><td>Hier eine leere Zelle einfügen</td><td>Schiebt die anderen Clips der Zeile um eine Zelle nach rechts. Ein Clip, den du auf den linken Rand einer belegten Zelle ziehst, macht dasselbe</td></tr><tr><td>Zelle kopieren, Zelle einfügen</td><td>Der Clip mit allen Einstellungen, <code>Strg+C</code> und <code>Strg+V</code></td></tr><tr><td>Bild aus der Zwischenablage einfügen</td><td>Nur auf einer leeren Zelle. Macht aus einem kopierten Bild, zum Beispiel einem Screenshot, einen Bild-Clip</td></tr><tr><td>Diesen Clip als Videodatei rendern...</td><td>Stellt den Clip in die Warteschlange des <a href="recording.html#record-offline">Offline-Renders</a></td></tr><tr><td>Vorschaubild</td><td>Ein anderes kleines Bild für den Clip: Das aktuelle Ausgabebild nutzen, Das Bild dieser Ebene nutzen oder Ein Bild aus der Bibliothek nutzen. Zurück zum ursprünglichen Vorschaubild nimmt es wieder weg</td></tr><tr><td>Datei im Ordner zeigen</td><td>Öffnet den Ordner der Datei</td></tr><tr><td>Clip zuweisen</td><td>Wählt einen Clip aus einer Liste</td></tr></tbody></table></div>
+<h3 id="menu-column"><a class="anchor" href="#menu-column" aria-label="Link">#</a>Spaltenmenü</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Eintrag</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Name der Spalte, Farbe, Beliebige Farbe</td><td>Stehen auf dem Spaltenknopf</td></tr><tr><td>Hinweis</td><td>Erscheint, wenn die Maus auf dem Kopf ruht, und im Showplan</td></tr><tr><td>Geplante Zeit</td><td>Die Uhrzeit, zu der du die Spalte spielen willst, zum Beispiel 21:30, siehe <a href="show-tools.html#show-schedule">Showplan</a></td></tr><tr><td>Quantisierung</td><td>Ein Start-Raster nur für diese Spalte</td></tr><tr><td>Diese Spalte speichern, Gespeicherte Spalte laden</td><td>Die Clips mit Effekten und Einstellungen als Datei im Ordner saved_columns. Beim Laden kommen sie in diese Spalte einer beliebigen Show</td></tr><tr><td>Spalte aus den gewählten Zellen bauen</td><td>Kopiert die markierten Zellen, eine pro Ebene, in eine neue Spalte am Ende</td></tr><tr><td>Diese Spalte stoppen</td><td>Stoppt ihre Clips. Der kleine Stopp-Knopf am Kopf macht dasselbe</td></tr><tr><td>Spalte davor einfügen, Spalte dahinter einfügen, Diese Spalte duplizieren</td><td>Bis zu 32 Spalten</td></tr><tr><td>Nach links, Nach rechts, Diese Spalte entfernen</td><td>Verschiebt die Spalte mit allem darin oder nimmt sie weg</td></tr></tbody></table></div>
+<p><code>Umschalt+Klick</code> auf mehrere Köpfe wählt sie zusammen aus. Dann hat das Menü Gewählte Spalten verdoppeln, Gewählte Spalten nach links, Gewählte Spalten nach rechts und Gewählte Spalten entfernen.</p>
+<h3 id="menu-layer"><a class="anchor" href="#menu-layer" aria-label="Link">#</a>Ebenen-Menü</h3>
+<p>Ein Rechtsklick auf den Namen einer Ebene oder auf ihre Leiste öffnet es.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Eintrag</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Name</td><td>Ein # im Namen wird zur Nummer der Ebene. Leer heißt L und die Nummer</td></tr><tr><td>Farbe, Beliebige Farbe</td><td>Färbt den Block der Ebene</td></tr><tr><td>Diese Ebene einklappen</td><td>Die Zeile wird ganz niedrig. Ein Doppelklick auf den Namen der Ebene klappt sie auch ein und aus</td></tr><tr><td>Ebene darüber einfügen, Ebene darunter einfügen, Diese Ebene duplizieren</td><td>Bis zu 16 Ebenen</td></tr><tr><td>Nach oben, Nach unten, Diese Ebene entfernen</td><td>Controller und Tasten folgen dem Platz: Ebene 2 ist immer die zweite von unten</td></tr><tr><td>Clip stoppen, Vorheriger Clip, Nächster Clip</td><td>Dasselbe wie die Knöpfe der Leiste</td></tr><tr><td>Inhalt sperren, Fader-Start, Ersten Clip beim Laden starten</td><td>Siehe <a href="clip-grid.html#layer-lock">Sperren, Fader-Start und der erste Clip</a></td></tr><tr><td>Beim Deckwechsel behalten</td><td>Die Ebene bleibt mit Clips und Effekten, wenn das Deck wechselt, für ein Logo oder eine Kamera</td></tr><tr><td>Fader-Anschlag</td><td>Der Clip pausiert, solange der Fader der Ebene auf null steht, und läuft an derselben Stelle weiter, wenn er hochkommt</td></tr><tr><td>Auflösung</td><td>100, 75, 50 oder 25 Prozent oder eine eigene Größe. Eine kleinere Größe spart Grafikleistung, zum Beispiel bei einem weichen Hintergrund. Bei einer eigenen Größe wählst du Strecken, Einpassen oder Füllen</td></tr><tr><td>Spaltenauslöser ignorieren</td><td>Ein Spaltenstart lässt diese Ebene in Ruhe. Ein Klick auf eine Zelle startet sie weiterhin</td></tr><tr><td>Ebenen darunter maskieren, Nur die Ebene darunter maskieren</td><td>Die Ebene wird nicht gezeigt. Ihre Helligkeit stanzt aus, was darunter liegt, siehe <a href="layers.html#layer-mask">Die Ebenen darunter maskieren</a></td></tr><tr><td>Crossfader-Bus</td><td>Neutral, A oder B</td></tr><tr><td>Auto Pilot</td><td>Aus, Nächster, Vorheriger, Zufall oder Mischen, jeder Clip einmal, siehe <a href="clip-window.html#clip-autopilot">Die Ebene von selbst laufen lassen</a></td></tr><tr><td>Übergang</td><td>Ein Typ und eine Dauer von 0 bis 60 Sekunden, siehe <a href="layers.html#layer-transition">Der Ebenen-Übergang</a>. Zufälliger Übergang nimmt bei jedem Wechsel einen anderen. Autopilot startet den nächsten Clip früher beginnt den Wechsel, bevor der Clip zu Ende ist</td></tr><tr><td>MIDI lernen</td><td>Wähl einen Regler der Leiste, dann beweg einen Regler oder drück eine Taste am Controller</td></tr><tr><td>Fader und Übergang zurücksetzen</td><td>Setzt M, A und V und den Übergang zurück</td></tr></tbody></table></div>
+<h3 id="menu-more"><a class="anchor" href="#menu-more" aria-label="Link">#</a>Deck-Reiter und mehr</h3>
+<p>Das Menü eines Deck-Reiters:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Eintrag</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Umbenennen..., Farbe</td><td>Name und Farbstreifen des Reiters</td></tr><tr><td>Aktuelles Deck hierher kopieren</td><td>Ersetzt dieses Deck durch eine Kopie des laufenden</td></tr><tr><td>Mit Werks-Look füllen</td><td>Legt einen fertigen Look in dieses Deck</td></tr><tr><td>Deck aus einer gespeicherten Show holen</td><td>Kopiert ein Deck aus einer anderen Show-Datei. Das laufende Deck lässt sich nicht ersetzen, wechsel also vorher</td></tr><tr><td>Hier ein leeres Deck einfügen, Nach links, Nach rechts</td><td>Ändert die Reihenfolge</td></tr><tr><td>Deck leeren</td><td>Macht das Deck leer</td></tr><tr><td>Deck schließen</td><td>Blendet das Deck mit allem darin aus. Der Knopf Geschlossen neben den Reitern holt es zurück</td></tr><tr><td>Deck entfernen</td><td>Löscht es</td></tr></tbody></table></div>
+<ul><li>Zieh eine Ebene oder einen Deck-Reiter am Namen, um sie zu verschieben.</li><li>Ein Rechtsklick auf Stopp in der Transportleiste hat Alle Clips stoppen und auswerfen.</li><li><code>Strg</code> und das Mausrad zoomen das Raster.</li><li>Zeitleiste, Clip in allen Decks finden... durchsucht jedes Deck.</li></ul>
 <h2 id="cell-colors"><a class="anchor" href="#cell-colors" aria-label="Link">#</a>Farben für Zellen</h2>
-<p>Du kannst einer Zelle eine Farbe geben, um deine Clips nach Stimmung, Songteil oder DJ zu ordnen. Klick mit rechts auf eine Zelle, öffne Farbe und wähl eine von acht Farben, oder Keine Farbe, um sie zu entfernen. Die Zelle zeigt dann einen farbigen Streifen. Die Farbe ändert das Bild nicht.</p>
-<ul><li>Sind mehrere Zellen ausgewählt, bekommen alle die Farbe, und das Menü sagt das.</li><li>Gleiche Farbe für die ganze Ebene und Gleiche Farbe für die ganze Spalte färben eine ganze Zeile oder Spalte auf einmal.</li><li>Die Farben sind Rot, Orange, Gelb, Grün, Cyan, Blau, Lila und Pink. Sie werden mit der Komposition und dem Deck gespeichert und mit der Zelle kopiert und eingefügt.</li><li>Kommt ein anderer Clip in die Zelle oder wird sie geleert, verschwindet die Farbe.</li></ul>
-<h2 id="layer-row"><a class="anchor" href="#layer-row" aria-label="Link">#</a>Die Layer-Leiste neben dem Raster</h2>
-<p>Links neben dem Clip-Raster sitzt eine schmale Leiste mit den Reglern jedes Layers, anfangs etwa 144 Punkte breit (größer mit der Oberflächengröße). Jeder Layer hat einen Block in derselben Zeile wie der Layer im Raster. Ein Bild des Layers gibt es darin nicht, denn das Raster zeigt schon, was läuft.</p>
-<p>Ein Block besteht aus diesen Teilen:</p>
-<ul><li>Drei senkrechte Fader rechts im Block. Das farbige Buchstabenfeld ist der Griff des Faders und fährt mit dem Wert mit: <strong>M</strong> (grau) bewegt Ton und Bild zusammen: er multipliziert die Deckkraft des Layers und die Lautstärke seines Tons, 1,0 ändert nichts. <strong>A</strong> (rosa) ist die Lautstärke des Tons des Layers, von stumm bis +12 dB, dieselbe Lautstärke wie im Audio-Fenster. <strong>V</strong> (grün) ist die Deckkraft des Layers. Doppelklick auf einen Fader setzt ihn zurück. Unter den drei Fadern sitzen zwei Knöpfe, <strong>A</strong> und <strong>B</strong>: sie legen den Layer auf Crossfader-Bus A oder Bus B. Ein Klick auf den leuchtenden Knopf geht zurück auf Neutral. Ein neutraler Layer ignoriert den Crossfader.</li><li>Links von den Fadern: das Kürzel <strong>L1</strong> bis <strong>L4</strong> mit dem Mischmodus des Layers daneben, darunter die Knöpfe <strong>X</strong> (stoppt den Clip des Layers), <strong>B</strong> (Bypass, blendet den Layer aus und behält seinen Clip) und <strong>S</strong> (Solo, zeigt nur die Layer mit Solo). Ein Klick auf das Kürzel wählt den Layer, das Layer-Fenster arbeitet dann an ihm, und das Kürzel wird mintgrün.</li><li><strong>&lt;</strong> und <strong>&gt;</strong> in der untersten Zeile: der vorherige und der nächste Clip des Layers in seiner Zeile des Rasters. Spielt auf dem Layer kein Clip, startet <strong>&gt;</strong> den ersten und <strong>&lt;</strong> den letzten Clip. Leere Zellen werden übersprungen, und am Ende der Zeile springt der Schritt ans andere Ende. Die beiden Knöpfe leuchten, solange der Auto Pilot des Layers rückwärts oder vorwärts läuft.</li></ul>
-<p>Ein dünner farbiger Rand links am Block zeigt den Zustand: der Layer spielt, er ist im Bypass oder er hat Solo. Fahre über das Kürzel, um Mischmodus, Bus, Auto Pilot und Übergang zu sehen. <strong>Rechtsklick</strong> auf den Block, das Kürzel, einen Knopf oder einen Fader öffnet das Menü des Layers:</p>
-<ul><li><strong>Clip stoppen</strong>, <strong>Vorheriger Clip</strong> und <strong>Nächster Clip</strong>.</li><li><strong>Crossfader-Bus</strong> (Neutral, A, B).</li><li><strong>Auto Pilot</strong> (Aus, Nächster, Vorheriger, Zufall, Mischen, jeder Clip einmal). Es ist der Layer-Autopilot des Clip-Fensters, siehe <a href="clip-window.html#clip-transport">Follow-Aktionen und Transport</a>.</li><li><strong>Übergang</strong>: Aus oder einer der Übergangstypen (dieselbe Liste wie bei den Deck-Übergängen) und ein Regler für die Dauer von 0 bis 10 Sekunden. Wählst du einen Typ bei Dauer 0, wird 1 Sekunde gesetzt. Bei 0 wechselt der Clip sofort, wie bisher. Bei einer Dauer über 0 blendet das alte Bild des Layers mit dem gewählten Typ ins neue. Während der Überblendung hält der Layer zwei zusätzliche Bilder und gibt sie nach 300 Bildern Ruhe wieder frei. Ein Deck-Wechsel behält seinen eigenen Übergang, siehe <a href="decks.html">Decks und Übergänge</a>.</li><li><strong>MIDI lernen</strong> für die drei Fader, Stopp, Bypass, Solo, vorherigen und nächsten Clip, die beiden Busse, die drei Auto-Pilot-Arten und die Übergangsdauer. Der nächste Regler oder die nächste Taste, die du bewegst, wird zugewiesen.</li><li><strong>Fader und Übergang zurücksetzen</strong> setzt M, A und V und den Übergang zurück.</li><li>Darunter das gewohnte Layer-Menü des Rasters.</li></ul>
-<h3 id="composition-strip"><a class="anchor" href="#composition-strip" aria-label="Link">#</a>Der Composition-Block</h3>
-<p>Der Block über den Layern trägt das Kürzel <strong>Komp</strong> und enthält die Regler der ganzen Komposition: die Fader <strong>M</strong>, <strong>A</strong> und <strong>V</strong> mit ihren Buchstabenfeldern als Griff, einen Regler für den <strong>Crossfader</strong> zwischen Bus A und Bus B, die Knöpfe <strong>A</strong> und <strong>B</strong> unter den Fadern (Crossfader ganz auf Bus A oder auf Bus B), den Knopf <strong>-</strong> (Crossfader in die Mitte), den Knopf <strong>X</strong> (stoppt alle Clips), den Knopf <strong>B</strong> (alles umgehen: schwärzt den Ausgang und lässt jeden Clip weiterlaufen) und den Knopf <strong>T</strong> (die Übergangseinstellungen zwischen Decks: Typ, Beat-Sync, Schläge oder Sekunden). M skaliert die Deckkraft jedes Layers und die Lautstärke des ganzen Tons, A ist der Master-Pegel des Tons und V der Master-Pegel des Bilds. Rechtsklick auf das Kürzel oder einen Knopf öffnet ein Menü mit Alle Clips stoppen, Alles umgehen, Crossfader, Übergang, MIDI lernen und Fader zurücksetzen.</p>
+<p>Mit einer Farbe ordnest du deine Clips nach Stimmung, Songteil oder DJ. Das Bild ändert sie nicht.</p>
+<ol><li>Klick mit rechts auf eine Zelle und öffne Farbe. Sind mehrere Zellen ausgewählt, bekommen alle die Farbe.</li><li>Wähl eine der Farben, oder Keine Farbe, um sie zu entfernen. Die Zelle zeigt dann einen farbigen Streifen.</li></ol>
+<p>Gleiche Farbe für die ganze Ebene und Gleiche Farbe für die ganze Spalte färben eine ganze Zeile oder Spalte auf einmal. Ebenen und Spalten können mit Beliebige Farbe auch jede Farbe aus einem Farbwähler bekommen. Die Farben werden mit dem Deck gespeichert und mit der Zelle kopiert und eingefügt. Kommt ein anderer Clip in die Zelle oder wird sie geleert, verschwindet die Farbe.</p>
+<h2 id="layer-row"><a class="anchor" href="#layer-row" aria-label="Link">#</a>Die Ebenenleiste neben dem Raster</h2>
+<p>Links neben dem Clip-Raster sitzt eine schmale Leiste mit einem Block für jede Ebene, in derselben Zeile wie die Ebene im Raster. Ein Bild gibt es darin nicht, denn das Raster zeigt schon, was läuft.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Teil des Blocks</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td><strong>L1</strong>, <strong>L2</strong> und so weiter</td><td>Das Namenskürzel mit dem Mischmodus daneben. Ein Klick wählt die Ebene, und das Kürzel wird mintgrün</td></tr><tr><td><strong>X</strong></td><td>Stoppt den Clip der Ebene</td></tr><tr><td><strong>B</strong></td><td>Bypass, blendet die Ebene aus und behält ihren Clip</td></tr><tr><td><strong>S</strong></td><td>Solo, zeigt nur die Ebenen mit Solo</td></tr><tr><td><strong>M</strong> (grauer Fader)</td><td>Deckkraft und Lautstärke zusammen, 1,0 ändert nichts</td></tr><tr><td><strong>A</strong> (rosa Fader)</td><td>Die Lautstärke des Tons der Ebene, von stumm bis +12 dB, dieselbe wie im Audio-Fenster</td></tr><tr><td><strong>V</strong> (grüner Fader)</td><td>Die Deckkraft der Ebene</td></tr><tr><td><strong>A</strong> und <strong>B</strong> unter den Fadern</td><td>Legen die Ebene auf Crossfader-Bus A oder Bus B. Ein Klick auf den leuchtenden Knopf geht zurück auf Neutral</td></tr><tr><td><strong>&lt;</strong> und <strong>&gt;</strong></td><td>Der vorherige und der nächste Clip der Zeile. Leere Zellen werden übersprungen. Die Knöpfe leuchten, solange der Auto Pilot der Ebene läuft</td></tr></tbody></table></div>
+<p>Der farbige Buchstabe eines Faders ist sein Griff. Ein Doppelklick setzt einen Fader zurück. Ein dünner farbiger Rand links am Block zeigt, ob die Ebene spielt, im Bypass ist oder Solo hat.</p>
+<h3 id="layer-strip-menu"><a class="anchor" href="#layer-strip-menu" aria-label="Link">#</a>Das Menü einer Ebene</h3>
+<p>Ein Rechtsklick auf den Block, das Kürzel oder einen Knopf öffnet das <a href="clip-grid.html#menu-layer">Ebenen-Menü</a>. Ein Rechtsklick auf einen Fader hat Wert eingeben..., Zurücksetzen und MIDI lernen für diesen Fader.</p>
+<h3 id="composition-strip"><a class="anchor" href="#composition-strip" aria-label="Link">#</a>Der Kompositions-Block</h3>
+<p>Der Block über den Ebenen trägt das Kürzel <strong>Komp</strong> und enthält die Regler der ganzen Komposition:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Regler</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td><strong>M</strong></td><td>Skaliert die Deckkraft jeder Ebene und die Lautstärke des ganzen Tons</td></tr><tr><td><strong>A</strong></td><td>Der Master-Pegel des Tons</td></tr><tr><td><strong>V</strong></td><td>Der Master-Pegel des Bildes</td></tr><tr><td>Crossfader</td><td>Blendet zwischen Bus A und Bus B. <strong>A</strong>, <strong>-</strong> und <strong>B</strong> schieben ihn auf A, in die Mitte und auf B</td></tr><tr><td><strong>X</strong></td><td>Stoppt alle Clips</td></tr><tr><td><strong>B</strong></td><td>Alles umgehen: schwärzt die Ausgabe und lässt jeden Clip weiterlaufen</td></tr><tr><td><strong>T</strong></td><td>Der Übergang zwischen Decks: Typ, Beat-Sync, Beats oder Sekunden</td></tr></tbody></table></div>
+<p>Ein Rechtsklick auf das Kürzel oder einen Knopf öffnet ein Menü mit Alle Clips stoppen, Alles umgehen, Crossfader, Übergang, MIDI lernen und Fader zurücksetzen.</p>
 <h3 id="layer-strip-settings"><a class="anchor" href="#layer-strip-settings" aria-label="Link">#</a>Größe, Breite und Speichern</h3>
-<p>Der Kopf der Leiste zeigt den Namen des Arbeits-Decks, einen kleinen Knopf, der die Leiste schmal macht (es bleiben nur das Kürzel, X, B, S und ein dünner Deckkraft-Balken, 58 Pixel), und einen Knopf mit drei Punkten. Sein Menü hat Schmale Leiste, Kompositionszeile zeigen, die Breite (100 bis 240 Pixel), die Größe (80 bis 125 Prozent) und Ebenenleiste zurücksetzen. Die Einstellungen der Leiste gehören zum Arbeitsbereich: sie werden mit dem Layout gespeichert und kommen mit ihm zurück, und ein Arbeitsbereich aus der Zeit vor der Leiste lädt mit der Standardleiste. Die Fader, der Bus, der Auto Pilot und der Übergang gehören zur Komposition: sie stehen in Presets, Decks und Shows, und eine ältere Datei lädt mit M auf 1,0 und ohne Layer-Übergang.</p>
-<p>Jeder Regler hat eine ID, so erreichen ihn MIDI, OSC, die Weboberfläche, die REST-API, die Timeline und der Ereignisgraph: <code>layer/N/mix</code>, <code>layer/N/opacity</code>, <code>sound/layer/N/level</code>, <code>layer/N/bus-a</code>, <code>layer/N/bus-b</code>, <code>layer/N/previous</code>, <code>layer/N/next</code>, <code>layer/N/autopilot-next</code>, <code>layer/N/autopilot-previous</code>, <code>layer/N/autopilot-random</code>, <code>layer/N/transition-time</code>, <code>master/mix</code>, <code>master/level</code>, <code>sound/master/level</code>, <code>master/stop</code> und die Crossfader-Ziele aus <a href="layers.html#crossfader-mixer">Busse, Gruppen und der Crossfader</a>.</p>
-<aside class="note tip"><strong class="note-label">Tipp</strong><p>Mit Rechtsklick auf einen Regler setzt du ihn auf seinen Standardwert zurück. Das geht bei den meisten Reglern im Programm. Die Felder Minus und Plus links vom Balken ändern den Wert um ein Prozent des Bereichs (ganze Zahlen um eins) und wiederholen sich, solange du sie hältst; um einen Wert einzutippen, doppelklicke die Zahl oder den Balken oder halte <code>Strg</code> und klicke den Balken; <code>Eingabe</code> bestätigt und <code>Esc</code> bricht ab. Felder, die du mit der Maus ziehst, nehmen eine getippte Zahl an, wenn du sie ohne Bewegung anklickst.</p></aside>
+<p>Der Kopf der Leiste zeigt den Namen des Arbeits-Decks, einen kleinen Knopf, der die Leiste schmal macht, und einen Knopf mit drei Punkten. Schmal bleiben nur das Kürzel, X, B, S und ein dünner Deckkraft-Balken. Das Menü der drei Punkte hat:</p>
+<ul><li>Schmale Leiste und Kompositionszeile zeigen</li><li>Tempo-Regler zeigen und Restzeit auf laufenden Zellen</li><li>die Breite (100 bis 240 Pixel) und die Größe (80 bis 125 Prozent)</li><li>Ebenenleiste zurücksetzen</li></ul>
+<p>Diese Einstellungen gehören zum Arbeitsbereich und werden mit dem Layout gespeichert. Die Fader, der Bus, der Auto Pilot und der Übergang gehören zur Komposition und stehen in Presets, Decks und Shows.</p>
+<h3 id="layer-strip-ids"><a class="anchor" href="#layer-strip-ids" aria-label="Link">#</a>Die Leiste von außen bedienen</h3>
+<p>Jeder Regler hat eine ID, so erreichen ihn MIDI, OSC, die Web-Oberfläche, die REST-API, die Zeitleiste und der Ereignisgraph:</p>
+<ul><li>Für Ebene N: <code>layer/N/mix</code>, <code>layer/N/opacity</code>, <code>sound/layer/N/level</code>, <code>layer/N/bus-a</code>, <code>layer/N/bus-b</code>, <code>layer/N/previous</code>, <code>layer/N/next</code>, <code>layer/N/autopilot-next</code>, <code>layer/N/autopilot-previous</code>, <code>layer/N/autopilot-random</code> und <code>layer/N/transition-time</code>.</li><li>Für die Komposition: <code>master/mix</code>, <code>master/level</code>, <code>sound/master/level</code> und <code>master/stop</code>.</li></ul>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Mit einem Rechtsklick setzt du einen Regler auf seinen Standardwert zurück. Das geht bei den meisten Reglern im Programm. Um einen Wert einzutippen, doppelklick die Zahl oder halt <code>Strg</code> und klick den Balken. <code>Enter</code> bestätigt, <code>Esc</code> bricht ab.</p></aside>
 <h2 id="layer-lock"><a class="anchor" href="#layer-lock" aria-label="Link">#</a>Sperren, Fader-Start und der erste Clip</h2>
-<p>Drei Schalter im Rechtsklick-Menü eines Layers ändern, wie der Layer Clips startet und stoppt. Jeder zeigt eine kleine Markierung am Layer in der Leiste, und sein Tooltip sagt, was er tut.</p>
-<ul><li><strong>Inhalt sperren.</strong> Solange er an ist, behält der Layer den Clip, der spielt: Kein anderer Clip startet darauf, weder per Klick, Spalte, Taste, MIDI, OSC, Weboberfläche noch per Follow-Aktion, und der Clip lässt sich nicht stoppen. Zelle leeren ist für die spielende Zelle ausgegraut. Deckkraft, Effekte und alles andere wirken weiter. Nimm es für ein Logo oder einen Hintergrund, der die ganze Show über bleiben muss.</li><li><strong>Fader-Start.</strong> Jedes Mal, wenn der Fader des Layers von null hochkommt, startet der Clip wieder von vorn. Zieh den Fader runter, wähl den Moment, schieb ihn hoch, und der Clip läuft ab seinem ersten Bild.</li><li><strong>Ersten Clip beim Laden starten.</strong> Wird eine Komposition oder ein Deck geladen, startet der Layer den Clip in seiner ersten belegten Zelle von selbst. Ohne den Schalter beginnt eine geladene Komposition wie bisher mit leeren Layern.</li></ul>
-<p>Alle drei werden mit der Komposition gespeichert und sind anfangs aus. Eine Komposition, bei der keiner an ist, wird wie bisher gespeichert.</p>
+<p>Drei Schalter im Rechtsklick-Menü einer Ebene ändern, wie die Ebene Clips startet und stoppt. Jeder zeigt eine kleine Markierung an der Ebene in der Leiste. Anfangs sind sie aus, und sie werden mit der Komposition gespeichert.</p>
+<ul><li><strong>Inhalt sperren.</strong> Die Ebene behält den Clip, der spielt. Kein anderer Clip startet darauf, weder per Klick, Spalte, Taste, MIDI, OSC, Web-Oberfläche noch per Folgeaktion, und der Clip lässt sich nicht stoppen. Deckkraft, Effekte und alles andere wirken weiter. Nimm es für ein Logo oder einen Hintergrund, der die ganze Show über bleiben muss.</li><li><strong>Fader-Start.</strong> Jedes Mal, wenn der Fader der Ebene von null hochkommt, startet der Clip wieder von vorn. Zieh den Fader runter, wart auf den Moment, schieb ihn hoch.</li><li><strong>Ersten Clip beim Laden starten.</strong> Wird eine Komposition oder ein Deck geladen, startet die Ebene den Clip in ihrer ersten belegten Zelle von selbst. Ohne den Schalter beginnt eine geladene Komposition mit leeren Ebenen.</li></ul>
 <h2 id="grid-size"><a class="anchor" href="#grid-size" aria-label="Link">#</a>Größere Raster</h2>
-<p>Eine Show beginnt mit 4 Layern und 8 Spalten und kann auf 16 Layer und 32 Spalten wachsen. Das + nach dem letzten Spaltenknopf fügt eine Spalte hinzu, + Ebene über dem obersten Layer einen Layer. Das Rechtsklick-Menü eines Spaltenknopfs fügt davor oder dahinter eine Spalte ein, dupliziert sie, verschiebt sie nach links oder rechts oder entfernt sie; das Menü eines Layer-Namens macht dasselbe mit Layern (darüber oder darunter einfügen, duplizieren, verschieben, entfernen). Jedes Deck der Show ändert sich mit, ebenso die Ton-Kanalzüge, die Knöpfe und die Animationen, die auf einen Layer zeigen, Layer 2 ist also immer der zweite Layer von unten. In die Datei kommen nur die Layer und Spalten, die benutzt sind, eine Show mit 4 mal 8 bleibt also so klein wie vorher und öffnet sich auch in älteren Versionen. Eine Resolume-Komposition mit bis zu 16 Layern und 32 Spalten kommt ganz herein.</p>
-<p>Auch die Deck-Tabs haben ein Menü: Farbe gibt dem Tab einen Farbstreifen, Hier ein leeres Deck einfügen schafft Platz, Nach links und Nach rechts ändern die Reihenfolge, und Deck aus einer gespeicherten Show holen kopiert ein Deck aus einer anderen Show-Datei in diese.</p>
-<h2 id="groups-four"><a class="anchor" href="#groups-four" aria-label="Link">#</a>Layer-Gruppen</h2>
-<p>Es gibt acht Layer-Gruppen. Jede Gruppe im Layer-Fenster hat Bypass, Solo (nur Gruppen mit Solo werden gezeigt), Auswerfen (stoppt die Clips jedes Layers der Gruppe), Tempo (multipliziert das Tempo jedes Layers der Gruppe, 0,1- bis 4-fach) und eine Reihe Spalte spielen, die eine Spalte nur auf den Layern dieser Gruppe startet. Eine Gruppe kann auch ihren eigenen Spalten-Autopiloten haben, siehe <a href="show-tools.html#column-pilot">Der Spalten-Autopilot</a>.</p>
+<p>Eine Show beginnt mit 4 Ebenen und 8 Spalten und kann auf 16 Ebenen und 32 Spalten wachsen.</p>
+<ul><li>Das + nach dem letzten Spaltenknopf fügt eine Spalte hinzu, + Ebene über der obersten Ebene eine Ebene.</li><li>Das Rechtsklick-Menü eines Spaltenknopfs fügt Spalten ein, dupliziert, verschiebt oder entfernt sie. Das Menü eines Ebenen-Namens macht dasselbe mit Ebenen.</li><li>Jedes Deck der Show ändert sich mit, ebenso die Ton-Kanalzüge, die Knöpfe und die Animationen, die auf eine Ebene zeigen. Ebene 2 ist immer die zweite von unten.</li></ul>
+<p>Eine Resolume-Komposition mit bis zu 16 Ebenen und 32 Spalten kommt ganz herein.</p>
+<p>Auch die Deck-Reiter haben ein Menü, siehe <a href="clip-grid.html#menu-more">Deck-Reiter und mehr</a>.</p>
+<h2 id="groups-four"><a class="anchor" href="#groups-four" aria-label="Link">#</a>Ebenen-Gruppen</h2>
+<p>Es gibt acht Ebenen-Gruppen. Eine Ebene steckst du im Fenster Ebene mit der Liste Gruppe hinein. Im Master-Fenster, Bereich Gruppen, hat jede Gruppe:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Regler</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Bus, Deckkraft, Mischen</td><td>Wirken auf die ganze Gruppe, siehe <a href="layers.html#layer-group-use">Mehrere Ebenen wie eine</a></td></tr><tr><td><strong>B</strong> und <strong>S</strong></td><td>Bypass und Solo: Nur Gruppen mit Solo werden gezeigt</td></tr><tr><td>Auswerfen</td><td>Stoppt die Clips jeder Ebene der Gruppe</td></tr><tr><td>Geschwindigkeit</td><td>Multipliziert das Tempo jeder Ebene der Gruppe, 0,1- bis 4-fach</td></tr><tr><td>Spaltenauslöser ignorieren</td><td>Ein Spaltenknopf des Decks startet keine Clips in dieser Gruppe</td></tr><tr><td>Spalte spielen</td><td>Startet eine Spalte nur auf den Ebenen dieser Gruppe</td></tr><tr><td>Effekte und Transformation</td><td>Wirken auf das Bild der Gruppe</td></tr><tr><td>Spalten-Autopilot</td><td>Lässt die Gruppe von selbst durch ihre Spalten laufen, siehe <a href="show-tools.html#column-pilot">Der Spalten-Autopilot</a></td></tr></tbody></table></div>
 <h2 id="quantize"><a class="anchor" href="#quantize" aria-label="Link">#</a>Auf den Takt starten</h2>
-<p>Das Menü Quantisierung im Trigger-Fenster (Bereich Clip-Start) bestimmt, wann ein Start passiert. Aus startet alles sofort, wie bisher. Beat, Takt, 2 Takte und 4 Takte halten einen Start bis zum nächsten Beat, Takt, zweiten oder vierten Takt der Beat-Uhr zurück, sodass ein Clip oder eine ganze Spalte genau auf dem Raster einsetzt, auch wenn du ein bisschen zu früh oder zu spät drückst.</p>
-<p>Es gilt für jeden Weg, etwas zu starten: Klick auf eine Zelle oder einen Spaltenkopf, die Tasten <code>1</code> bis <code>8</code>, einen Deck-Knopf, MIDI, OSC, die Weboberfläche, Cues und die Zeitleiste. Jetzt abspielen im Vorschaufenster, einen Clip aus der Bibliothek in eine Zelle legen und der Start von der Befehlszeile bleiben sofort, weil du dort den Clip ausdrücklich jetzt wolltest. Ein kleiner Zähler neben dem Menü zeigt, wie viele Starts warten. Startest du denselben Layer, dieselbe Spalte oder ein Deck vor dem Beat zweimal, zählt nur der letzte. Auch eine Folgeaktion oder der Layer-Autopilot, die den nächsten Clip starten, warten auf das Raster, und wer einen Layer von Hand startet oder leert, bricht einen wartenden Start ab.</p>
-<p>Das Raster des Trigger-Fensters gilt für Spalten und Decks. Ein einzelner Clip kann ein eigenes Raster haben: Die Einstellung Quantisierung im Clip-Fenster bietet Wie im Deck, Aus, Beat, Takt, 2 Takte und 4 Takte. Wie im Deck nimmt das Raster des Trigger-Fensters. Bei einer anderen Wahl wartet dieser Clip auf sein eigenes Raster, ein Clip kann also auf dem Beat starten, während der Rest sofort startet, oder umgekehrt.</p>
-<p>Geht die Beat-Uhr verloren oder ist die Show pausiert, wartet nichts auf einen Beat, der nicht kommt: Starts passieren sofort, und die Uhr rastet von selbst wieder ein, wenn der Beat zurückkehrt. Höchstens 32 Starts können warten, der 33. startet sofort. Ein Start wartet nie länger als 30 Sekunden. Die Einstellung wird mit deinen anderen Einstellungen gespeichert.</p>
-<aside class="note tip"><strong class="note-label">Tipp</strong><p>Nimm Takt, solange du mit einem Controller spielst, und Aus beim Proben. Du kannst sie jederzeit mit der Maus umschalten, ein Neustart ist nicht nötig.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="new-135.html"><small>Zurück</small><span>Neu in 0.135</span></a><a class="next" href="decks.html"><small>Weiter</small><span>Decks und Übergänge</span></a></nav>
+<p>Mit einem Start-Raster drückst du ein bisschen zu früh, und der Clip setzt trotzdem genau auf dem Beat ein.</p>
+<ol><li>Öffne das Trigger-Fenster und such im Bereich Clip-Start die Quantisierung.</li><li>Wähl Beat, Takt, 2 Takte, 4 Takte, 8 Takte, 16 Takte oder 32 Takte. Aus startet alles sofort.</li><li>Klick einen Clip, eine Spalte oder ein Deck an. Der Start wartet auf den nächsten Schritt des Rasters. Der kleine Zähler neben dem Menü zeigt, wie viele Starts warten.</li></ol>
+<p>Das Raster gilt für jeden Weg, etwas zu starten: Klick, die Tasten <code>1</code> bis <code>8</code>, Deck-Knopf, MIDI, OSC, Web-Oberfläche, Cues, Zeitleiste, Folgeaktionen und den Ebenen-Autopilot. Jetzt abspielen im Vorschau-Fenster und ein Klick auf einen Clip in der Bibliothek bleiben sofort, weil du den Clip dort ausdrücklich jetzt wolltest.</p>
+<h3 id="quantize-clip"><a class="anchor" href="#quantize-clip" aria-label="Link">#</a>Ein Raster für einen Clip</h3>
+<p>Die Quantisierung im Clip-Fenster gibt einem einzelnen Clip sein eigenes Raster. Wie im Deck nimmt das Raster des Trigger-Fensters. Bei einer anderen Wahl wartet dieser Clip auf sein eigenes, ein Clip kann also auf dem Beat starten, während der Rest sofort startet, oder umgekehrt. Auch eine Spalte kann ihr eigenes Raster haben, im Menü ihres Spaltenkopfs.</p>
+<h3 id="quantize-notes"><a class="anchor" href="#quantize-notes" aria-label="Link">#</a>Gut zu wissen</h3>
+<ul><li>Startest du dieselbe Ebene, Spalte oder dasselbe Deck vor dem Beat zweimal, zählt nur der letzte Start. Wer eine Ebene von Hand startet oder leert, bricht einen wartenden Start ab.</li><li>Geht die Beat-Uhr verloren oder ist die Show pausiert, startet alles sofort. Nichts wartet auf einen Beat, der nicht kommt.</li><li>Höchstens 32 Starts können warten. Der nächste startet sofort.</li></ul>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Nimm Takt, solange du spielst, und Aus beim Proben. Du kannst jederzeit umschalten.</p></aside>
+<nav class="pager" aria-label="Pager"><a class="prev" href="tour.html"><small>Zurück</small><span>Das Fenster im Überblick</span></a><a class="next" href="decks.html"><small>Weiter</small><span>Decks und Übergänge</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

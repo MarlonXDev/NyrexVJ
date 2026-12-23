@@ -326,6 +326,15 @@ void tableBlock(const ManualBlock& block, float width, size_t index, std::string
 
 }
 
+std::string sectionTitle(const ManualChapter& chapter, const std::string& section) {
+    for (const ManualBlock& block : chapter.blocks) {
+        if (block.kind == BlockKind::Subheading && block.id == section) {
+            return plainText(block.items.front());
+        }
+    }
+    return std::string();
+}
+
 float drawRichText(const ManualText& text, float width, std::string& clicked) {
     return paragraph(text, width, clicked);
 }
@@ -353,6 +362,58 @@ void App::manualGo(size_t chapter, const std::string& section, bool remember) {
     manualView_.section = section;
     manualView_.scrollTop = section.empty();
     manualView_.scrollToSection = !section.empty();
+    manualView_.reveal = true;
+}
+
+void App::drawManualContents(const Manual& m) {
+    const size_t currentPart = m.partOf(manualView_.chapter);
+    const bool reveal = manualView_.reveal;
+    manualView_.reveal = false;
+    if (m.parts.empty()) {
+        drawManualChapterList(m, 0, m.chapters.size());
+        return;
+    }
+    for (size_t p = 0; p < m.parts.size(); ++p) {
+        const ManualPart& part = m.parts[p];
+        ImGui::PushID(part.id.c_str());
+        if (reveal) {
+            ImGui::SetNextItemOpen(p == currentPart, p == currentPart ? ImGuiCond_Always : ImGuiCond_Once);
+        }
+        if (ui::section(part.title.c_str(), p == currentPart)) {
+            drawManualChapterList(m, part.firstChapter, m.partEnd(p));
+        }
+        ImGui::PopID();
+    }
+}
+
+void App::drawManualChapterList(const Manual& m, size_t first, size_t end) {
+    for (size_t c = first; c < end; ++c) {
+        ImGui::PushID(static_cast<int>(c));
+        const bool current = c == manualView_.chapter;
+        if (current) {
+            ImGui::PushStyleColor(ImGuiCol_Text, ui::kAccent);
+        }
+        if (ImGui::Selectable(m.chapters[c].title.c_str(), current)) {
+            manualGo(c, std::string(), true);
+        }
+        if (current) {
+            ImGui::PopStyleColor();
+            ImGui::Indent(14.0f);
+            for (const ManualBlock& block : m.chapters[c].blocks) {
+                if (block.kind == BlockKind::Subheading && block.level == 2) {
+                    ImGui::PushID(block.id.c_str());
+                    ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
+                    if (ImGui::Selectable(plainText(block.items.front()).c_str(), manualView_.section == block.id)) {
+                        manualGo(c, block.id, true);
+                    }
+                    ImGui::PopStyleColor();
+                    ImGui::PopID();
+                }
+            }
+            ImGui::Unindent(14.0f);
+        }
+        ImGui::PopID();
+    }
 }
 
 void App::drawManual() {
@@ -400,7 +461,12 @@ void App::drawManual() {
     ImGui::Spacing();
     const bool searching = manualView_.search[0] != '\0';
     if (searching) {
-        const std::vector<ManualHit> hits = searchManual(m, manualView_.search);
+        if (manualView_.searched != &m || manualView_.searchedFor != manualView_.search) {
+            manualView_.searched = &m;
+            manualView_.searchedFor = manualView_.search;
+            manualView_.hits = searchManual(m, manualView_.searchedFor);
+        }
+        const std::vector<ManualHit>& hits = manualView_.hits;
         if (hits.empty()) {
             ImGui::TextWrapped("%s", tr("No chapter matches your search."));
         }
@@ -410,6 +476,12 @@ void App::drawManual() {
             if (ImGui::Selectable(m.chapters[hit.chapter].title.c_str(), false)) {
                 manualGo(hit.chapter, hit.section, true);
                 manualView_.search[0] = '\0';
+            }
+            const std::string where = sectionTitle(m.chapters[hit.chapter], hit.section);
+            if (!where.empty()) {
+                ImGui::PushTextWrapPos(0.0f);
+                ImGui::TextUnformatted(where.c_str());
+                ImGui::PopTextWrapPos();
             }
             if (!hit.snippet.empty()) {
                 ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
@@ -422,35 +494,7 @@ void App::drawManual() {
             ImGui::PopID();
         }
     } else {
-        if (ui::section(tr("Contents"))) {
-            for (size_t c = 0; c < m.chapters.size(); ++c) {
-                ImGui::PushID(static_cast<int>(c));
-                const bool current = c == manualView_.chapter;
-                if (current) {
-                    ImGui::PushStyleColor(ImGuiCol_Text, ui::kAccent);
-                }
-                if (ImGui::Selectable(m.chapters[c].title.c_str(), current)) {
-                    manualGo(c, std::string(), true);
-                }
-                if (current) {
-                    ImGui::PopStyleColor();
-                    ImGui::Indent(14.0f);
-                    for (const ManualBlock& block : m.chapters[c].blocks) {
-                        if (block.kind == BlockKind::Subheading && block.level == 2) {
-                            ImGui::PushID(block.id.c_str());
-                            ImGui::PushStyleColor(ImGuiCol_Text, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled));
-                            if (ImGui::Selectable(plainText(block.items.front()).c_str(), manualView_.section == block.id)) {
-                                manualGo(c, block.id, true);
-                            }
-                            ImGui::PopStyleColor();
-                            ImGui::PopID();
-                        }
-                    }
-                    ImGui::Unindent(14.0f);
-                }
-                ImGui::PopID();
-            }
-        }
+        drawManualContents(m);
     }
     if (currentLanguage() != Language::German && currentLanguage() != Language::English) {
         ImGui::Spacing();
@@ -474,14 +518,31 @@ void App::drawManual() {
         }
         ImGui::SameLine();
     }
+    const size_t part = m.partOf(manualView_.chapter);
+    if (part < m.parts.size()) {
+        ImGui::AlignTextToFramePadding();
+        ImGui::TextDisabled("%s", m.parts[part].title.c_str());
+    }
     ImGui::PushFont(nullptr, 28.0f);
     ImGui::TextColored(ui::kAccent, "%s", chapter.title.c_str());
     ImGui::PopFont();
     ImGui::Separator();
     ImGui::Spacing();
 
+    if (manualView_.measured != &chapter || manualView_.measuredWidth != width || manualView_.measuredFont != ImGui::GetFontSize()) {
+        manualView_.measured = &chapter;
+        manualView_.measuredWidth = width;
+        manualView_.measuredFont = ImGui::GetFontSize();
+        manualView_.blockHeights.assign(chapter.blocks.size(), 0.0f);
+    }
     for (size_t b = 0; b < chapter.blocks.size(); ++b) {
         const ManualBlock& block = chapter.blocks[b];
+        const float blockTop = ImGui::GetCursorPosY();
+        const float known = manualView_.blockHeights[b];
+        if (block.kind != BlockKind::Subheading && known > 0.0f && !ImGui::IsRectVisible(ImVec2(width, known))) {
+            ImGui::SetCursorPosY(blockTop + known);
+            continue;
+        }
         switch (block.kind) {
         case BlockKind::Subheading: {
             ImGui::Spacing();
@@ -524,6 +585,7 @@ void App::drawManual() {
         case BlockKind::Figure:
             break;
         }
+        manualView_.blockHeights[b] = ImGui::GetCursorPosY() - blockTop;
     }
 
     ImGui::Separator();

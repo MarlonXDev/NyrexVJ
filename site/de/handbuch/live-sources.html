@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Live-Quellen: Spout, NDI und Kameras - NyrexVJ-Handbuch</title>
-<meta name="description" content="Vier Clips, Spout Input 1 bis 4, zeigen das Bild, das ein anderes Programm über Spout sendet, zum Beispiel Unreal Engine, TouchDesigner oder ein Spiel. Leg einen in eine...">
+<meta name="description" content="Eine Live-Quelle ist ein Clip, dessen Bild von außen kommt: aus einem anderen Programm, von einer Kamera, einer Capture-Karte oder einem Stream aus dem Netzwerk.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,56 +19,45 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/live-sources.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/live-sources.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -76,40 +65,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html" aria-current="page">Live-Quellen: Spout, NDI und Kameras</a>
 <ul><li><a href="#spout-input">Spout-Eingang</a></li><li><a href="#ndi-input">NDI-Eingang</a></li><li><a href="#cameras">Kameras und Capture-Karten</a></li><li><a href="#network-streams">Netzwerk-Streams: RTSP, SRT und UDP</a></li><li><a href="#network-output">Netzwerk-Ausgabe: SRT und RTSP</a></li><li><a href="#virtual-sources">Virtuelle Quellen in NyrexVJ</a></li><li><a href="#person-detection">Personen im Kamerabild finden</a></li><li><a href="#live-state">Zustand und Wiederverbinden</a></li></ul>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -117,27 +128,49 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,42 +178,30 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -188,40 +209,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html" aria-current="page">Live-Quellen: Spout, NDI und Kameras</a>
 <ul><li><a href="#spout-input">Spout-Eingang</a></li><li><a href="#ndi-input">NDI-Eingang</a></li><li><a href="#cameras">Kameras und Capture-Karten</a></li><li><a href="#network-streams">Netzwerk-Streams: RTSP, SRT und UDP</a></li><li><a href="#network-output">Netzwerk-Ausgabe: SRT und RTSP</a></li><li><a href="#virtual-sources">Virtuelle Quellen in NyrexVJ</a></li><li><a href="#person-detection">Personen im Kamerabild finden</a></li><li><a href="#live-state">Zustand und Wiederverbinden</a></li></ul>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -229,116 +272,146 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Eigene Inhalte</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / Bild und Effekte</p>
 <h1>Live-Quellen: Spout, NDI und Kameras</h1>
-<p class="meta">Kapitel 29 von 47 &middot; 23 Min. Lesezeit</p>
+<p class="meta">Kapitel 22 von 60 &middot; 12 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#spout-input">Spout-Eingang</a><a href="#ndi-input">NDI-Eingang</a><a href="#cameras">Kameras und Capture-Karten</a><a href="#network-streams">Netzwerk-Streams: RTSP, SRT und UDP</a><a href="#network-output">Netzwerk-Ausgabe: SRT und RTSP</a><a href="#virtual-sources">Virtuelle Quellen in NyrexVJ</a><a href="#person-detection">Personen im Kamerabild finden</a><a href="#live-state">Zustand und Wiederverbinden</a></nav>
+<p>Eine Live-Quelle ist ein Clip, dessen Bild von außen kommt: aus einem anderen Programm, von einer Kamera, einer Capture-Karte oder einem Stream aus dem Netzwerk. Du legst sie wie jeden anderen Clip in eine Zelle. Dieses Kapitel behandelt auch den Weg hinaus ins Netzwerk und das Finden von Personen im Kamerabild.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Quelle</th><th scope="col">Woher das Bild kommt</th><th scope="col">Du brauchst</th></tr></thead><tbody><tr><td>Spout Input 1 bis 4</td><td>Ein Programm auf demselben Windows-Computer</td><td>Nichts weiter</td></tr><tr><td>NDI Input 1 bis 4</td><td>Ein Programm oder Computer im Netzwerk</td><td>Die kostenlose NDI-Runtime</td></tr><tr><td>Camera 1 bis 4</td><td>Eine Webcam, eine Capture-Karte, ein Bildschirm oder ein Fenster</td><td>Die FFmpeg-Bibliotheken</td></tr><tr><td>Stream Input 1 bis 4</td><td>Ein RTSP-, SRT- oder UDP-Stream</td><td>Die FFmpeg-Bibliotheken</td></tr></tbody></table></div>
+<p>Dazu passen: <a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>, <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a> und <a href="outputs.html">Ausgaben, Mapping und OBS</a>.</p>
 <h2 id="spout-input"><a class="anchor" href="#spout-input" aria-label="Link">#</a>Spout-Eingang</h2>
-<p>Vier Clips, Spout Input 1 bis 4, zeigen das Bild, das ein anderes Programm über Spout sendet, zum Beispiel Unreal Engine, TouchDesigner oder ein Spiel. Leg einen in eine Zelle, wähl ihn und such den Sender im Clip-Fenster aus. Automatisch nimmt den ersten Sender, der nicht die Ausgabe von NyrexVJ selbst ist.</p>
-<p>Das Bild wird ohne Strecken in den Layer eingepasst und läuft wie jeder Clip durch die Layer-Effekte. Es verbindet sich neu, wenn der Sender zurückkommt, und zeigt einen Platzhalter, solange keiner da ist. Kommt das Bild auf dem Kopf an, hak Bild vertikal spiegeln an. Spout funktioniert nur unter Windows.</p>
-<p>Das Clip-Fenster hat eine Liste Spout-Sender mit Automatisch und jedem Sender, den es findet, oder Keine Spout-Sender gefunden. Die Liste aktualisiert sich von selbst etwa einmal pro Sekunde. Darunter liest du den Zustand. Verbinde... heißt, dass ein Sender gefunden wurde. Verbunden mit, der Name des Senders, die Größe und die Bildrate heißen, dass Bilder ankommen. Warte auf einen Sender. Bis einer ankommt, zeigt der Clip einen Platzhalter. heißt, dass keiner da ist. Bild vertikal spiegeln ist eine Einstellung für alle vier Spout-Clips.</p>
-<p>Spout reicht eine gemeinsame Textur der Grafikkarte weiter. Sender und NyrexVJ müssen auf demselben Computer laufen, mit demselben Windows-Benutzer und auf derselben Grafikkarte. Stell auf einem Laptop mit zwei Grafikkarten in den Windows-Grafikeinstellungen für beide Programme dieselbe ein. Der Sender muss zu Spout 2.007 kompatible gemeinsame Texturen nutzen. Bisher hat kein Test Spout auf einem echten Windows-Computer laufen lassen, probiere es also vor der Show mit deinem Sender aus. Wie das Bild von NyrexVJ an OBS geht, steht unter <a href="outputs.html#obs">Das Bild an OBS schicken</a>.</p>
+<p>Spout reicht das Bild eines anderen Programms auf demselben Computer an NyrexVJ weiter, fast ohne Verzögerung. Es geht mit Unreal Engine, TouchDesigner, OBS mit dem Spout-Plugin und vielen Spielen. Spout gibt es nur unter Windows.</p>
+<ol><li>Leg den Clip Spout Input 1 in eine Zelle und wähl ihn aus.</li><li>Such im Clip-Fenster unter Spout-Sender den Sender aus. Automatisch nimmt den ersten, der nicht NyrexVJ selbst ist. Die Liste aktualisiert sich etwa einmal pro Sekunde von selbst.</li><li>Kommt das Bild auf dem Kopf an, hak Bild vertikal spiegeln an. Das gilt für alle vier Spout-Clips.</li></ol>
+<p>Unter der Liste liest du den Zustand. Verbunden mit, dazu Name, Größe und Bildrate, heißt, dass Bilder ankommen. Solange kein Sender da ist, zeigt der Clip einen Platzhalter und verbindet sich von selbst, wenn einer zurückkommt.</p>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Der Sender und NyrexVJ müssen dieselbe Grafikkarte benutzen. Hat dein Laptop zwei, stell in den Windows-Grafikeinstellungen für beide Programme dieselbe ein. Probier deinen Sender vor der Show aus.</p></aside>
+<p>Wie das Bild von NyrexVJ an OBS geht, steht unter <a href="outputs.html#obs">Das Bild an OBS schicken</a>.</p>
 <h2 id="ndi-input"><a class="anchor" href="#ndi-input" aria-label="Link">#</a>NDI-Eingang</h2>
-<p>Vier Clips, NDI Input 1 bis 4, zeigen das Bild eines anderen Programms oder Computers im Netzwerk. NDI-Sender werden automatisch aufgelistet. Automatisch nimmt den ersten Sender, der nicht die Ausgabe von NyrexVJ ist. NDI braucht die NDI-Runtime, die NyrexVJ nicht mitliefert. Installiere die kostenlosen NDI Tools von ndi.video. Das Clip-Fenster hat eine Schaltfläche zur Download-Seite.</p>
-<p>Öffne das Clip-Fenster eines NDI-Clips, dann sucht NyrexVJ im Hintergrund nach Sendern. Wähle Automatisch oder einen Namen aus der Liste. Quellen im Netzwerk: zeigt, wie viele es gefunden hat. Ein Name, der gespeichert ist, aber nicht im Netzwerk auftaucht, bleibt gewählt und wird immer wieder gesucht, das Bild kommt also zurück, sobald der Sender wieder da ist. Die Suche endet etwa vier Sekunden, nachdem das Fenster den Clip nicht mehr zeigt. Die Wahl wird in den Programmeinstellungen gespeichert und nicht im Preset, weil die Namen von Computer zu Computer verschieden sind.</p>
-<p>Ohne die Runtime sagt das Clip-Fenster NDI-Runtime nicht gefunden und listet die Dateien auf, nach denen gesucht wurde. Unter Windows ist das Processing.NDI.Lib.x64.dll, zuerst in dem Ordner, den die Variable NDILIB_REDIST_FOLDER nennt, falls du sie gesetzt hast. Unter Linux sind es libndi.so.6, dann libndi.so.5, dann libndi.so, zuerst in den Ordnern, die NDI_RUNTIME_DIR_V6 und NDI_RUNTIME_DIR_V5 nennen. Die Variable NYREXVJ_NDI_LIB kann eine einzelne Datei nennen. Ist sie gesetzt, wird nichts anderes versucht. Die NDI-Einstellungen unter Einstellungen, Ausgabe zeigen eine Zeile NDI-Runtime: mit der Version, die die Runtime meldet, oder Version nicht gemeldet. Video-Verbindungen zeigt sie auch.</p>
-<p>NDI ist hier nur Video, der Ton eines Senders wird nicht gelesen. Das Bild kommt als UYVY an und wird auf der Grafikkarte umgerechnet. Eine Quelle mit Alpha soll mit ihrem Alpha ankommen, das lief aber noch nie mit einer echten Quelle. Ist das Rendern langsamer als der Sender, werden ältere Bilder verworfen und als übersprungen gezählt, das Bild auf dem Schirm ist also nie älter als das zuletzt empfangene. Ein Format, das NyrexVJ nicht nutzen kann, wird im Clip-Fenster als nicht unterstützt gezeigt, mit dem Grund.</p>
-<p>NDI wurde nur gegen eine Ersatz-Bibliothek geprüft. Die echte NDI-Runtime wurde nie geladen und es gab keinen zweiten NDI-Computer, NDI 6 bleibt also ungeprüft. Prüfe NDI vor der Show mit den kostenlosen NDI Tools. Für ein Programm auf demselben Windows-Computer kannst du stattdessen Spout nehmen.</p>
+<p>NDI schickt Bilder von einem Computer zum anderen über das Netzwerk. NyrexVJ liest nur das Bild, nicht den Ton.</p>
+<ol><li>Installier die kostenlosen NDI Tools von ndi.video, denn NyrexVJ liefert die NDI-Runtime nicht mit. Das Clip-Fenster hat einen Knopf zur Download-Seite.</li><li>Leg den Clip NDI Input 1 in eine Zelle und wähl ihn aus. NyrexVJ sucht dann nach Sendern.</li><li>Wähl Automatisch oder einen Namen aus der Liste. Quellen im Netzwerk: zeigt, wie viele es gefunden hat.</li></ol>
+<p>Ein Name, der gespeichert ist, aber gerade nicht im Netzwerk auftaucht, bleibt gewählt und wird immer wieder gesucht. Das Bild kommt also zurück, sobald der Sender wieder da ist. Die Wahl steht in den Programmeinstellungen und nicht im Preset, weil die Namen von Computer zu Computer verschieden sind. Eine Quelle mit Transparenz behält sie.</p>
+<p>Sagt das Clip-Fenster NDI-Runtime nicht gefunden, listet es die Dateien auf, nach denen es gesucht hat. Die Variable <code>NYREXVJ_NDI_LIB</code> kann die Datei nennen, wenn sie woanders liegt. Die Zeile NDI-Runtime: unter Einstellungen, Ausgabe zeigt die Version.</p>
+<p>16-Bit-Bilder nehmen fragt nach feineren Farben, wenn ein Sender sie hat. Es gilt, sobald sich die Eingänge neu verbinden.</p>
+<h3 id="ndi-ptz"><a class="anchor" href="#ndi-ptz" aria-label="Link">#</a>Eine NDI-Kamera bewegen</h3>
+<p>Ist der Sender eine Kamera mit Motor, erscheint unter dem Zustand Kamerasteuerung (PTZ):</p>
+<ul><li>Panorama, Neigung und Zoom bewegen die Kamera, Autofokus lässt sie selbst scharf stellen.</li><li>Acht Nummern merken sich Positionen. Ein Rechtsklick auf eine Nummer speichert, wohin die Kamera gerade schaut, ein Klick fährt sie wieder dorthin.</li></ul>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>NDI wurde mit einer Ersatz-Bibliothek geprüft, nicht mit jedem echten Sender und nicht mit jeder Kamera. Teste deine vor der Show.</p></aside>
 <h2 id="cameras"><a class="anchor" href="#cameras" aria-label="Link">#</a>Kameras und Capture-Karten</h2>
-<p>Vier Clips, Camera 1 bis 4, zeigen eine Webcam oder eine Capture-Karte. Das Clip-Fenster listet die Kameras mit einer Schaltfläche Aktualisieren. Auflösung und Bildrate sind Anfragen an das Gerät, und Kameras antworten mit ihrem nächstliegenden Modus. Kameras brauchen die FFmpeg-Bibliotheken samt der Geräte-Bibliothek.</p>
-<p>Solange das Clip-Fenster eines Kamera-Clips offen ist, wird die Liste alle 30 Sekunden neu gelesen, und alle 5 Sekunden, solange sie leer ist. Aktualisieren sucht sofort noch einmal, steck das Gerät also zuerst an und drück es dann. Keine lässt den Platz leer. Eine Capture-Karte, die das System als Kamera zeigt, funktioniert genauso, und eine SDI-Eingangskarte, die als Kamera auftaucht, auch. Die Wahl der Kamera wird in den Programmeinstellungen gespeichert und nicht im Preset, weil die Gerätenamen von Computer zu Computer verschieden sind.</p>
-<p>Auflösung bietet Auto, 640 x 480, 1280 x 720, 1920 x 1080, 2560 x 1440 und 3840 x 2160. Bildrate bietet Auto, 24, 25, 30, 50, 60 und 120 fps. Die Startwerte sind 1280 x 720 bei 30 fps. Auto überlässt die Wahl dem Gerät. Beide Einstellungen gelten für alle vier Kamera-Plätze gemeinsam. Eine Kamera bietet feste Modi und der nächstliegende wird genutzt, sie kann also eine andere Größe liefern als die, die du angefragt hast. Das Clip-Fenster zeigt die Größe, die wirklich ankommt. Bei einer Anfrage über 640 x 480 bei 30 Bildern pro Sekunde fragt NyrexVJ zuerst nach MJPEG, das über USB weniger Bandbreite braucht, und greift auf das Format der Kamera zurück, wenn das scheitert.</p>
-<p>Das Bild geht so, wie es kommt, an die Grafikkarte und wird dort umgerechnet. NyrexVJ nimmt die Farbmatrix BT.709 ab 720 Zeilen und BT.601 darunter, mit dem begrenzten Bereich von Video. Ein Bild, das FFmpeg als Vollbereich meldet, behält ihn.</p>
-<p>Unter Linux öffnet NyrexVJ Kameras über Video4Linux2, unter Windows über DirectShow. Keine echte Kamera und keine echte Capture-Karte wurde probiert. Die Formatverhandlung, die MJPEG-Anfrage, das Ein- und Ausstecken eines Geräts und DirectShow unter Windows liefen nie auf echter Hardware. Prüfe deine Kamera vor der Show mit dem Clip.</p>
+<p>Vier Clips, Camera 1 bis 4, zeigen eine Webcam, eine Capture-Karte, einen deiner Bildschirme oder unter Windows ein offenes Fenster. Sie brauchen die <a href="video.html#ffmpeg">FFmpeg-Bibliotheken</a>.</p>
+<ol><li>Steck das Gerät zuerst an.</li><li>Leg den Clip Camera 1 in eine Zelle, wähl ihn aus und such im Clip-Fenster das Gerät. Aktualisieren sucht sofort noch einmal.</li><li>Stell Auflösung und Bildrate ein. 1280 x 720 bei 30 fps ist der Startwert, Auto überlässt die Wahl dem Gerät.</li></ol>
+<p>Eine Kamera bietet nur feste Modi und antwortet mit dem nächstliegenden. Das Clip-Fenster zeigt die Größe, die wirklich ankommt. Auflösung und Bildrate gelten für alle vier Kamera-Clips. Die Wahl der Kamera steht in den Programmeinstellungen und nicht im Preset.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Wenn</th><th scope="col">Dann</th></tr></thead><tbody><tr><td>Das Bild bei Bewegung feine Streifen zeigt</td><td>Schalt Deinterlacing ein</td></tr><tr><td>Die Farben blass oder zu hart aussehen</td><td>Ändere Farbbereich oder Farbmatrix</td></tr><tr><td>Zwei Kameras an einem USB-Anschluss ruckeln</td><td>Wähl eine kleinere Größe, oder steck eine an einen anderen Anschluss</td></tr></tbody></table></div>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Für die Tests war keine echte Kamera oder Capture-Karte da. Prüf deine vor der Show mit dem Clip.</p></aside>
 <h2 id="network-streams"><a class="anchor" href="#network-streams" aria-label="Link">#</a>Netzwerk-Streams: RTSP, SRT und UDP</h2>
-<p>Vier Clips, Stream Input 1 bis 4, zeigen einen Video-Stream aus dem Netzwerk, zum Beispiel von einer IP-Kamera (RTSP), einem Encoder oder einem anderen Computer (SRT) oder von einem Programm, das MPEG-TS-Pakete schickt (UDP). Sie sind standardmäßig aus. Wähle einen Stream-Input-Clip und setze im Clip-Fenster den Haken bei Netzwerk-Stream-Eingänge erlauben. Solange der Haken fehlt, wird keine Verbindung aufgebaut und kein Port geöffnet.</p>
-<p>Gib die Adresse im Feld Adresse ein und drücke Enter. NyrexVJ nimmt nur drei Arten von Adressen an: rtsp:// (wird über TCP gelesen, mit Benutzername und Passwort in der Adresse, falls die Kamera sie braucht), srt:// und udp://. Beispiele: rtsp://192.168.1.20:8554/live, srt://host:9000, srt://192.168.1.5:9000?mode=listener und udp://@192.168.1.5:5000. Alles andere, etwa eine Datei, eine Webseite oder ein Befehl, wird mit einer Meldung abgelehnt. Ein Passwort in der Adresse wird im Fenster und im Log versteckt. Das Passwort und eine SRT-Passphrase werden in der separaten Datei stream_secrets.json im Datenordner gespeichert und nicht in settings.json. Gib diese Datei nicht weiter. Sie ist eine reine Textdatei, wer dein Benutzerprofil lesen kann, kann sie also lesen.</p>
-<p>Eine UDP-Adresse und eine SRT-Adresse mit mode=listener öffnen einen Port an diesem Computer und warten auf einen Sender. Nenne in der Adresse die Adresse einer einzelnen Netzwerkkarte (udp://@192.168.1.5:5000) oder nimm 127.0.0.1, wenn der Sender auf diesem Computer läuft. Eine Adresse ohne Host, etwa udp://@:5000, würde auf jeder Netzwerkkarte lauschen. Sie wird mit einer Meldung und einer Schaltfläche, Nur dieser Computer, abgelehnt, die sie auf 127.0.0.1 ändert; das Kontrollkästchen Auf allen Netzwerkadressen lauschen neben der Adresse erlaubt sie. Eine Einstellungsdatei, die so eine Adresse schon enthält, läuft unverändert weiter. Das Clip-Fenster zeigt den Port in Orange. Jeder, der den Computer über diesen Port erreicht, kann ein Bild schicken. Nutze das nur in einem Netzwerk, dem du vertraust, und gib den Port in der Firewall bewusst frei. Wenn es geht, lass NyrexVJ lieber selbst eine Verbindung zum Sender aufbauen.</p>
-<p>Das Profil bestimmt, wie viel Verzögerung du in Kauf nimmst. Niedrige Latenz hält fast keinen Puffer und kann in einem schlechten Netz ruckeln. Ausgewogen ist der Standard. Weich puffert etwa eine Sekunde und fängt Schübe ab. Im Clip-Fenster stehen der Zustand, die Größe, der Codec, die Bildrate, die Verzögerung vom Dekodieren bis zum Upload, der Jitter und die Zahl der Aufholsprünge. Fällt der Stream zu weit zurück, springt NyrexVJ zum nächsten Keyframe und zählt einen Aufholsprung. Hört der Sender auf, bleibt das letzte Bild oder der Platzhalter stehen und der Eingang verbindet sich von selbst neu.</p>
-<p>Das Profil ist eine Einstellung für alle vier Stream-Clips. So verhalten sich die drei Profile:</p>
+<p>Vier Clips, Stream Input 1 bis 4, zeigen einen Video-Stream aus dem Netzwerk, zum Beispiel von einer IP-Kamera, von OBS auf einem anderen Computer oder von einem DJ, der ein Bild schickt. Die Anleitung für den letzten Fall ist <a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>.</p>
+<ol><li>Leg den Clip Stream Input 1 in eine Zelle und wähl ihn aus.</li><li>Hak im Clip-Fenster Netzwerk-Stream-Eingänge erlauben an. Solange der Haken fehlt, wird keine Verbindung aufgebaut und kein Port geöffnet.</li><li>Tipp die Adresse in das Feld Adresse und drück Enter.</li><li>Wähl das Profil. In einem schwachen Netz nimm Weich.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Adresse</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td><code>rtsp://192.168.1.20:8554/live</code></td><td>Liest von einer IP-Kamera oder einem Streaming-Server, bei Bedarf mit Benutzername und Passwort in der Adresse</td></tr><tr><td><code>srt://host:9000</code></td><td>Verbindet sich mit einem SRT-Sender, der wartet</td></tr><tr><td><code>srt://192.168.1.5:9000?mode=listener</code></td><td>Öffnet einen Port und wartet auf einen SRT-Sender</td></tr><tr><td><code>udp://@192.168.1.5:5000</code></td><td>Öffnet einen Port und wartet auf MPEG-TS-Pakete</td></tr></tbody></table></div>
+<p>Alles andere, etwa eine Datei oder eine Webseite, wird mit einer Meldung abgelehnt.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Profil</th><th scope="col">Erlaubter Rückstand vor einem Aufholsprung</th><th scope="col">SRT-Latenz</th></tr></thead><tbody><tr><td>Niedrige Latenz</td><td>0,4 s</td><td>120 ms</td></tr><tr><td>Ausgewogen</td><td>1 s</td><td>250 ms</td></tr><tr><td>Weich</td><td>2 s</td><td>800 ms</td></tr></tbody></table></div>
-<p>Die SRT-Latenz gilt nur für SRT. Ein Aufholsprung passiert, wenn das Bild eine halbe Sekunde lang später ist als der erlaubte Rückstand. Der Decoder wird geleert und der Eingang wartet auf den nächsten Keyframe, höchstens 2 Sekunden lang. Der Decoder läuft auf dem Prozessor, nicht auf der Grafikkarte. In einem schwachen Netz nimm Weich.</p>
-<p>Ein Stream hat hier keinen Ton, nur das Bild. HDR- und 10-Bit-Streams werden ohne Tone Mapping als normales 8-Bit-Video gezeigt. Streams sind bewusst begrenzt: nur Video, die Codecs H.264, H.265, AV1, MJPEG, MPEG-2, VP8 und VP9, eine Seitenlänge von 16 bis 8192 Pixeln und insgesamt höchstens 8192 x 4608 Pixel. Eine Adresse darf höchstens 1.024 Zeichen haben. Ein Stream außerhalb dieser Grenzen wird mit einer Meldung abgelehnt. Der Eingang braucht die FFmpeg-Bibliotheken, und der FFmpeg-Build muss das Protokoll enthalten, zum Beispiel SRT.</p>
-<p>Das Bild wird mit der Farbmatrix, die der Stream nennt, Rec. 709 oder Rec. 601, in 8 Bit umgerechnet. Ein Stream, der keine nennt, wird ab 720 Zeilen als Rec. 709 gelesen und darunter als Rec. 601. Der volle Bereich wird nur genutzt, wenn der Stream es sagt. Die Farben wurden nie gegen eine Referenz mit einem anderen Programm verglichen.</p>
-<p>Wenn eine Adresse nicht funktioniert, sagt das Clip-Fenster, warum. Ist NyrexVJ der SRT-Caller, hängt es nach Eingabe-/Ausgabefehler einen Hinweis an, der danach gewählt wird, wie schnell die Verbindung gescheitert ist. Die Grenze ist die Hälfte der Verbindungs-Zeitüberschreitung (connect_timeout), das sind 4 Sekunden, wenn du in der Adresse nichts anderes setzt.</p>
-<ul><li>Kein SRT-Sender hat rechtzeitig geantwortet. Prüfe Adresse, Port, Firewall und Netzwerk. Der Versuch hat die halbe Zeitüberschreitung oder länger gedauert, es war also niemand da.</li><li>Die SRT-Verbindung ist sofort fehlgeschlagen. Prüfe den Namen des Computers und die Passphrase; der Sender hat die Verbindung möglicherweise abgelehnt. Sie ist schnell gescheitert und die Adresse nennt einen Computernamen.</li><li>Die SRT-Verbindung wurde sofort abgelehnt. Die Passphrase ist vermutlich nicht auf beiden Seiten gleich, oder der Sender verschlüsselt nicht. Sie ist schnell gescheitert und die Adresse enthält eine Passphrase.</li><li>Die SRT-Verbindung wurde sofort abgelehnt. Der Sender verlangt möglicherweise eine Passphrase. Sie ist schnell gescheitert und die Adresse enthält keine.</li></ul>
-<p>Der Hinweis ist eine Vermutung aus der Zeit. Ein Sender, der aus einem anderen Grund ablehnt, etwa wegen einer Stream-ID, die er nicht annimmt, wurde nicht probiert und bekommt vermutlich denselben Hinweis wie bei einer falschen Passphrase. Ist NyrexVJ der Listener, zeigt eine falsche Passphrase gar nichts, weil ein Listener innerhalb eines einzigen Versuchs wartet und der Sender stillschweigend abgewiesen wird. Der Modus rendezvous wird mit einer Meldung abgelehnt: Nimm mode=caller oder mode=listener. Ein abgelehnter RTSP-Login zeigt im Clip-Fenster Server returned 401 Unauthorized (authorization failed), auf Englisch. Das wurde nur mit einem kleinen Testserver probiert.</p>
-<p>Ein verschlüsselter Stream von einem Sender mit libsrt 1.5.3 an NyrexVJ als Listener wurde in den Tests von NyrexVJ nach etwa 4 Sekunden geschlossen, weil dieser ältere Sender einen Schlüssel nie bestätigt hat. Ohne Passphrase hielt er, und mit NyrexVJ als Caller hielt er auch. Neuere Sender-Versionen wurden nicht probiert. Wenn es geht, lass NyrexVJ die Verbindung zum Sender aufbauen.</p>
-<p>NyrexVJ wurde mit erzeugten Sendern (FFmpeg und ein kleiner Testserver) auf einem Computer getestet, nicht mit echten Kameras, einem echten Netzwerk, Windows oder neben VRChat. Ebenfalls nie probiert: H.264 oder H.265 über RTSP, Multicast, OBS, vMix oder ein Hardware-Encoder als Sender und vier 1080p- oder 4K-Streams gleichzeitig. Die Tests mit Paketverlust liefen nur Sekunden lang. Teste deinen Stream vor der Show. Die NDI-Einstellungen zeigen jetzt, welche Version die NDI-Runtime meldet, oder dass sie keine meldet. Die Einzelheiten, die Zahlen und die Grenzen stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/STREAMS.md" target="_blank" rel="noopener noreferrer">docs/STREAMS.md</a> des Projekts.</p>
+<p>Fällt der Stream zu weit zurück, springt NyrexVJ zum nächsten Keyframe und zählt einen Aufholsprung. Hört der Sender auf, bleibt das letzte Bild stehen, und der Eingang verbindet sich von selbst neu. Ein Stream bringt hier keinen Ton mit, nur das Bild. Seine längere Seite darf bis zu 8192 Pixel haben, und er wird als 8-Bit-Video gezeigt.</p>
+<h3 id="stream-ports"><a class="anchor" href="#stream-ports" aria-label="Link">#</a>Adressen, die einen Port öffnen</h3>
+<p>Eine Adresse mit <code>mode=listener</code> und eine UDP-Adresse öffnen einen Port an diesem Computer. Wer ihn erreicht, kann ein Bild schicken. Nutz sie also nur in einem Netzwerk, dem du vertraust, und gib den Port in der Firewall bewusst frei. Das Clip-Fenster zeigt den Port in Orange.</p>
+<p>Schreib die Adresse einer Netzwerkkarte hinein, oder 127.0.0.1, wenn der Sender auf diesem Computer läuft. Eine Adresse ohne Host, etwa <code>udp://@:5000</code>, würde auf jeder Netzwerkkarte lauschen und wird abgelehnt. Der Knopf Nur dieser Computer korrigiert sie, der Haken Auf allen Netzwerkadressen lauschen erlaubt sie.</p>
+<h3 id="stream-passwords"><a class="anchor" href="#stream-passwords" aria-label="Link">#</a>Passwörter</h3>
+<p>Ein Passwort in der Adresse wird im Fenster und im Protokoll versteckt. Es steht in der Datei <code>stream_secrets.json</code> im Datenordner, als Klartext. Gib diese Datei nicht weiter.</p>
+<h3 id="stream-trouble"><a class="anchor" href="#stream-trouble" aria-label="Link">#</a>Wenn ein Stream nicht kommt</h3>
+<p>Das Clip-Fenster sagt, warum. Bei SRT hängt es einen Hinweis an:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Meldung</th><th scope="col">Was du prüfst</th></tr></thead><tbody><tr><td>Kein SRT-Sender hat rechtzeitig geantwortet</td><td>Adresse, Port, Firewall und Netzwerk</td></tr><tr><td>Die SRT-Verbindung ist sofort fehlgeschlagen</td><td>Den Namen des Computers und die Passphrase</td></tr><tr><td>Die SRT-Verbindung wurde sofort abgelehnt</td><td>Die Passphrase muss auf beiden Seiten gleich sein, oder keine Seite benutzt eine</td></tr><tr><td>Server returned 401 Unauthorized</td><td>Benutzername und Passwort der RTSP-Kamera oder des Servers</td></tr></tbody></table></div>
+<p>Ist NyrexVJ der Listener, zeigt eine falsche Passphrase gar nichts, weil der Sender still abgelehnt wird. <code>mode=rendezvous</code> wird nicht unterstützt.</p>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die Stream-Eingänge wurden mit erzeugten Sendern auf einem Computer getestet, nicht mit echten Kameras oder Hardware-Encodern. Teste deinen Stream vor der Show. Die Einzelheiten stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/STREAMS.md" target="_blank" rel="noopener noreferrer">docs/STREAMS.md</a> des Projekts.</p></aside>
 <h2 id="network-output"><a class="anchor" href="#network-output" aria-label="Link">#</a>Netzwerk-Ausgabe: SRT und RTSP</h2>
-<p>Seit 0.93.0 kann NyrexVJ das Bild des Hauptausgangs als Video-Stream an einen anderen Computer oder an einen Streaming-Server schicken. Die Funktion ist standardmäßig aus und startet nie von selbst, auch nicht, wenn eine Adresse gespeichert ist: Du drückst Netzwerk-Ausgabe starten (Einstellungen, Ausgabe, Netzwerk-Ausgabe, oder im Menü Ausgabe). Solange sie aus ist, gibt es keinen Encoder, keinen Thread und keine Verbindung.</p>
-<p>Gib die Adresse im Feld Adresse ein und drücke Enter. Es gibt drei Arten von Adressen:</p>
-<ul><li>srt://empfaenger:9000. NyrexVJ verbindet sich mit einem Empfänger, der schon wartet (SRT-Caller).</li><li>srt://:9000?mode=listener. NyrexVJ öffnet den Port und wartet, bis sich ein Empfänger verbindet (SRT-Listener). Das öffnet einen Port an diesem Computer. Nutze es nur in einem Netzwerk, dem du vertraust, und gib den Port in der Firewall bewusst frei. Das Fenster zeigt den Port in Orange.</li><li>rtsp://server:8554/live. NyrexVJ sendet über TCP an einen RTSP-Server, der schon läuft, zum Beispiel MediaMTX. Die Adresse braucht einen Pfad und nimmt keine Optionen an.</li></ul>
-<p>NyrexVJ startet selbst keinen RTSP-Server. Man kann also nicht mit rtsp:// direkt von NyrexVJ abrufen. Wenn Zuschauer das Bild per RTSP abholen sollen, sende an einen Server und lass die Zuschauer den Server öffnen. udp:// und alle anderen Adressen werden mit einer Meldung abgelehnt. Ein Passwort in der Adresse wird im Fenster und im Log versteckt und in stream_secrets.json statt in settings.json gespeichert.</p>
-<p>Das Profil bestimmt, wie viel Verzögerung du in Kauf nimmst. Niedrige Latenz nutzt eine SRT-Latenz von 120 ms, alle halbe Sekunde ein Keyframe und eine Warteschlange von 3 Bildern und lässt bei schwacher Verbindung früher Bilder weg. Ausgewogen nutzt 250 ms, eine Sekunde und 6 Bilder. Weich nutzt 800 ms, zwei Sekunden und 10 Bilder und verträgt mehr Verluste. Codec bietet H.264 an und, wenn Grafikkarte und FFmpeg-Build es können, H.264 und HEVC auf der Grafikkarte; was auf diesem Computer nicht funktioniert, steht nicht in der Liste. Größe, Bildrate und Qualität bestimmen den Stream. Die Seite zeigt die zu erwartende Bitrate.</p>
-<p>Das Bild ist dasselbe wie bei der Aufnahme: das Hauptbild in der gewählten Größe, ohne Transparenz. Es gibt keinen Ton. Der Encoder ist der der Aufnahme, deshalb gilt alles, was die Aufnahme zu Formaten und zur Grafikkarte sagt, auch hier. Die Bilder, die auf den Encoder warten, brauchen Speicher auf der Prozessor-Seite: mit Ausgewogen ein Pool von 9 Bildern zu je Breite mal Höhe mal 4 Byte, etwa 71 MiB bei 1920 x 1080.</p>
-<p>Bricht die Verbindung ab oder ist noch kein Empfänger da, läuft NyrexVJ weiter und versucht es von selbst neu, nach 0,5 s, 1 s, 2 s und so weiter bis höchstens alle 10 s. Ohne Verbindung werden gar keine Bilder aufgenommen, es staut sich nichts und die Show wird nicht langsamer. Ist die Verbindung wieder da, beginnt der Stream mit einem Keyframe, damit ein Empfänger sofort ein Bild zeigen kann. Ein Empfänger, der einige Sekunden keine Daten annimmt (je nach Profil 1,5, 3 oder 6 s), gilt als verloren. Die Seite zeigt den Zustand (Verbinde, Warte auf einen Empfänger, Sendet, neuer Versuch in), die Zahl der Neuverbindungen, wie viel gesendet wurde und wie viele Bilder nicht gesendet wurden. Bei SRT wird ein Empfänger, der verschwindet, ohne die Verbindung zu schließen, erst nach etwa 5 Sekunden bemerkt.</p>
-<p>Sendest du als SRT-Caller, werden dieselben Hinweise wie bei den Stream-Eingängen an die Meldung gehängt. Lehnt ein RTSP-Server den Login ab, sagt der Status entweder Server returned 401 Unauthorized (authorization failed) oder Invalid data found when processing input, beides auf Englisch. In den Tests gaben 8 von 12 Läufen den ersten Text und 4 den zweiten, und warum, ist nicht bekannt. In einem Test wurde eine verschlüsselte Ausgabe in der Rolle Listener von einem Empfänger abgelehnt, der FFmpeg 6.1.1 mit libsrt 1.5.3 war. Dieselben zwei FFmpeg-Builds scheitern ohne NyrexVJ genauso, es sieht also nach einer Unverträglichkeit zwischen zwei Bibliotheks-Versionen aus. Teste deinen Empfänger vor der Show mit der Passphrase.</p>
-<p>Video-Verbindungen, unter der Netzwerk-Ausgabe auf derselben Seite, zeigt mit Absicht drei Zeilen, weil jede einen anderen Stand der Prüfung hat. Netzwerk (SRT, RTSP) lief gegen FFmpeg und einen Testserver. NDI zeigt die Version, die die NDI-Runtime meldet. Der NDI-Code wurde nur mit einer Ersatz-Bibliothek geprüft, nie mit der echten Runtime. SDI sagt Keine SDI-Ausgabe: FFmpeg nicht gefunden, oder Keine SDI-Ausgabe mit diesem FFmpeg (Dieses FFmpeg hat keine DeckLink-Unterstützung. NyrexVJ enthält das Blackmagic-SDK nicht.), oder, seit 0.121.0, SDI-Ausgabe über DeckLink kann gestartet werden, wenn das FFmpeg, das NyrexVJ gefunden hat, DeckLink-Unterstützung hat.</p>
-<p>Mit so einem FFmpeg zeigt der SDI-Abschnitt Nach SDI-Geräten suchen, eine Liste der DeckLink-Geräte, die FFmpeg meldet, SDI-Modus (1080p von 23,98 bis 60, 1080i 50 und 59,94, 720p 50 und 59,94, 2160p 25 und 50) und SDI-Ausgabe starten. Die Ausgabe sendet dasselbe Bild wie die Netzwerk-Ausgabe: 8 Bit 4:2:2 mit Rec.-709-Farben im begrenzten Bereich, SDR, auf die Größe des Modus skaliert, wenn sie abweicht. Den Takt gibt die Karte vor: Ist kein neues Bild fertig, wird das letzte noch einmal gesendet. Bietet die Karte den Modus nicht, ist sie belegt oder verschwindet sie, sagt die Zeile warum, und die Ausgabe versucht es alle zwei Sekunden neu. Der Abschnitt zählt gesendete, wiederholte und übersprungene Bilder. Über SDI wird kein Ton gesendet. Ein 1080i-Modus sendet jedes Bild als beide Halbbilder, zwischen den beiden Halbbildern gibt es also keine Bewegung.</p>
-<p>Die SDI-Ausgabe braucht ein FFmpeg mit DeckLink-Unterstützung (und damit mit dem Blackmagic-SDK) und eine DeckLink-Karte. NyrexVJ enthält keinen Teil des SDK. FFmpeg erlaubt DeckLink-Unterstützung nur zusammen mit seiner Nonfree-Build-Option, und ein so gebautes FFmpeg darf nicht weitergegeben werden, das FFmpeg, das NyrexVJ herunterlädt oder mitliefert, kann sie also nicht haben: Du baust oder besorgst so ein FFmpeg selbst und legst es dorthin, wo NyrexVJ nach FFmpeg sucht. Es waren weder eine Karte noch so ein FFmpeg da, die Ausgabe lief also nur gegen einen Ersatz, den FFmpeg für Tests anbietet. Eine Karte, die das System als Kamera zeigt, funktioniert weiter als Kamera-Eingang, siehe <a href="live-sources.html#cameras">Kameras und Capture-Karten</a>. Das ist keine SDI-Ausgabe.</p>
-<p>NyrexVJ wurde mit FFmpeg als Empfänger und einem kleinen, für den Test geschriebenen RTSP-Server getestet, auf einem Computer mit Software-OpenGL, nicht mit einem echten Netzwerk, einem echten Streaming-Server wie MediaMTX, einer echten NDI-Runtime, einer SDI-Karte, Windows oder neben VRChat. Die Verzögerung zwischen einem Bild in NyrexVJ und demselben Bild beim Empfänger lag auf diesem Computer bei etwa 0,3 s (Niedrige Latenz), 0,45 s (Ausgewogen) und 1 s (Weich); auf einer echten Grafikkarte sind kürzere Zeiten zu erwarten. Teste deine Verbindung vor der Show. Die Einzelheiten, die Zahlen und die Grenzen stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/STREAM_OUTPUT.md" target="_blank" rel="noopener noreferrer">docs/STREAM_OUTPUT.md</a> des Projekts.</p>
+<p>NyrexVJ kann das Bild der Hauptausgabe als Video-Stream an einen anderen Computer oder an einen Streaming-Server schicken. Das startet nie von selbst. Den Weg in eine VRChat-Welt mit allen Schritten findest du unter <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>.</p>
+<ol><li>Öffne Einstellungen, Ausgabe und such Netzwerk-Ausgabe (SRT, RTSP).</li><li>Tipp die Adresse in das Feld Adresse und drück Enter.</li><li>Stell Größe, Bildrate, Codec, Qualität und Profil ein. Die Seite zeigt die Bitrate, mit der du rechnen musst.</li><li>Drück Netzwerk-Ausgabe starten. Derselbe Eintrag steht im Menü Ausgabe.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Adresse</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td><code>srt://empfaenger:9000</code></td><td>Verbindet sich mit einem Empfänger, der schon wartet</td></tr><tr><td><code>srt://:9000?mode=listener</code></td><td>Öffnet den Port und wartet, bis sich ein Empfänger verbindet. Nur in einem Netzwerk, dem du vertraust</td></tr><tr><td><code>rtsp://server:8554/live</code></td><td>Sendet an einen RTSP-Server, der schon läuft, zum Beispiel MediaMTX. Die Adresse braucht einen Pfad</td></tr></tbody></table></div>
+<p>NyrexVJ startet selbst keinen RTSP-Server. Sollen Zuschauer das Bild abholen, schick es an einen Server und lass sie den Server öffnen. Ein Passwort in der Adresse steht in <code>stream_secrets.json</code> und wird im Fenster und im Protokoll versteckt.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Profil</th><th scope="col">SRT-Latenz</th><th scope="col">Keyframe</th><th scope="col">Gut für</th></tr></thead><tbody><tr><td>Niedrige Latenz</td><td>120 ms</td><td>Jede halbe Sekunde</td><td>Ein Kabel im selben Haus</td></tr><tr><td>Ausgewogen</td><td>250 ms</td><td>Jede Sekunde</td><td>Die meisten Fälle</td></tr><tr><td>Weich</td><td>800 ms</td><td>Alle zwei Sekunden</td><td>Eine schwache oder weite Verbindung</td></tr></tbody></table></div>
+<p>Der Stream enthält das Hauptbild ohne Transparenz und ohne Ton. Codecs, die auf diesem Computer nicht gehen, stehen nicht in der Liste.</p>
+<h3 id="network-output-lost"><a class="anchor" href="#network-output-lost" aria-label="Link">#</a>Wenn die Verbindung abbricht</h3>
+<p>NyrexVJ läuft weiter und versucht es von selbst neu, zuerst nach einer halben Sekunde und höchstens alle 10 Sekunden. Die Show wird dabei nicht langsamer. Die Seite zeigt den Zustand (Verbinde, Warte auf einen Empfänger, Sendet), die Zahl der Neuverbindungen und wie viele Bilder nicht gesendet wurden.</p>
+<h3 id="sdi-output"><a class="anchor" href="#sdi-output" aria-label="Link">#</a>SDI mit einer DeckLink-Karte</h3>
+<p>Dieselbe Seite kann das Bild über eine DeckLink-Karte schicken. Das braucht ein FFmpeg, das mit DeckLink-Unterstützung gebaut wurde. Das FFmpeg, das NyrexVJ herunterlädt, hat sie nicht, weil die Lizenz die Weitergabe so eines Builds nicht erlaubt. Mit einem passenden FFmpeg zeigt der SDI-Abschnitt Nach SDI-Geräten suchen, SDI-Modus (720p, 1080i, 1080p und 2160p) und SDI-Ausgabe starten. Ton geht nicht über SDI.</p>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die Netzwerk-Ausgabe wurde mit FFmpeg und einem kleinen Testserver auf einem Computer getestet, die SDI-Ausgabe nur mit einem Ersatz. Teste deinen Empfänger vor der Show. Die Zahlen stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/STREAM_OUTPUT.md" target="_blank" rel="noopener noreferrer">docs/STREAM_OUTPUT.md</a> des Projekts.</p></aside>
 <h2 id="virtual-sources"><a class="anchor" href="#virtual-sources" aria-label="Link">#</a>Virtuelle Quellen in NyrexVJ</h2>
 <p>Nicht jedes Live-Bild kommt von außen. Zwei Arten von Clips holen sich ihr Bild aus dem Programm oder aus deinem eigenen Code.</p>
-<ul><li>Route-Clips und Feedback-Clips spielen das Bild eines anderen Layers, mehrerer Layer zusammen oder des Masters. Du findest sie in der Bibliothek unter dem Filter Routing. Die Einzelheiten stehen unter <a href="outputs.html#video-routing">Video-Routing</a>.</li><li>Plugin Source 1 bis Plugin Source 4 zeigen das Bild eines Video-Quellen-Plugins: 1280 x 720, etwa 30-mal pro Sekunde. Die Einzelheiten stehen unter <a href="plugins.html#plugin-what">Was ein Plugin ist</a>.</li></ul>
+<ul><li>Route-Clips und Feedback-Clips spielen das Bild einer anderen Ebene, mehrerer Ebenen zusammen oder des Masters. Du findest sie in der Bibliothek unter dem Filter Routing. Die Einzelheiten stehen unter <a href="outputs.html#video-routing">Video-Routing</a>.</li><li>Plugin Source 1 bis Plugin Source 4 zeigen das Bild eines Video-Quellen-Plugins: 1280 x 720, etwa 30-mal pro Sekunde. Die Einzelheiten stehen unter <a href="plugins.html#plugin-what">Was ein Plugin ist</a>.</li></ul>
 <p>Die Plugin-Source-Clips nutzen denselben Live-Weg wie die anderen Quellen, mit denselben Zuständen, demselben Platzhalter und denselben drei Sekunden, bevor eine Quelle geschlossen wird. Ein Route-Clip öffnet kein Gerät. Er kopiert nur ein Bild auf der Grafikkarte.</p>
 <h2 id="person-detection"><a class="anchor" href="#person-detection" aria-label="Link">#</a>Personen im Kamerabild finden</h2>
-<p>Die Personenerkennung schaut auf das Bild einer Kamera, einer NDI-Quelle oder eines Streams und findet, wo Menschen stehen. Sie liefert dir eine Maske für einen Effekt und sechs Zahlen, mit denen alles reagieren kann, was auf Musik reagiert. Sie ist experimentell und standardmäßig aus. Solange sie aus ist, läuft nichts Zusätzliches, es wird nichts angelegt und die sechs Zahlen sind 0.</p>
-<p>Es gibt zwei Methoden. Die Hintergrund-Differenz (ohne Modell) lernt in den ersten Momenten (etwa 12 analysierte Bilder), wie die leere Szene aussieht, und nennt alles, was davon abweicht, eine Person. Sie weiß nicht, was eine Person ist, deshalb zählen auch ein getragener Stuhl, eine geöffnete Tür oder ein Schatten. Sie braucht eine Kamera, die sich nicht bewegt, und eine leere Szene, während sie lernt. Es wird nichts heruntergeladen, nichts irgendwohin gesendet und kein Bild gespeichert.</p>
-<p>Das KI-Modell (einmaliger Download nötig) benutzt stattdessen das kleine Segmentierungsnetz U2-Net-P. Es braucht keine leere Szene und funktioniert auch, wenn sich die Person vor wechselndem Hintergrund bewegt. Es markiert aber das auffälligste Objekt im Bild und wurde nicht nur auf Personen trainiert: Ein Stuhl oder eine Pflanze vor der Kamera kann mitmarkiert werden, und eine kleine oder weit entfernte Person kann übersehen werden. Die Datei (4,4 MB, Apache-2.0) gehört nicht zu NyrexVJ. Wenn du das KI-Modell wählst, zeigt die Seite Quelle und Lizenz und lädt nichts herunter, bis du das Kästchen anhakst und Modell herunterladen drückst; die Datei wird dann einmal von github.com geholt und gegen eine feste Prüfsumme geprüft. Von deinem Computer wird nichts gesendet. Das Modell läuft auf dem Prozessor, höchstens 5-mal pro Sekunde und mindestens in der Stufe Ausgewogen. Fehlt die Datei, ist sie beschädigt oder ist der Computer zu langsam, benutzt NyrexVJ stattdessen die Hintergrund-Differenz und sagt das auf der Seite. Die Maske ist bis zu etwa eine Fünftelsekunde alt, ein schneller Läufer zieht deshalb einen Schweif hinter sich her. Getestet wurde nur mit am Computer erzeugten Bildern auf einem Linux-Computer, nicht mit echten Kameras, nicht unter Windows und nicht neben VRChat; die Einzelheiten stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/PERSON.md" target="_blank" rel="noopener noreferrer">docs/PERSON.md</a> im Projekt.</p>
-<p>So benutzt du sie: Öffne Einstellungen, Leistung, Personenerkennung (experimentell) und wähle Hintergrund-Differenz (ohne Modell) oder KI-Modell (einmaliger Download nötig). Dann stellst du ein:</p>
-<ul><li>Bildquelle: die Kamera, NDI-Quelle oder der Stream, auf den geschaut wird, zum Beispiel Kamera 1. Stelle diesen Eingang vorher auf der Seite Live ein.</li><li>Qualität: Schnell, Ausgewogen oder Fein (mit dem KI-Modell arbeitet Schnell wie Ausgewogen). Die Analyse arbeitet in einem eigenen Thread mit einer kleinen Kopie des Bildes (etwa 96, 160 oder 256 Pixel breit). Kommt sie nicht hinterher, senkt sie zuerst die Qualität, dann die Rate und schaltet sich am Ende mit einem Grund auf der Seite selbst ab, statt die Show auszubremsen.</li><li>Analyse-Rate (pro Sekunde): wie oft ein Bild analysiert wird, 2 bis 30. Zwischen zwei Analysen bleiben die letzte Maske und die letzten Werte stehen.</li><li>Empfindlichkeit, Weichheit und Stabilität: eine höhere Empfindlichkeit findet schwächere Unterschiede, aber auch mehr Rauschen und Schatten, die Weichheit macht den Rand der Maske weicher, und die Stabilität hält die Maske zwischen zwei Analysen länger fest, sodass sie weniger flackert.</li><li>Geisterbilder entfernen und stehende Person behalten (nur bei der Hintergrund-Differenz, standardmäßig aus): Eine Stelle, an der beim Lernen des Hintergrunds eine Person stand, wird nach etwa eineinhalb Sekunden in den Hintergrund übernommen, und eine Person, die still steht, wird nicht mehr in ihn übernommen. Eine Person, deren Kleidung wie die Wand dahinter aussieht, kann für ein Geisterbild gehalten werden. Das wurde nur mit erzeugten Bildern ausprobiert.</li><li>Hintergrund jetzt neu lernen (nur bei der Hintergrund-Differenz): vergisst die gelernte Szene und lernt neu. Drück es, solange niemand im Bild ist, und nochmal, wenn sich Kamera, Licht oder Bühne geändert haben.</li></ul>
-<p>Die Seite zeigt den Zustand (lernt, beobachtet, kein Bild von der Quelle), wie viele Personen gefunden wurden, die Analysezeit gegen ihr Budget, die Größe und eine kleine Vorschau der Maske: Weiß ist eine Person, Schwarz der Hintergrund.</p>
-<p>Für die Maske legst du den Effekt Person Key auf einen Layer oder auf den Master. Sein Regler Modus hat vier Stufen: das Bild nur dort, wo die Person ist, das Bild nur dort, wo keine Person ist, die Person als flache Farbe und der Umriss der Person. Weichheit macht den Rand weicher, Hintergrundfarbe wählt Schwarz oder eine dunkle Tönung für den Bereich außerhalb, und Farbe stellt die Tönung ein. Der Bereich außerhalb ist nicht durchsichtig, sondern die Hintergrundfarbe. Für echte Durchsichtigkeit nimm den Effekt Person Cutout: Der Layer ist nur dort sichtbar, wo die Person ist, und die Layer darunter scheinen überall sonst durch; Weichheit macht den Rand weicher, und Invertieren zeigt den Layer überall außer dort, wo die Person ist. Die Maske folgt dem Kamerabild, nimm den Effekt also auf einem unskalierten Kamera-Layer.</p>
-<p>Für die Zahlen wählst du sie als Quelle für einen Layer, die Reaktion eines Effekts oder einen Master-Regler: Person anwesend, Person X (von links), Person Y (von unten), Personengröße (die Höhe der Person), Personenbewegung und Personenanzahl. Sie erscheinen in den Listen nur, solange die Personenerkennung an ist. X, Y und die Größe behalten ihren letzten Wert, wenn niemand zu sehen ist, nimm also zusätzlich Person anwesend.</p>
-<p>Was du erwarten kannst:</p>
-<ul><li>Eine Person, die in eine leere, ruhige Szene läuft, wird innerhalb einer Sekunde gefunden. Zwei Personen, die sich kreuzen, behalten ihre Nummern.</li><li>Wer im Bild steht, während der Hintergrund gelernt wird, wird Teil des Hintergrunds. Drück Hintergrund jetzt neu lernen, wenn die Bühne leer ist.</li><li>Eine Kamera, die wechselnde Projektionen oder Bühnenlicht sieht, findet falsche Personen. Sperr die Belichtung der Kamera, richte sie weg von der Projektion und senke die Empfindlichkeit.</li><li>Die Maske passt zum Kamerabild, wie es ohne Skalierung gezeigt wird. Skaliert oder verschiebt ein Layer den Kamera-Clip, folgt die Maske nicht.</li><li>Getestet wurde mit am Computer erzeugten Bildern und Software-Rendering. Probiere es mit deiner eigenen Kamera, deinem eigenen Licht und deiner eigenen Grafikkarte aus, bevor du dich in einer Show darauf verlässt.</li></ul>
-<p>Die Einzelheiten, die Zahlen und die Grenzen stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/PERSON.md" target="_blank" rel="noopener noreferrer">docs/PERSON.md</a> des Projekts.</p>
+<p>Die Personenerkennung schaut auf das Bild einer Kamera, einer NDI-Quelle oder eines Streams und findet, wo Menschen stehen. Sie liefert dir eine Maske für einen Effekt und Zahlen, die alles bewegen können, was auf Musik reagiert. Sie ist experimentell und anfangs aus.</p>
+<h3 id="person-setup"><a class="anchor" href="#person-setup" aria-label="Link">#</a>Einrichten</h3>
+<ol><li>Leg den Kamera-Clip in eine Zelle und prüf, dass sein Bild ankommt.</li><li>Öffne Einstellungen, Leistung, Personenerkennung (experimentell) und wähl das Verfahren.</li><li>Wähl die Bildquelle, zum Beispiel Camera 1.</li><li>Lass bei der Hintergrund-Differenz alle aus dem Bild gehen und drück Hintergrund jetzt neu lernen.</li><li>Schau dir die kleine Vorschau der Maske an. Weiß ist eine Person, Schwarz der Hintergrund.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Verfahren</th><th scope="col">Gut</th><th scope="col">Schlecht</th></tr></thead><tbody><tr><td>Hintergrund-Differenz (ohne Modell)</td><td>Schnell, kein Download</td><td>Braucht eine Kamera, die sich nicht bewegt. Alles, was von der leeren Szene abweicht, zählt, auch ein Stuhl oder ein Schatten</td></tr><tr><td>KI-Modell (einmaliger Download nötig)</td><td>Geht vor einem wechselnden Hintergrund</td><td>Langsamer, etwa 5 Bilder pro Sekunde. Markiert das auffälligste Objekt, nicht nur Menschen</td></tr></tbody></table></div>
+<p>Die Datei des KI-Modells (4,4 MB) wird nur dann von github.com geladen, wenn du das Kästchen anhakst und Modell herunterladen drückst. Von deinem Computer wird nichts gesendet.</p>
+<h3 id="person-settings"><a class="anchor" href="#person-settings" aria-label="Link">#</a>Einstellungen</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td>Qualität</td><td>Schnell, Ausgewogen oder Fein. Kommt der Computer nicht mit, senkt NyrexVJ sie von selbst, statt die Show auszubremsen</td></tr><tr><td>Analyse-Rate (pro Sekunde)</td><td>Wie oft ein Bild analysiert wird, 2 bis 30</td></tr><tr><td>Empfindlichkeit</td><td>Höher findet schwächere Unterschiede, aber auch mehr Rauschen und Schatten</td></tr><tr><td>Weichheit</td><td>Macht den Rand der Maske weicher</td></tr><tr><td>Stabilität</td><td>Hält die Maske länger fest, dann flackert sie weniger</td></tr><tr><td>Geisterbilder entfernen und stehende Person behalten</td><td>Nur bei der Hintergrund-Differenz. Nimmt eine Stelle, an der beim Lernen jemand stand, in den Hintergrund auf</td></tr></tbody></table></div>
+<h3 id="person-mask"><a class="anchor" href="#person-mask" aria-label="Link">#</a>Die Maske benutzen</h3>
+<p>Leg den Effekt Person Cutout auf die Ebene der Kamera, dann siehst du nur die Person, oder Person Key, dann steht sie vor einem Hintergrund, siehe <a href="effects.html#person-effects">Person Key und Person Cutout</a>. Die Maske folgt dem Kamerabild, lass Größe und Lage der Kamera-Ebene also, wie sie sind.</p>
+<h3 id="person-numbers"><a class="anchor" href="#person-numbers" aria-label="Link">#</a>Die Zahlen benutzen</h3>
+<p>Wähl sie als Quelle eines Slots: Person anwesend, Person X (von links), Person Y (von unten), Personengröße, Personenbewegung und Personenanzahl. Körper links, Körper rechts und Körper oben geben die Ränder der Person. Sie stehen nur in den Listen, solange die Personenerkennung an ist. X, Y und die Größe behalten ihren letzten Wert, wenn niemand zu sehen ist, nimm also zusätzlich Person anwesend.</p>
+<h3 id="person-limits"><a class="anchor" href="#person-limits" aria-label="Link">#</a>Was du erwarten kannst</h3>
+<ul><li>Eine Person, die in eine leere, ruhige Szene läuft, wird innerhalb einer Sekunde gefunden.</li><li>Wer im Bild steht, während der Hintergrund gelernt wird, wird Teil davon. Lern neu, wenn die Bühne leer ist und wenn sich Kamera oder Licht geändert haben.</li><li>Eine Kamera, die bewegte Projektionen oder Bühnenlicht sieht, findet falsche Personen. Sperr ihre Belichtung, richte sie weg von der Projektion und senk die Empfindlichkeit.</li><li>Probier es mit deiner eigenen Kamera und deinem Licht aus, bevor du dich darauf verlässt. Getestet wurde mit am Computer erzeugten Bildern. Die Einzelheiten stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/PERSON.md" target="_blank" rel="noopener noreferrer">docs/PERSON.md</a> des Projekts.</li></ul>
 <h2 id="live-state"><a class="anchor" href="#live-state" aria-label="Link">#</a>Zustand und Wiederverbinden</h2>
-<p>Das Clip-Fenster zeigt den Zustand einer Live-Quelle: Suche, Verbinde, Live, Signal verloren oder Verbinde neu, dazu Größe, Bildrate, verworfene Bilder und die Latenz von der Ankunft bis zum Ende des Uploads. Eine verlorene Quelle wird von selbst wieder gesucht, zuerst nach einer halben Sekunde und dann mit wachsenden Pausen bis zu 10 Sekunden. Das letzte Bild bleibt währenddessen auf dem Layer.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Zustand</th><th scope="col">Was er bedeutet</th></tr></thead><tbody><tr><td>Suche</td><td>Es gibt noch keine passende Quelle: Der NDI-Sender ist nicht im Netzwerk, oder die Kamera wird nicht gefunden.</td></tr><tr><td>Verbinde</td><td>Die Quelle wurde gefunden und wird geöffnet.</td></tr><tr><td>Live</td><td>Bilder kommen an.</td></tr><tr><td>Signal verloren</td><td>Seit 1,5 Sekunden ist kein Bild angekommen.</td></tr><tr><td>Verbinde neu</td><td>Die Verbindung wurde geschlossen und es gibt einen neuen Versuch.</td></tr><tr><td>Inaktiv</td><td>Kein Layer zeigt diesen Clip, die Quelle ist also geschlossen. Das Fenster sagt: Inaktiv: Die Quelle wird geöffnet, sobald eine Ebene diesen Clip zeigt.</td></tr></tbody></table></div>
-<p>Signal verloren und Verbinde neu sind orange. Solange der Zustand Live ist, zeigt das Fenster die Größe und die Bildrate, Latenz mit dem schlechtesten Wert in Klammern, Upload in Millisekunden mit der Zahl der übersprungenen Bilder und bei Streams Jitter und die Aufholsprünge. Solange kein Bild da ist, zählt es die Versuche: Versuch und eine Zahl. Ein Fehlertext der Quelle steht darunter in Orange.</p>
-<p>Nach einem Verlust oder einem gescheiterten Versuch wartet NyrexVJ 0,5 Sekunden, dann 1, 2, 4, 8 und ab da 10 Sekunden zwischen den Versuchen. Eine Verbindung, die nach 6 Sekunden nicht steht, gilt als gescheitert. RTSP über TCP merkt eine geschlossene Verbindung sofort, SRT und UDP merken sie an der Stille. Ein SRT-Listener wartet innerhalb eines Versuchs bis zu einer Stunde. Ein UDP-Eingang öffnet sofort und wartet bis zu 6 Sekunden auf Pakete.</p>
-<p>Latenz ist die Zeit von der Ankunft eines Bildes in NyrexVJ bis zum Ende seines Uploads auf die Grafikkarte. Kamera, Kabel, Netzwerk, eine Capture-Karte und das Display sind nicht dabei. Willst du die ganze Kette messen, filme mit einem Handy eine Stoppuhr neben dem Bildschirm.</p>
-<p>Eine Quelle wird geöffnet, wenn ein Layer ihren Clip zeigt, und drei Sekunden nach der letzten Nutzung geschlossen, sie kostet also nichts, solange sie nicht gebraucht wird. Die Einzelheiten und was noch nicht getestet wurde, etwa echte Capture-Karten, stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE.md" target="_blank" rel="noopener noreferrer">docs/LIVE.md</a> des Projekts.</p>
-<p>Eine verlorene Quelle lässt ihr letztes Bild auf dem Layer stehen und zeigt dort keine Warnung, damit ein gezogenes Kabel keinen Platzhalter auf die Bühne blitzen lässt. Willst du eine Warnung, schalte Ausgabebild überwachen unter <a href="settings.html#settings-performance">Einstellungen, Leistung</a> ein. Ist das eingefrorene Bild das Einzige, was sich auf dem Ausgang bewegt, steht nach 5 Sekunden AUSGABE EINGEFROREN in der Menüleiste. Mit einem zweiten bewegten Layer nicht. Das lief nie mit einer echten Kamera oder einem echten Sender.</p>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die ersten Live-Quellen von NyrexVJ wurden nur mit Testquellen und einem Software-Aufbau geprüft. Wenn du eine echte Capture-Karte oder ein großes NDI-Netzwerk nutzt, teste deinen Aufbau vor der Show.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="nodes.html"><small>Zurück</small><span>Der Node-Effekt-Editor</span></a><a class="next" href="outputs.html"><small>Weiter</small><span>Ausgänge, Mapping und OBS</span></a></nav>
+<p>Das Clip-Fenster zeigt den Zustand einer Live-Quelle:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Zustand</th><th scope="col">Was er bedeutet</th></tr></thead><tbody><tr><td>Suche</td><td>Es gibt noch keine passende Quelle: Der Sender ist nicht im Netzwerk, oder die Kamera wird nicht gefunden</td></tr><tr><td>Verbinde</td><td>Die Quelle wurde gefunden und wird geöffnet</td></tr><tr><td>Live</td><td>Bilder kommen an</td></tr><tr><td>Signal verloren</td><td>Seit 1,5 Sekunden ist kein Bild angekommen</td></tr><tr><td>Verbinde neu</td><td>Die Verbindung wurde geschlossen, und es gibt einen neuen Versuch</td></tr><tr><td>Inaktiv</td><td>Keine Ebene zeigt diesen Clip, die Quelle ist also geschlossen</td></tr></tbody></table></div>
+<p>Solange der Zustand Live ist, zeigt das Fenster auch die Größe, die Bildrate, die Latenz und die übersprungenen Bilder. Latenz ist die Zeit innerhalb von NyrexVJ. Kamera, Kabel und Bildschirm kommen noch dazu. Willst du die ganze Kette messen, film mit dem Handy eine Stoppuhr neben dem Bildschirm.</p>
+<p>Eine verlorene Quelle wird von selbst wieder gesucht, zuerst nach einer halben Sekunde und dann mit wachsenden Pausen bis zu 10 Sekunden. Eine Quelle wird geöffnet, wenn eine Ebene ihren Clip zeigt, und drei Sekunden nach der letzten Nutzung geschlossen. Solange du sie nicht brauchst, kostet sie also nichts.</p>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Eine verlorene Quelle lässt ihr letztes Bild auf der Ebene stehen, damit ein gezogenes Kabel keinen Platzhalter auf die Bühne blitzen lässt. Willst du eine Warnung, schalt Ausgabebild überwachen unter <a href="settings.html#settings-performance">Einstellungen, Leistung</a> ein. Bewegt sich auf der Ausgabe nichts mehr, steht nach 5 Sekunden AUSGABE EINGEFROREN in der Menüleiste.</p></aside>
+<nav class="pager" aria-label="Pager"><a class="prev" href="color.html"><small>Zurück</small><span>Farbe: LUTs, HDR-Videos und die Anzeige</span></a><a class="next" href="stream-to-vrchat.html"><small>Weiter</small><span>In eine VRChat-Welt streamen</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

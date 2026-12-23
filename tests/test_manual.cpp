@@ -73,6 +73,13 @@ void testBlocks() {
     CHECK(m.chapters[1].id == "strasse-ueberschrift");
     CHECK(m.indexOf("first") == 0);
     CHECK(m.indexOf("nothing") == m.chapters.size());
+    CHECK(m.parts.size() == 2);
+    if (m.parts.size() == 2) {
+        CHECK(m.parts[0].id == "start" && m.parts[0].title == "Start here" && m.parts[0].firstChapter == 0);
+        CHECK(m.parts[1].id == "strasse-und-ton" && m.parts[1].title == "Straße und Ton" && m.parts[1].firstChapter == 1);
+        CHECK(m.partOf(0) == 0 && m.partOf(1) == 1);
+        CHECK(m.partEnd(0) == 1 && m.partEnd(1) == 2);
+    }
 
     const std::vector<nvj::ManualBlock>& blocks = m.chapters[0].blocks;
     CHECK(blocks.size() == 11);
@@ -161,6 +168,14 @@ void testEdgeCases() {
     CHECK(open.chapters.size() == 1 && open.chapters[0].blocks.empty());
     nvj::Manual comment = nvj::parseManual("# A\n<!--\nhidden\n-->\nshown\n");
     CHECK(comment.chapters.size() == 1 && comment.chapters[0].blocks.size() == 1);
+    CHECK(comment.parts.empty() && comment.partOf(0) == 0 && comment.partEnd(0) == 1);
+    nvj::Manual unnamed = nvj::parseManual("<!-- part: -->\n<!-- part:-->\n# A\n\ntext\n");
+    CHECK(unnamed.parts.empty() && unnamed.chapters.size() == 1 && unnamed.chapters[0].blocks.size() == 1);
+    nvj::Manual grouped = nvj::parseManual("# Alone\n\ntext\n<!-- part: One {#one} -->\nignored\n\n# A\n\n# B\n<!-- part: Two -->\n");
+    CHECK(grouped.chapters.size() == 3 && grouped.parts.size() == 2);
+    CHECK(grouped.chapters[0].blocks.size() == 1);
+    CHECK(grouped.partOf(0) == grouped.parts.size() && grouped.partOf(1) == 0 && grouped.partOf(2) == 0);
+    CHECK(grouped.partEnd(0) == 3 && grouped.partEnd(1) == 3);
     nvj::Manual ragged = nvj::parseManual("# A\n\n| a | b | c |\n| --- | --- |\n| 1 | 2 |\n");
     CHECK(ragged.chapters[0].blocks.size() == 1 && ragged.chapters[0].blocks[0].columns == 3 && ragged.chapters[0].blocks[0].items.size() == 6);
     nvj::Manual mixed = nvj::parseManual("# A\n\n- a\n1. b\n- c\n");
@@ -272,6 +287,14 @@ void checkRealManual(const nvj::Manual& m, const char* name) {
     }
     std::printf("manual %s: about %zu words\n", name, words);
     CHECK(words >= 3000);
+    CHECK(m.parts.size() >= 8 && m.parts.size() <= 12);
+    std::set<std::string> partIds;
+    for (std::size_t p = 0; p < m.parts.size(); ++p) {
+        CHECK(!m.parts[p].id.empty() && !m.parts[p].title.empty());
+        CHECK(partIds.insert(m.parts[p].id).second);
+        CHECK(m.parts[p].firstChapter < m.partEnd(p));
+    }
+    CHECK(!m.parts.empty() && m.parts.front().firstChapter == 0);
 }
 
 void testRealManuals() {
@@ -283,6 +306,11 @@ void testRealManuals() {
     CHECK(nvjManualEnSize + 30000u < nvj::kMaxManualBytes);
     CHECK(nvjManualDeSize + 30000u < nvj::kMaxManualBytes);
     CHECK(english.chapters.size() == german.chapters.size());
+    CHECK(english.parts.size() == german.parts.size());
+    for (std::size_t p = 0; p < std::min(english.parts.size(), german.parts.size()); ++p) {
+        CHECK(english.parts[p].id == german.parts[p].id);
+        CHECK(english.parts[p].firstChapter == german.parts[p].firstChapter);
+    }
     const std::size_t count = std::min(english.chapters.size(), german.chapters.size());
     for (std::size_t i = 0; i < count; ++i) {
         const nvj::ManualChapter& a = english.chapters[i];

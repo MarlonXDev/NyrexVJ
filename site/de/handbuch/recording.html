@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Aufnahme - NyrexVJ-Handbuch</title>
-<meta name="description" content="NyrexVJ kann das fertige Bild der Show in eine Videodatei aufnehmen, während es läuft. Nutze das Menü Ausgabe, Aufnahme starten, oder Strg+Umschalt+R, und dieselben...">
+<meta name="description" content="NyrexVJ kann die Show aufnehmen, während du spielst, einen Moment als Standbild festhalten und ein Video Bild für Bild ausrechnen, wenn die Qualität wichtiger ist als...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,56 +19,45 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/recording.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/recording.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -76,40 +65,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html" aria-current="page">Aufnahme</a>
-<ul><li><a href="#record-start">Starten und beenden</a></li><li><a href="#record-what">Was aufgenommen wird</a></li><li><a href="#record-formats">Formate</a></li><li><a href="#record-size">Größe, Bildrate und Qualität</a></li><li><a href="#record-sound">Ton</a></li><li><a href="#record-safe">Die Show geht vor</a></li><li><a href="#record-failures">Wenn etwas schiefgeht</a></li><li><a href="#snapshot">Schnappschuss als Clip</a></li><li><a href="#record-offline">Offline-Render</a></li><li><a href="#offline-clip">Einen Clip rendern</a></li><li><a href="#offline-same">Was ein Rendern wiederholbar macht</a></li><li><a href="#offline-alpha">Transparenz im Render</a></li><li><a href="#offline-queue">Die Warteschlange im Detail</a></li><li><a href="#offline-limits">Offline-Grenzen und Einstellungen</a></li><li><a href="#record-tried">Was gemessen und nicht probiert wurde</a></li></ul>
+<ul><li><a href="#record-start">Starten und stoppen</a></li><li><a href="#record-what">Was aufgenommen wird</a></li><li><a href="#record-formats">Formate</a></li><li><a href="#record-size">Größe, Bildrate und Qualität</a></li><li><a href="#record-sound">Ton</a></li><li><a href="#record-safe">Die Show geht vor</a></li><li><a href="#record-failures">Wenn etwas schiefgeht</a></li><li><a href="#snapshot">Schnappschuss als Clip</a></li><li><a href="#record-offline">Offline-Render</a></li><li><a href="#offline-clip">Einen Clip rendern</a></li><li><a href="#offline-same">Was ein Rendern wiederholbar macht</a></li><li><a href="#offline-alpha">Transparenz im Render</a></li><li><a href="#offline-queue">Die Warteschlange im Detail</a></li><li><a href="#offline-limits">Offline-Grenzen und Einstellungen</a></li><li><a href="#record-tried">Was nicht ausprobiert wurde</a></li></ul>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -117,27 +128,49 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,42 +178,30 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -188,40 +209,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html" aria-current="page">Aufnahme</a>
-<ul><li><a href="#record-start">Starten und beenden</a></li><li><a href="#record-what">Was aufgenommen wird</a></li><li><a href="#record-formats">Formate</a></li><li><a href="#record-size">Größe, Bildrate und Qualität</a></li><li><a href="#record-sound">Ton</a></li><li><a href="#record-safe">Die Show geht vor</a></li><li><a href="#record-failures">Wenn etwas schiefgeht</a></li><li><a href="#snapshot">Schnappschuss als Clip</a></li><li><a href="#record-offline">Offline-Render</a></li><li><a href="#offline-clip">Einen Clip rendern</a></li><li><a href="#offline-same">Was ein Rendern wiederholbar macht</a></li><li><a href="#offline-alpha">Transparenz im Render</a></li><li><a href="#offline-queue">Die Warteschlange im Detail</a></li><li><a href="#offline-limits">Offline-Grenzen und Einstellungen</a></li><li><a href="#record-tried">Was gemessen und nicht probiert wurde</a></li></ul>
+<ul><li><a href="#record-start">Starten und stoppen</a></li><li><a href="#record-what">Was aufgenommen wird</a></li><li><a href="#record-formats">Formate</a></li><li><a href="#record-size">Größe, Bildrate und Qualität</a></li><li><a href="#record-sound">Ton</a></li><li><a href="#record-safe">Die Show geht vor</a></li><li><a href="#record-failures">Wenn etwas schiefgeht</a></li><li><a href="#snapshot">Schnappschuss als Clip</a></li><li><a href="#record-offline">Offline-Render</a></li><li><a href="#offline-clip">Einen Clip rendern</a></li><li><a href="#offline-same">Was ein Rendern wiederholbar macht</a></li><li><a href="#offline-alpha">Transparenz im Render</a></li><li><a href="#offline-queue">Die Warteschlange im Detail</a></li><li><a href="#offline-limits">Offline-Grenzen und Einstellungen</a></li><li><a href="#record-tried">Was nicht ausprobiert wurde</a></li></ul>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -229,110 +272,125 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Ausgabe und Aufnahme</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / Ausgabe und Streaming</p>
 <h1>Aufnahme</h1>
-<p class="meta">Kapitel 32 von 47 &middot; 18 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#record-start">Starten und beenden</a><a href="#record-what">Was aufgenommen wird</a><a href="#record-formats">Formate</a><a href="#record-size">Größe, Bildrate und Qualität</a><a href="#record-sound">Ton</a><a href="#record-safe">Die Show geht vor</a><a href="#record-failures">Wenn etwas schiefgeht</a><a href="#snapshot">Schnappschuss als Clip</a><a href="#record-offline">Offline-Render</a><a href="#offline-clip">Einen Clip rendern</a><a href="#offline-same">Was ein Rendern wiederholbar macht</a><a href="#offline-alpha">Transparenz im Render</a><a href="#offline-queue">Die Warteschlange im Detail</a><a href="#offline-limits">Offline-Grenzen und Einstellungen</a><a href="#record-tried">Was gemessen und nicht probiert wurde</a></nav>
-<h2 id="record-start"><a class="anchor" href="#record-start" aria-label="Link">#</a>Starten und beenden</h2>
-<p>NyrexVJ kann das fertige Bild der Show in eine Videodatei aufnehmen, während es läuft. Nutze das Menü Ausgabe, Aufnahme starten, oder <code>Strg+Umschalt+R</code>, und dieselben Tasten beenden sie wieder. Einstellungen, Aufnahme hat alle Optionen und Live-Zahlen. Die Statusleiste zeigt REC, die aufgenommene Zeit und in Orange die verworfenen Bilder.</p>
-<p>Beenden speichert die Datei. Schließt du das Programm während der Aufnahme, speichert es die Datei zuerst. Abbrechen und löschen hält sofort an und löscht die Datei. Dateien tragen Datum und Uhrzeit des Starts im Namen und liegen im Ordner Recordings des Datenordners, außer du wählst einen anderen Ordner.</p>
-<p>Ein Dateiname sieht so aus: <code>NyrexVJ_2026-11-25_20-15-00.mp4</code>, also Datum und Uhrzeit des Starts und die Endung des Formats. Gibt es den Namen schon, folgen <code>_2</code>, <code>_3</code> und so weiter. Der Ordner wird angelegt, wenn es ihn nicht gibt. Ordner öffnen öffnet ihn, und Standard geht zurück zum Ordner Recordings. Schließt du das Programm während einer Aufnahme, wartet es bis zu 10 Sekunden, bis der Encoder die Datei fertig geschrieben hat.</p>
-<p>Die Aufnahme braucht FFmpeg. Findet NyrexVJ es nicht, sagt das Einstellungen, Aufnahme und verweist auf Einstellungen, Leistung. Erneut prüfen wiederholt den Test, nachdem du FFmpeg installiert oder geändert hast, siehe <a href="video.html#ffmpeg">FFmpeg</a>.</p>
-<p>Unter Aufnahme kann Start Sofort, Beim nächsten Beat oder Beim nächsten Takt sein. Während NyrexVJ auf den Beat wartet, heißt der Knopf Warte auf den Beat, abbrechen. Länge kann Bis du sie stoppst, eine Zahl von Sekunden oder eine Zahl von Beats sein; mit einer Länge stoppt die Aufnahme von selbst, und Beats folgen der Beat-Uhr, eine Tempoänderung macht die Datei also länger oder kürzer. Aufnahme in eine leere Zelle der gewählten Ebene legen nimmt die gespeicherte Datei in die Bibliothek und legt sie in die erste leere Zelle des Layers, der in diesem Moment gewählt ist; ist der Layer voll, kommt die Datei nur in die Bibliothek.</p>
+<p class="meta">Kapitel 28 von 60 &middot; 9 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#record-start">Starten und stoppen</a><a href="#record-what">Was aufgenommen wird</a><a href="#record-formats">Formate</a><a href="#record-size">Größe, Bildrate und Qualität</a><a href="#record-sound">Ton</a><a href="#record-safe">Die Show geht vor</a><a href="#record-failures">Wenn etwas schiefgeht</a><a href="#snapshot">Schnappschuss als Clip</a><a href="#record-offline">Offline-Render</a><a href="#offline-clip">Einen Clip rendern</a><a href="#offline-same">Was ein Rendern wiederholbar macht</a><a href="#offline-alpha">Transparenz im Render</a><a href="#offline-queue">Die Warteschlange im Detail</a><a href="#offline-limits">Offline-Grenzen und Einstellungen</a><a href="#record-tried">Was nicht ausprobiert wurde</a></nav>
+<p>NyrexVJ kann die Show aufnehmen, während du spielst, einen Moment als Standbild festhalten und ein Video Bild für Bild ausrechnen, wenn die Qualität wichtiger ist als die Zeit. Die kurze Anleitung mit allen Schritten ist <a href="record-render.html">Set aufnehmen oder Video rendern</a>. Dieses Kapitel erklärt die Optionen. Dazu passen: <a href="outputs.html">Ausgaben, Mapping und OBS</a>.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Du willst</th><th scope="col">Nimm</th></tr></thead><tbody><tr><td>Den Abend festhalten</td><td><a href="recording.html#record-start">Eine Aufnahme</a></td></tr><tr><td>Ein sauberes Video mit jedes Mal demselben Bild, oder Transparenz</td><td><a href="recording.html#record-offline">Einen Offline-Render</a></td></tr><tr><td>Einen erzeugten Clip als Videodatei</td><td><a href="recording.html#offline-clip">Einen Clip rendern</a></td></tr><tr><td>Ein Standbild als Clip</td><td><a href="recording.html#snapshot">Einen Schnappschuss</a></td></tr></tbody></table></div>
+<h2 id="record-start"><a class="anchor" href="#record-start" aria-label="Link">#</a>Starten und stoppen</h2>
+<ol><li>Prüf einmal Format und Größe unter Einstellungen, Aufnahme. Steht dort, dass FFmpeg fehlt, siehe <a href="video.html#ffmpeg">FFmpeg</a>.</li><li>Drück <code>Strg+Umschalt+R</code> oder nimm Ausgabe, Aufnahme starten. Die Statusleiste zeigt REC, die aufgenommene Zeit und in Orange die verworfenen Bilder.</li><li>Dieselben Tasten stoppen wieder. Beim Stoppen wird die Datei gespeichert.</li></ol>
+<p>Die Dateien liegen im Ordner Recordings des Datenordners und heißen nach Datum und Uhrzeit, zum Beispiel <code>NyrexVJ_2026-11-25_20-15-00.mp4</code>. Ordner öffnen öffnet ihn. Schließt du das Programm während einer Aufnahme, speichert es die Datei zuerst. Abbrechen und löschen stoppt sofort und löscht die Datei.</p>
+<h3 id="record-timing"><a class="anchor" href="#record-timing" aria-label="Link">#</a>Auf dem Beat starten, von selbst stoppen</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Auswahl</th></tr></thead><tbody><tr><td>Start</td><td>Sofort, Beim nächsten Beat, Beim nächsten Takt oder wenn ein Clip startet</td></tr><tr><td>Länge</td><td>Bis du sie stoppst, eine Zahl von Sekunden, eine Zahl von Beats oder bis die Clips einmal durchgelaufen sind</td></tr><tr><td>Aufnahme in eine leere Zelle der gewählten Ebene legen</td><td>Bringt die gespeicherte Datei in die Bibliothek und ins Raster, du kannst deine eigene Show also gleich loopen</td></tr></tbody></table></div>
 <h2 id="record-what"><a class="anchor" href="#record-what" aria-label="Link">#</a>Was aufgenommen wird</h2>
-<p>Das Bild, das die Engine für die Komposition rendert, dasselbe Bild, das an die Vorschau, an Spout und an NDI geht. Es hat die Auflösung der Komposition und wird auf die Größe skaliert, die du für die Datei wählst. Was ein einzelnes Ausgabefenster nach dem Mapping zeigt, wird nicht aufgenommen, nutze dafür NDI pro Ausgang oder eine Aufnahme des Fensters. Die Aufnahme hat keine Transparenz und keinen Ton aus Videos. Der Ton kommt aus der Audioquelle unter Einstellungen, Audio, wenn Ton aufnehmen angehakt ist.</p>
-<p>Das Bild wird vor Slices, Masken, Verzerrung und Kantenüberblendung genommen. Der letzte Schritt der Engine schreibt für die Live-Show Alpha 1, eine Live-Aufnahme ist also immer undurchsichtig. Ein transparentes Video geht nur mit einem Offline-Render, siehe unten. Auch der Clip-Ton gehört nicht zu einer Aufnahme.</p>
+<p>Normalerweise nimmt die Aufnahme das Hauptbild, dasselbe, das in die Vorschau, an Spout und an NDI geht. Bild von bietet mehr:</p>
+<ul><li>eine Ausgabe mit ihren Slices, ihrer Verzerrung und ihren Masken. Die Ausgabe muss offen sein.</li><li>Crossfader-Bus A oder Crossfader-Bus B.</li><li>Wie im Video-Routing eingestellt, zum Beispiel eine einzelne Ebene, siehe <a href="outputs.html#video-routing-send">Nur eine Ebene an OBS schicken</a>.</li></ul>
+<p>Eine Live-Aufnahme ist immer deckend. Für ein durchsichtiges Video nimm einen <a href="recording.html#offline-alpha">Offline-Render</a>.</p>
 <h2 id="record-formats"><a class="anchor" href="#record-formats" aria-label="Link">#</a>Formate</h2>
-<p>NyrexVJ probiert jedes Format mit einem kleinen Testbild aus und listet nur die, die auf deinem Computer funktionieren. FFmpeg übernimmt das Kodieren.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Format</th><th scope="col">Datei</th><th scope="col">Gut für</th></tr></thead><tbody><tr><td>H.264</td><td>MP4</td><td>Weitergeben und kleine Dateien, der Prozessor arbeitet</td></tr><tr><td>H.264 auf der Grafikkarte</td><td>MP4</td><td>Dasselbe, die Grafikkarte arbeitet</td></tr><tr><td>HEVC auf der Grafikkarte</td><td>MP4</td><td>Kleinere Dateien als H.264</td></tr><tr><td>ProRes 422 HQ und 4444</td><td>MOV</td><td>Videoschnittprogramme</td></tr><tr><td>HAP, HAP Alpha und HAP Q</td><td>MOV</td><td>VJ-Programme, sehr leicht abzuspielen</td></tr><tr><td>Motion JPEG</td><td>MOV</td><td>Einfach und robust</td></tr><tr><td>FFV1</td><td>MKV</td><td>Verlustfreie Archive</td></tr><tr><td>VP9</td><td>MKV</td><td>Das Web, langsam zu kodieren</td></tr></tbody></table></div>
-<p>Die Prüfung läuft in einem Worker-Thread, wenn du die Seite öffnest. Fehlt FFmpeg oder öffnet sich kein Format, startet nichts, und die Seite sagt es. MP4-Dateien und VP9 bekommen AAC-Ton. ProRes, HAP, Motion JPEG und FFV1 bekommen unkomprimierten PCM-Ton. Die Farben sind als BT.709 markiert, ein Player zeigt also, was die Vorschau zeigt. Motion JPEG ist als BT.601 markiert, wie es sein Dateiformat verlangt. HAP braucht eine Bildgröße, die ein Vielfaches von 4 ist, jedes andere Format ein Vielfaches von 2, und die Größe wird abgerundet.</p>
-<p>Die Formate auf der Grafikkarte (NVENC, Quick Sync und AMF) werden nur gelistet, wenn sie auf deinem Computer öffnen. Sie wurden nie auf einer echten Grafikkarte probiert.</p>
+<p>NyrexVJ probiert jedes Format mit einem kleinen Testbild und listet nur die auf, die auf deinem Computer funktionieren. Das Kodieren macht FFmpeg.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Format</th><th scope="col">Datei</th><th scope="col">Gut für</th></tr></thead><tbody><tr><td>H.264</td><td>MP4</td><td>Teilen und kleine Dateien, der Prozessor arbeitet</td></tr><tr><td>H.264 auf der Grafikkarte</td><td>MP4</td><td>Dasselbe, die Grafikkarte arbeitet</td></tr><tr><td>HEVC auf der Grafikkarte</td><td>MP4</td><td>Kleinere Dateien als H.264</td></tr><tr><td>ProRes 422 HQ und 4444</td><td>MOV</td><td>Videoschnittprogramme</td></tr><tr><td>HAP, HAP Alpha und HAP Q</td><td>MOV</td><td>VJ-Programme, sehr leicht abzuspielen</td></tr><tr><td>Motion JPEG</td><td>MOV</td><td>Einfach und robust</td></tr><tr><td>FFV1</td><td>MKV</td><td>Verlustfreie Archive</td></tr><tr><td>VP9</td><td>MKV</td><td>Das Web, langsam zu kodieren</td></tr></tbody></table></div>
+<p>MP4- und VP9-Dateien bekommen AAC-Ton, die anderen unkomprimierten Ton. HAP braucht eine Bildgröße, die ein Vielfaches von 4 ist, jedes andere Format ein Vielfaches von 2, und die Größe wird abgerundet.</p>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Nimm eine lange Show mit H.264 auf der Grafikkarte und mäßiger Qualität auf. ProRes und FFV1 füllen eine Platte schnell.</p></aside>
 <h2 id="record-size"><a class="anchor" href="#record-size" aria-label="Link">#</a>Größe, Bildrate und Qualität</h2>
-<p>Die Größe ist wie die Ausgabe, 1280 x 720, 1920 x 1080, 2560 x 1440, 3840 x 2160 oder eine benutzerdefinierte Größe, mit insgesamt bis zu 3840 x 2160 Pixeln. Die Bildrate ist 24, 25, 30, 48, 50, 60, 90 oder 120. Qualität legt die Bitrate von H.264, HEVC und VP9 fest und den Quantisierer von Motion JPEG, die anderen Formate haben eine feste Qualität. Einstellungen, Aufnahme zeigt den Speicher, den die Aufnahme braucht.</p>
-<p>Eine benutzerdefinierte Größe kann 16 bis 7680 Pixel pro Seite haben. Das Bild wird auf der Grafikkarte skaliert. Eine Größe, die der Komposition entspricht, wird eins zu eins kopiert. Ändert sich die Ausgabegröße während einer Aufnahme, behält die Datei ihre Größe, das Bild wird skaliert, und die Seite zählt die Änderungen als Änderungen der Ausgabegröße. Die Bildrate ist das Raster der Zeitleiste in der Datei. Die Show selbst behält ihr eigenes Tempo.</p>
-<p>Bei H.264, HEVC und VP9 ist die Bitrate Breite x Höhe x Bildrate x (0,02 + 0,20 x Qualität / 100), mal 0,7 für HEVC und 0,8 für VP9, und sie bleibt zwischen 1 und 400 Mbit/s. Eine Aufnahme braucht im Hauptspeicher einen Pool von 5 bis 10 Bildern in der Dateigröße, so viele wie in 256 MiB passen, dazu ein paar Bilder auf der Grafikseite. Bei 1920 x 1080 sind das etwa 110 MiB, bei 3840 x 2160 etwa 380 MiB. Es zählt nicht zum Ausgabe-Speicherbudget.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Auswahl</th></tr></thead><tbody><tr><td>Größe</td><td>Wie die Ausgabe, 1280 x 720, 1920 x 1080, 2560 x 1440, 3840 x 2160 oder Benutzerdefiniert, insgesamt bis zu 3840 x 2160 Pixel</td></tr><tr><td>Bildrate</td><td>24, 25, 30, 48, 50, 60, 90 oder 120. Die Show selbst behält ihr eigenes Tempo</td></tr><tr><td>Qualität</td><td>Die Bitrate von H.264, HEVC und VP9. Die anderen Formate haben eine feste Qualität</td></tr></tbody></table></div>
+<p>Eine H.264-Aufnahme mit 1920 x 1080 braucht bei der Qualität, die anfangs eingestellt ist, etwa 4,5 GB pro Stunde bei 30 Bildern pro Sekunde und etwa 9 GB bei 60. Dazu kommt Arbeitsspeicher, etwa 110 MB bei 1920 x 1080 und etwa 380 MB bei 3840 x 2160. Einstellungen, Aufnahme zeigt beides.</p>
+<p>Ändert sich die Größe der Ausgabe während einer Aufnahme, behält die Datei ihre Größe, und das Bild wird skaliert.</p>
 <h2 id="record-sound"><a class="anchor" href="#record-sound" aria-label="Link">#</a>Ton</h2>
-<p>Der Ton kommt aus der Audioquelle unter Einstellungen, Audio, als das Mono-Signal, das auch die Beat-Analyse nutzt, und nur, wenn diese Quelle ein echter Eingang oder System-Audio ist. Das Demo-Signal wird nicht aufgenommen. Ohne echte Quelle hat die Datei keine Tonspur, und die Seite sagt es. Die Abtastrate der Quelle wird für die Datei benutzt. Kann ein Format diese Rate nicht halten, wird der Ton weggelassen, und die Seite sagt, warum.</p>
-<p>Ton und Bild folgen der Uhr an der Wand. Der Encoder vergleicht die Samples, die er geschrieben hat, mit der Zeit, die vergangen ist. Er fügt Stille ein, wenn der Ton mehr als 40 ms hinterherhinkt, und verwirft Samples, wenn er mehr als 40 ms voraus ist, damit ein hängendes oder neu gestartetes Audiogerät die Datei nicht auseinanderlaufen lässt. Ton aufgenommen zeigt die geschriebenen Sekunden, und Ton korrigiert zeigt, wie viel Stille eingefügt und wie viel Ton verworfen wurde. Der Audiopuffer fasst etwa 11 Sekunden. Fällt der Encoder weiter zurück, gehen Samples verloren und werden gezählt. Stereo ist nicht möglich, weil die Analyse einen Kanal liefert.</p>
+<p>Hak Ton aufnehmen an. Der Ton kommt aus der Audioquelle unter Einstellungen, Audio oder aus dem Eingang, den du als Quelle der Aufnahme wählst, siehe <a href="audio.html#multi-input">Mehrere Eingänge und ein Mix</a>. Dort kannst du auch Sound der Clips wählen.</p>
+<ul><li>Das Demo-Signal wird nicht aufgenommen. Ohne echte Quelle hat die Datei keine Tonspur, und die Seite sagt es.</li><li>Ton und Bild bleiben im Takt. Hängt ein Audiogerät, wird Stille eingefügt, läuft es voraus, wird etwas Ton verworfen. Ton korrigiert zeigt, wie viel.</li></ul>
 <h2 id="record-safe"><a class="anchor" href="#record-safe" aria-label="Link">#</a>Die Show geht vor</h2>
-<p>Die Aufnahme lässt die Show nie warten. Im Render-Thread wird nur eine Kopie des Bildes gemacht, und alles Langsame läuft in einem anderen Thread. Ist der Encoder langsamer als die Show, werden Bilder verworfen und gezählt, statt das Bild anzuhalten. Die Datei hält Echtzeit, Video und Ton bleiben also im Takt, auch wenn die Show stockt. Mit der Option Datei nach einem Absturz lesbar halten übersteht die Datei einen Absturz, und eine volle Festplatte beendet die Aufnahme sauber.</p>
-<p>So funktioniert es:</p>
-<ol><li>Im Render-Thread wird nur eine Kopie gemacht. Nachdem die Engine das Bild gezeichnet hat, skaliert und spiegelt ein Blit es in ein Aufnahmeziel und kopiert es in einen von drei Pixelpuffern. Ein Fence markiert die Kopie, und nichts wartet auf die Grafikkarte.</li><li>Alles Langsame läuft in einem anderen Thread. Der fertige Puffer geht in ein Bild aus einem Pool begrenzter Größe und zu einem Encoder-Thread, der mit Hintergrund-Priorität läuft. Er wandelt die Farben um, kodiert, schreibt die Datei und prüft einmal pro Sekunde den freien Platz auf der Platte.</li><li>Es wird nicht gewartet, nur verworfen. Ist der Pool voll, weil der Encoder langsamer ist als die Show, wird das neue Bild verworfen und gezählt. Dasselbe gilt, wenn alle drei Lesepuffer noch beschäftigt sind.</li><li>Die Datei hält Echtzeit. Jedes Bild bekommt aus der Zeit, zu der es gerendert wurde, einen Platz im Raster der Bildrate, und ein zweites Bild im selben Platz wird übersprungen. Stockt die Show, bleiben die Plätze dazwischen leer, und die Datei zeigt während der Lücke das vorherige Bild. Die Datei hat eine variable Bildrate und keine doppelten Bilder, das Video ist also so lang wie die echte Zeit.</li></ol>
-<p>Beenden wartet auf die drei Lesepuffer, lässt den Encoder seine Warteschlange leeren und schreibt das Ende der Datei. Während der Aufnahme zeigt Einstellungen, Aufnahme diese Zahlen.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Zahl</th><th scope="col">Was sie dir sagt</th></tr></thead><tbody><tr><td>Aufgenommene Bilder, Dateigröße</td><td>Was bis jetzt in der Datei ist</td></tr><tr><td>Auslastung des Encoders, Warteschlange</td><td>Wie beschäftigt der Encoder ist und wie viele Bilder von der Poolgröße auf ihn warten</td></tr><tr><td>Zeit im Render-Durchlauf</td><td>Was die Kopie den Render-Thread kostet, in Millisekunden</td></tr><tr><td>Verworfene Bilder</td><td>Bilder, die verloren gingen, weil der Encoder oder die Lesepuffer nicht mitkamen. Das deutet auf einen langsamen Encoder</td></tr><tr><td>Wiederholte Bilder</td><td>Plätze ohne neues Bild. Das deutet auf eine langsame Show, nicht auf den Encoder</td></tr><tr><td>Änderungen der Ausgabegröße</td><td>Wie oft sich die Ausgabegröße während der Aufnahme änderte</td></tr><tr><td>Ton aufgenommen, Ton korrigiert</td><td>Sekunden geschriebener Ton und die Stille und der Ton, die eingefügt und verworfen wurden, um ihn im Takt zu halten</td></tr></tbody></table></div>
-<aside class="note tip"><strong class="note-label">Tipp</strong><p>Nimm eine lange Show mit H.264 oder einem Hardware-Format in mäßiger Qualität auf. ProRes und FFV1 füllen eine Platte schnell.</p></aside>
+<p>Die Aufnahme lässt die Show nie warten. Ist der Encoder langsamer als die Show, werden Bilder verworfen und gezählt, statt das Bild anzuhalten. Die Datei hält Echtzeit, Video und Ton bleiben also im Takt, auch wenn die Show stockt.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Zahl unter Einstellungen, Aufnahme</th><th scope="col">Was sie dir sagt</th></tr></thead><tbody><tr><td>Aufgenommene Bilder, Dateigröße</td><td>Was bis jetzt in der Datei ist</td></tr><tr><td>Auslastung des Encoders, Warteschlange</td><td>Wie beschäftigt der Encoder ist</td></tr><tr><td>Zeit im Render-Durchlauf</td><td>Was die Kopie die Show kostet, in Millisekunden</td></tr><tr><td>Verworfene Bilder</td><td>Der Encoder ist zu langsam. Nimm die Grafikkarte, eine kleinere Größe oder weniger Qualität</td></tr><tr><td>Wiederholte Bilder</td><td>Die Show ist zu langsam, nicht der Encoder. Siehe <a href="stutter.html">Wenn es ruckelt</a></td></tr><tr><td>Ton aufgenommen, Ton korrigiert</td><td>Sekunden Ton und wie viel eingefügt oder verworfen wurde</td></tr></tbody></table></div>
 <h2 id="record-failures"><a class="anchor" href="#record-failures" aria-label="Link">#</a>Wenn etwas schiefgeht</h2>
-<p>Die Show wird nie von einem Aufnahmeproblem angehalten, und der Render-Thread wartet nie auf den Encoder.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Situation</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Weniger als 256 MiB frei auf der Platte</td><td>Die Aufnahme endet sauber. Die Datei ist fertig und lässt sich abspielen, und die Meldung sagt, dass die Platte fast voll ist</td></tr><tr><td>Die Datei lässt sich nicht schreiben, zum Beispiel wegen eines Plattenfehlers oder eines entfernten Laufwerks</td><td>Die Aufnahme hält mit der Meldung an, und die Teildatei bleibt</td></tr><tr><td>Der Encoder oder die Farbumwandlung schlägt fehl</td><td>Dasselbe, und der Text von FFmpeg steht im Log</td></tr><tr><td>Der Ordner lässt sich nicht anlegen oder kein Dateiname ist frei</td><td>Nichts startet, und die Meldung sagt, warum</td></tr><tr><td>FFmpeg fehlt oder kein Encoder öffnet</td><td>Nichts startet. Einstellungen, Aufnahme verweist auf die FFmpeg-Einrichtung</td></tr><tr><td>Das Programm oder der Computer bleibt während der Aufnahme stehen</td><td>Mit Datei nach einem Absturz lesbar halten (standardmäßig an, für MP4 und MOV) wird die Datei in Fragmenten geschrieben, die auf die Platte geschrieben werden, sodass sich bis kurz vorher Aufgenommenes noch abspielen lässt. Eine MKV-Datei oder eine Datei, die mit ausgeschalteter Option aufgenommen wurde, öffnet sich in vielen Playern vielleicht nicht</td></tr><tr><td>Abbrechen und löschen</td><td>Die Datei wird gelöscht</td></tr></tbody></table></div>
+<p>Ein Problem mit der Aufnahme hält die Show nie an.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Situation</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Weniger als 256 MiB frei auf der Platte</td><td>Die Aufnahme endet sauber. Die Datei ist fertig und lässt sich abspielen</td></tr><tr><td>Ein Plattenfehler oder ein entferntes Laufwerk</td><td>Die Aufnahme hält mit einer Meldung an, und der Teil bis dahin bleibt</td></tr><tr><td>Der Encoder schlägt fehl</td><td>Dasselbe, und der Text von FFmpeg steht im Protokoll</td></tr><tr><td>FFmpeg fehlt oder kein Dateiname ist frei</td><td>Nichts startet, und die Meldung sagt, warum</td></tr><tr><td>Das Programm oder der Computer bleibt stehen</td><td>Mit Datei nach einem Absturz lesbar halten (anfangs an, für MP4 und MOV) lässt sich alles bis kurz vorher noch abspielen</td></tr></tbody></table></div>
 <h2 id="snapshot"><a class="anchor" href="#snapshot" aria-label="Link">#</a>Schnappschuss als Clip</h2>
-<p>Ausgabe, Schnappschuss als Clip nimmt das Bild, das gerade hinausgeht, und macht daraus einen Bild-Clip. Das Bild wird als PNG-Datei im Ordner <code>snapshots</code> des Datenordners gespeichert, kommt in die Bibliothek und in die erste freie Zelle des ausgewählten Layers im Arbeits-Deck, und eine Meldung nennt Layer und Spalte. Hat der Layer keine freie Zelle, kommt der Clip nur in die Bibliothek, und die Meldung sagt das.</p>
-<p>Der Schnappschuss hat die Größe der Komposition. Nimm ihn, um einen Moment eines Feedback-Effekts oder einer erzeugten Szene festzuhalten und später als Standbild zurückzuholen.</p>
+<p>Ausgabe, Schnappschuss als Clip nimmt das Bild, das gerade hinausgeht, und macht daraus einen Bild-Clip. Er landet in der Bibliothek und in der ersten freien Zelle der gewählten Ebene, und eine Meldung nennt den Platz. Das Bild ist eine PNG-Datei im Ordner <code>snapshots</code> des Datenordners oder im Snapshot-Ordner, den du unter Einstellungen, Aufnahme wählst.</p>
+<p>Nimm ihn, um einen guten Moment eines Rückkopplungs-Effekts festzuhalten und später als Standbild zurückzuholen.</p>
 <h2 id="record-offline"><a class="anchor" href="#record-offline" aria-label="Link">#</a>Offline-Render</h2>
-<p>Die Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render macht ein Video der Show in ihrem eigenen Tempo, Bild für Bild, sodass dieselbe Show zweimal dieselben Bilder ergibt, und eine Warteschlange lässt mehrere Renderings nacheinander laufen. Er nutzt denselben Encoder wie die Aufnahme und ist aus, bis du ihn erlaubst.</p>
-<p>Öffne Ausgabe, Offline-Render ... und setze den Haken bei Offline-Rendern erlauben. Wähle auf dem Reiter Neuer Job den Namen, das Format, die Größe, die Bildrate, die Qualität, den Start und die Länge in Sekunden und den Ton, dann Zur Warteschlange hinzufügen. Der Job behält eine Kopie der Show, wie sie jetzt ist, du kannst also weiterarbeiten. Die Warteschlange Job für Job abarbeiten startet den ersten Job; ein Job lässt sich auch einzeln aus der Warteschlange starten.</p>
-<p><strong>Ton.</strong> Demo-Signal ist das virtuelle Signal des Programms, das sich mit dem Beat bewegt. Stille gibt den audio-reaktiven Teilen nichts. WAV-Datei nimmt eine Datei, die die audio-reaktiven Teile antreibt und der Ton des Videos wird. Der Live-Audioeingang wird nie benutzt.</p>
-<p><strong>Optionen.</strong> Zeitleiste abspielen spielt deine Keyframes und Cues ab der Startzeit. Einlauf-Bilder laufen vor dem Start, damit Feedback und Partikel gefüllt sind, und werden nicht gespeichert. Transparenter Hintergrund behält die Transparenz von Ebenen im normalen Mischmodus und braucht ProRes 4444, HAP Alpha, FFV1 oder VP9. Auch rendern, wenn Dateien fehlen rendert fehlende Bilder, Videos und Modelle als nichts, sonst startet der Job nicht.</p>
-<p><strong>Während ein Job läuft.</strong> Ein kleines Fenster zeigt Fortschritt, Tempo, Restzeit und Speicher, mit Pause, Fortsetzen und Rendern abbrechen. Die Ausgabefenster zeigen den Render, und die Show ist gesperrt: MIDI, OSC und die Webseite warten, bis der Job fertig ist. Nutze es nicht während eines Auftritts.</p>
-<p><strong>Die Warteschlange.</strong> Bis zu 64 Jobs, einer nach dem anderen. Du kannst Jobs verschieben, entfernen, pausieren, abbrechen und erneut versuchen und die fertigen löschen. Jeder Job hat einen Bericht mit den Zählern und den Befunden. Die Warteschlange wird gespeichert, und ein Job, der beim Beenden des Programms lief, kommt als Unterbrochen zurück. Erneut versuchen startet ihn beim ersten Bild.</p>
-<p><strong>Was gleich bleibt und was nicht.</strong> Auf demselben Computer, derselben Grafikkarte und demselben Treiber ergibt dieselbe Show dieselben Bilder. Jedes Bild wartet, bis Text, Bilder, 3D-Szenen und Videobilder bereit sind. Clips von NDI, Kameras, Streams und Spout lassen sich nicht reproduzieren und werden als nichts gerendert, Plugin-Quellen, Personenerkennung und Optical Flow gehören nicht zum Versprechen, GPU-Partikel können auf einer anderen Karte anders runden, und ein Hardware-Encoder kann für dieselben Bilder andere Bytes schreiben. Der Bericht nennt, was für deine Show gilt. Die Transparenz erreicht die Mischmodi ab Subtract, Deck-Übergänge und die Master-Farbkorrektur nicht.</p>
-<p><strong>Grenzen.</strong> Ein Job stoppt mit einem Fehler, wenn das Programm mehr Speicher braucht als das Limit (anfangs 3.072 MB) oder wenn die Platte fast voll ist. Höchstens 3840 x 2160 Pixel, 6 Stunden und 1.500.000 Bilder pro Job.</p>
-<aside class="note tip"><strong class="note-label">Tipp</strong><p>Probiere zuerst einen kurzen Job von ein paar Sekunden. Das Fenster zeigt die geschätzte Dateigröße und warnt, wenn im Ordner vielleicht nicht genug Platz ist.</p></aside>
+<p>Eine Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render rechnet ein Video in seinem eigenen Tempo aus, Bild für Bild. Kein Bild geht verloren, und dieselbe Show ergibt zweimal dasselbe Video. Solange er läuft, ist die Show gesperrt, mach das also nicht während eines Auftritts.</p>
+<h3 id="offline-steps"><a class="anchor" href="#offline-steps" aria-label="Link">#</a>Schritt für Schritt</h3>
+<ol><li>Öffne Ausgabe, Offline-Render ... und hak Offline-Rendern erlauben an.</li><li>Wähl auf dem Reiter Neuer Job den Namen, das Format, die Größe, die Bildrate, die Qualität sowie Start und Länge in Sekunden.</li><li>Wähl den Ton. WAV-Datei bewegt die Reaktionen und wird der Ton des Videos. Demo-Signal geht nur mit dem Beat. Stille gibt den Reaktionen nichts.</li><li>Wähl die Optionen aus der Tabelle unten.</li><li>Drück Zur Warteschlange hinzufügen. Der Job behält eine Kopie der Show, wie sie jetzt ist, du kannst also weiterarbeiten.</li><li>Drück Die Warteschlange Job für Job abarbeiten, oder starte einen einzelnen Job in der Warteschlange.</li></ol>
+<p>Ein kleines Fenster zeigt Fortschritt, Restzeit und Speicher, mit Pause, Fortsetzen und Rendern abbrechen.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td>Zeitleiste abspielen</td><td>Spielt deine Keyframes und Cues ab der Startzeit</td></tr><tr><td>Shadern einen Timecode geben</td><td>Lässt einen Timecode ab der Startzeit laufen, für Shows, deren Zeitleiste, Shader oder Regler dem Timecode folgen</td></tr><tr><td>Einlauf-Bilder</td><td>Bilder vor dem Start, 0 bis 600, damit Rückkopplung und Partikel gefüllt sind. Sie werden nicht gespeichert</td></tr><tr><td>Transparenter Hintergrund</td><td>Behält die Transparenz, braucht ProRes 4444, HAP Alpha, FFV1 oder VP9</td></tr><tr><td>Auch rendern, wenn Dateien fehlen</td><td>Fehlende Dateien bleiben leer. Ohne den Haken startet der Job nicht</td></tr></tbody></table></div>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Probier zuerst einen kurzen Job von ein paar Sekunden. Das Fenster zeigt die geschätzte Dateigröße und warnt, wenn die Platte vielleicht zu klein ist.</p></aside>
 <h2 id="offline-clip"><a class="anchor" href="#offline-clip" aria-label="Link">#</a>Einen Clip rendern</h2>
-<p>Klick mit rechts auf eine Zelle mit einem Clip und wähl Diesen Clip als Videodatei rendern.... NyrexVJ stellt einen Auftrag in die Offline-Warteschlange, der nur diesen Clip mit den Effekten seines Layers auf einer sonst leeren Komposition rendert. Das Fenster Offline-Render öffnet sich auf dem Reiter Warteschlange, und der Auftrag läuft wie jeder andere.</p>
+<p>Klick mit rechts auf eine Zelle mit einem Clip und wähl Diesen Clip als Videodatei rendern.... NyrexVJ stellt einen Auftrag in die Offline-Warteschlange, der nur diesen Clip mit den Effekten seiner Ebene auf einer sonst leeren Komposition rendert. Das Fenster Offline-Render öffnet sich auf dem Reiter Warteschlange, und der Auftrag läuft wie jeder andere.</p>
 <ul><li>Die Länge ist die Länge des Clips geteilt durch sein Tempo. Ein Clip ohne feste Länge, etwa ein Shader oder ein Text, rendert 10 Sekunden.</li><li>Format, Größe, Bildrate und Ordner kommen aus dem Fenster Offline-Render, so wie sie dort eingestellt sind.</li><li>Nimm es, um einen erzeugten Clip in ein Video zu verwandeln, das auf einem Rechner ohne NyrexVJ läuft, oder um schwere Effekte in eine Datei zu backen.</li></ul>
 <h2 id="offline-same"><a class="anchor" href="#offline-same" aria-label="Link">#</a>Was ein Rendern wiederholbar macht</h2>
-<p>Ein Job ist so gebaut, dass dieselbe Show, dieselben Optionen und derselbe Computer, dieselbe Grafikkarte und derselbe Treiber dieselben Bilder ergeben.</p>
-<ul><li>Das Rendern besitzt die Uhr. Bild n ist die Zeit Start + n / Bildrate, aus der Nummer berechnet und nie aufaddiert, ein langer Job driftet also nicht. Nichts, was gezeichnet wird, liest die Wanduhr.</li><li>Jedes Bild wartet auf seine Bilder: Text, Bilder, 3D-Szenen, Generatoren und Videobilder. Das Warten ist auf 20 Sekunden pro Clip und 8 Sekunden pro Videobild begrenzt. Wartezeiten und Zeitüberschreitungen stehen im Bericht als Wartezeiten beim Laden und Zeitüberschreitungen beim Laden.</li><li>Die Beat-Clock wird auf manuell mit dem Tempo der Show gesetzt und auf die Startzeit bewegt. Sie folgt während des Jobs weder MIDI-Clock noch Pro DJ Link noch dem Audio.</li><li>Feedback, Shader und Partikel starten kalt. Die Einlauf-Bilder füllen sie auf definierte Weise.</li><li>Eine WAV-Datei (PCM oder Float, 1 bis 16 Kanäle, 8 bis 384 kHz) wird zu Mono gemischt, in die genauen Samples jedes Bildes geschnitten und mit demselben Analysator wie der Live-Eingang analysiert. Eine Datei, die kürzer ist als der Job, endet in Stille.</li><li>Die Show ist gesperrt. MIDI, OSC und die Web-Oberfläche warten. Netzwerk-Sync, die DJ-Show und Ereignis-Regeln, die auf Live-Eingänge hören, laufen nicht.</li><li>Der Encoder verwirft nie ein Bild. In einem Job wartet das Rendern auf einen freien Platz, eine langsame Platte ändert also das Tempo und nicht die Bilder.</li></ul>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Clips von NDI, Kamera, Stream oder Spout</td><td>Übersprungen. Sie werden als nichts gerendert und als Übersprungene Live-Clips gezählt</td></tr><tr><td>Plugin-Quellen und Plugin-Modulation</td><td>Nicht von der Offline-Uhr angetrieben und nicht Teil des Versprechens</td></tr><tr><td>Personenerkennung</td><td>Für den Job ausgeschaltet</td></tr><tr><td>Optical-Flow-Interpolation</td><td>Für den Job ausgeschaltet</td></tr><tr><td>GPU-Partikel</td><td>Nur auf demselben Computer, derselben Grafikkarte und demselben Treiber gleich</td></tr><tr><td>Video mit variabler Bildrate oder beschädigtem Index</td><td>Ein Bild kann auf einem Nachbarn landen. Es wird als Nicht exakte Videobilder gezählt</td></tr><tr><td>Hardware-Encoder (NVENC, Quick Sync, AMF)</td><td>Die Bilder vor dem Encoder bleiben gleich, aber die Bytes der Datei können abweichen</td></tr><tr><td>Eine andere Grafikkarte oder ein anderer Treiber</td><td>Farben können anders runden</td></tr><tr><td>Timecode-Eingang</td><td>Der Job nutzt seine eigene Startzeit</td></tr></tbody></table></div>
-<p>Das Versprechen sind die Bilder auf demselben Computer. Es sind nicht dieselben Bytes von jedem Encoder und nicht dieselben Bytes auf jeder Maschine.</p>
+<p>Auf demselben Computer, derselben Grafikkarte und demselben Treiber ergibt dieselbe Show dieselben Bilder. Dafür bestimmt der Render die Uhr, wartet, bis jeder Text, jedes Bild, jede 3D-Szene und jedes Videobild bereit ist, und stellt den Beat auf das Tempo der Show.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Clips von NDI, Kamera, Stream oder Spout</td><td>Übersprungen. Sie werden als nichts gerendert und im Bericht gezählt</td></tr><tr><td>Plugin-Quellen, Personenerkennung, optischer Fluss</td><td>Nicht Teil des Versprechens, Personenerkennung und optischer Fluss sind während des Jobs aus</td></tr><tr><td>MIDI, OSC, die Web-Oberfläche, Netzwerk-Sync und die DJ-Show</td><td>Warten, bis der Job fertig ist</td></tr><tr><td>Ein Video mit variabler Bildrate</td><td>Ein Bild kann auf einem Nachbarn landen. Der Bericht zählt das</td></tr><tr><td>Eine andere Grafikkarte oder ein anderer Treiber</td><td>Farben und Partikel können etwas abweichen</td></tr><tr><td>Ein Encoder auf der Grafikkarte</td><td>Die Bilder sind gleich, die Bytes der Datei können abweichen</td></tr></tbody></table></div>
+<p>Eine WAV-Datei, die kürzer ist als der Job, endet in Stille.</p>
 <h2 id="offline-alpha"><a class="anchor" href="#offline-alpha" aria-label="Link">#</a>Transparenz im Render</h2>
-<p>Mit Transparenter Hintergrund löscht die Engine mit Alpha 0, und der letzte Schritt schreibt Farbe und Alpha unverändert statt Alpha 1. Ebenen im normalen Mischmodus behalten ihr Alpha und ihre Deckkraft: Eine Ebene mit halber Deckkraft ergibt Alpha 128 mit derselben Farbe wie die volle Ebene. Diese schreiben weiterhin undurchsichtige Pixel, und der Bericht sagt es:</p>
-<ul><li>Die Mischmodi ab Subtract.</li><li>Deck-Übergänge.</li><li>Die Farbkorrektur des Masters.</li><li>Master- und Gruppen-Effekte, die Alpha nur so weit durchreichen wie jeder Effekt, und die Licht-Effekte eines Layers, die Licht in die leere Fläche werfen.</li></ul>
-<p>Live-Spout, NDI, die Ausgabefenster und die Live-Aufnahme bleiben unverändert. Eine transparente Szene sieht man dort über Schwarz.</p>
+<p>Mit Transparenter Hintergrund behält das Video die Transparenz deiner Ebenen. Ebenen im normalen Mischmodus behalten ihre Transparenz und ihre Deckkraft. Diese Dinge schreiben trotzdem deckende Pixel, und der Bericht sagt es:</p>
+<ul><li>Die Mischmodi ab Subtrahieren.</li><li>Deck-Übergänge.</li><li>Die Farbkorrektur des Masters.</li><li>Effekte, die die leere Fläche füllen, siehe <a href="effects.html#effect-alpha">Transparente Flächen</a>.</li></ul>
 <h2 id="offline-queue"><a class="anchor" href="#offline-queue" aria-label="Link">#</a>Die Warteschlange im Detail</h2>
-<ul><li>Die Zustände sind Wartet, Wird gerendert, Pausiert, Fertig, Fehlgeschlagen, Abgebrochen und Unterbrochen. Pause hält das Rendern an und lässt den Encoder offen. Rendern abbrechen stoppt es und löscht die Datei.</li><li>Ein Job lässt sich nach oben und unten verschieben, entfernen (nicht, solange er läuft) und nach Fehlgeschlagen, Abgebrochen, Unterbrochen oder Fertig erneut versuchen. Fertige Jobs entfernen löscht die fertigen.</li><li>Die Warteschlange Job für Job abarbeiten ist beim Programmstart aus. Ein Job läuft nur, wenn du ihn startest oder dies einschaltest.</li><li>Die Warteschlange wird als <code>offline_queue.json</code> im Datenordner gespeichert, nach jeder Änderung und alle fünf Sekunden, solange ein Job läuft. Eine Datei, die nicht gelesen werden kann, bleibt als <code>offline_queue.json.damaged</code> erhalten.</li><li>Nach einem Absturz oder Stromausfall kommt ein Job, der lief oder pausiert war, als Unterbrochen zurück, und die Warteschlange ist angehalten. Erneut versuchen startet ihn beim ersten Bild, weil sich ein halb geschriebenes Video nicht aus der Mitte fortsetzen lässt.</li><li>Jeder Job hat einen Bericht: den Zustand, die Größe, die Bilder, die Renderzeit, die Datei, die Zähler (Wartezeiten beim Laden, Zeitüberschreitungen beim Laden, Übersprungene Live-Clips, Nicht exakte Videobilder), die Befunde der Prüfung vor dem Job und den Fehlertext.</li><li>Einen Job zu starten wird abgelehnt, solange eine Live-Aufnahme läuft. Ein Job, der wegen einer vollen Platte, eines Schreibfehlers, der Speichergrenze oder einer fehlenden Datei scheitert, wird mit dem Fehlertext als Fehlgeschlagen markiert, die Teildatei wird entfernt, und der nächste Job läuft.</li></ul>
+<ul><li>Die Zustände sind Wartet, Wird gerendert, Pausiert, Fertig, Fehlgeschlagen, Abgebrochen und Unterbrochen.</li><li>Ein Job lässt sich verschieben, entfernen und erneut versuchen. Fertige Jobs entfernen löscht die fertigen.</li><li>Die Warteschlange wird gespeichert. Nach einem Absturz oder Stromausfall kommt ein laufender Job als Unterbrochen zurück, und Erneut versuchen startet ihn beim ersten Bild.</li><li>Jeder Job hat einen Bericht mit Zustand, Renderzeit, Datei, Zählern und Fehlertext.</li><li>Solange eine Live-Aufnahme läuft, startet kein Job. Schlägt ein Job fehl, wird die Teildatei entfernt, und der nächste läuft.</li></ul>
 <h2 id="offline-limits"><a class="anchor" href="#offline-limits" aria-label="Link">#</a>Offline-Grenzen und Einstellungen</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Grenze</th><th scope="col">Wert</th></tr></thead><tbody><tr><td>Speicher</td><td>Der Job bricht mit einem Fehler ab, wenn das ganze Programm mehr als die Grenze belegt: anfangs 3.072 MB, 512 bis 65.536 MB. Du stellst sie als Speichergrenze in MB ein. Sie wird alle 12 Bilder geprüft</td></tr><tr><td>Platte</td><td>Der Encoder stoppt den Job, wenn weniger als 256 MiB frei sind. Das Fenster warnt früher</td></tr><tr><td>Bilder</td><td>Höchstens 1.500.000 pro Job</td></tr><tr><td>Zeit</td><td>Der Start bis zu 24 Stunden, die Länge 0,05 Sekunden bis 6 Stunden</td></tr><tr><td>Größe</td><td>Höchstens 3840 x 2160 Pixel insgesamt, mindestens 16</td></tr><tr><td>Show in einem Job</td><td>Höchstens 4 MiB</td></tr><tr><td>Warteschlange</td><td>Höchstens 64 Jobs, einer läuft zur Zeit</td></tr></tbody></table></div>
-<p>Einlauf-Bilder können 0 bis 600 sein. Der Ordner ist <code>offline</code> im Datenordner, außer du tippst einen anderen. Eine Datei wird nach dem Job und seiner Nummer benannt, und eine vorhandene Datei wird nie überschrieben. Vier Werte stehen in <code>settings.json</code> und werden nur geschrieben, wenn sie von den Standardwerten abweichen.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Schlüssel</th><th scope="col">Standard</th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td><code>offlineEnabled</code></td><td><code>false</code></td><td>Erlaubt Jobs</td></tr><tr><td><code>offlineTickMs</code></td><td>24</td><td>Arbeit pro Schritt in Millisekunden (4 bis 200), bevor das Fenster dran ist</td></tr><tr><td><code>offlineMemoryMb</code></td><td>3072</td><td>Die Speichergrenze in Megabyte (512 bis 65.536)</td></tr><tr><td><code>offlineFolder</code></td><td>leer</td><td>Der Ordner für die Dateien. Leer heißt <code>offline</code> im Datenordner</td></tr></tbody></table></div>
-<h2 id="record-tried"><a class="anchor" href="#record-tried" aria-label="Link">#</a>Was gemessen und nicht probiert wurde</h2>
-<ul><li>Die Zahlen stammen vom Software-Renderer (Mesa llvmpipe) eines Linux-Containers mit zwei Kernen. Sie sagen nichts über eine Grafikkarte. Bei 1920 x 1080 mit einer Show, die dort mit etwa 6 Bildern pro Sekunde lief, waren die Prozessor-Formate ProRes 422 HQ und ProRes 4444 langsamer als die Show und verwarfen 13 und 34 von 90 Bildern. Die anderen Formate verwarfen keins. Die Show rendete weiter, dafür ist die Regel gedacht, zu verwerfen statt zu warten.</li><li>In kurzen Testjobs von wenigen Bildern lief der Offline-Render auf dieser Maschine mit 9,3 Bildern pro Sekunde bei 1080p und 2,1 Bildern pro Sekunde bei 4K. Das sagt nichts über einen Show-Computer. <code>NyrexVJ --offline-selftest</code> wiederholt die Prüfung mit Software-OpenGL und endet mit 0 oder 1.</li><li>Nie probiert: eine echte Grafikkarte mit ihren Treibern, NVENC, Quick Sync und AMF, eine Aufnahme oder ein Render unter Windows (die Aufnahme-Tests laufen dort im automatischen Build, aber niemand hat eine Aufnahme gestartet), ein Tongerät, das eine Stunde läuft, ein Laufwerk, das während einer Aufnahme entfernt wird, eine Aufnahme neben VRChat, 4K auf echter Hardware und die Dateien in anderen Playern und Schnittprogrammen. Sie wurden nur mit FFmpeg dekodiert.</li><li>Für den Offline-Render ebenfalls nie probiert: NDI-, Kamera-, Stream- und Spout-Clips mit einer echten Quelle, Plugin-Quellen, ein Job über mehrere Stunden, eine volle Platte während eines Jobs (nur die Live-Prüfung des Encoders wurde getestet) und ein Stromausfall während eines Jobs.</li></ul>
-<nav class="pager" aria-label="Pager"><a class="prev" href="color.html"><small>Zurück</small><span>Farbe: LUTs, HDR-Videos und die Anzeige</span></a><a class="next" href="control.html"><small>Weiter</small><span>Steuerung: MIDI, OSC und die Webseite</span></a></nav>
+<div class="tablewrap"><table><thead><tr><th scope="col">Grenze</th><th scope="col">Wert</th></tr></thead><tbody><tr><td>Speicher</td><td>Der Job bricht ab, wenn das Programm mehr belegt als die Speichergrenze in MB: anfangs 3.072, 512 bis 65.536</td></tr><tr><td>Platte</td><td>Der Job bricht ab, wenn weniger als 256 MiB frei sind</td></tr><tr><td>Länge</td><td>Der Start bis zu 24 Stunden, die Länge 0,05 Sekunden bis 6 Stunden, höchstens 1.500.000 Bilder</td></tr><tr><td>Größe</td><td>Höchstens 3840 x 2160 Pixel insgesamt</td></tr><tr><td>Warteschlange</td><td>Höchstens 64 Jobs, einer läuft zur Zeit</td></tr></tbody></table></div>
+<p>Die Dateien kommen in den Ordner <code>offline</code> im Datenordner, außer du wählst einen anderen. Eine vorhandene Datei wird nie überschrieben. Die Einstellungen stehen in <code>settings.json</code> unter diesen Schlüsseln:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Schlüssel</th><th scope="col">Standard</th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td><code>offlineEnabled</code></td><td><code>false</code></td><td>Erlaubt Jobs</td></tr><tr><td><code>offlineTickMs</code></td><td>24</td><td>Arbeit pro Schritt in Millisekunden (4 bis 200), bevor das Fenster dran ist</td></tr><tr><td><code>offlineMemoryMb</code></td><td>3072</td><td>Die Speichergrenze in Megabyte</td></tr><tr><td><code>offlineFolder</code></td><td>leer</td><td>Der Ordner für die Dateien</td></tr></tbody></table></div>
+<h2 id="record-tried"><a class="anchor" href="#record-tried" aria-label="Link">#</a>Was nicht ausprobiert wurde</h2>
+<p>Die Formate wurden auf einem Computer ohne Grafikkarte getestet, und die Dateien wurden mit FFmpeg abgespielt. Die Encoder der Grafikkarte, eine sehr lange Aufnahme und ein Laufwerk, das während der Aufnahme abgezogen wird, haben die Maintainer nicht ausprobiert. Nimm vor dem Event ein paar Minuten mit deiner echten Show auf und spiel die Datei in dem Programm ab, in dem du sie brauchst.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="record-render.html"><small>Zurück</small><span>Set aufnehmen oder Video rendern</span></a><a class="next" href="vrsl-light.html"><small>Weiter</small><span>VRSL-Licht durch das Bild</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

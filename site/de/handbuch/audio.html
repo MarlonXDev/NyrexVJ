@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Audio und Musik - NyrexVJ-Handbuch</title>
-<meta name="description" content="Wähle die Quelle im Abschnitt Audio-Eingang des Status-Fensters, oder unter Einstellungen, Audio, oder im Menü Audio.">
+<meta name="description" content="NyrexVJ hört auf die Musik und lässt das Bild mitgehen. Dieses Kapitel zeigt, wie du den Ton wählst, auf den es hört, wie du die Analyse einstellst und was du tust, wenn...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,56 +19,45 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/audio.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/audio.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -76,40 +65,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html" aria-current="page">Audio und Musik</a>
 <ul><li><a href="#sources">Eine Quelle wählen</a></li><li><a href="#devices">Geräte auf jedem System</a></li><li><a href="#analysis">Analyse-Einstellungen</a></li><li><a href="#how-it-hears">Was die Analyse misst</a></li><li><a href="#audio-reference">Alle Audio-Einstellungen auf einen Blick</a></li><li><a href="#multi-input">Mehrere Eingänge und ein Mix</a></li><li><a href="#beat-sources">Woher das Tempo kommt</a></li><li><a href="#clip-audio">Ton von Clips</a></li><li><a href="#making-react">Visuals reagieren lassen</a></li><li><a href="#audio-problems">Wenn etwas nicht geht</a></li></ul>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -117,27 +128,49 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,42 +178,30 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -188,40 +209,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html" aria-current="page">Audio und Musik</a>
 <ul><li><a href="#sources">Eine Quelle wählen</a></li><li><a href="#devices">Geräte auf jedem System</a></li><li><a href="#analysis">Analyse-Einstellungen</a></li><li><a href="#how-it-hears">Was die Analyse misst</a></li><li><a href="#audio-reference">Alle Audio-Einstellungen auf einen Blick</a></li><li><a href="#multi-input">Mehrere Eingänge und ein Mix</a></li><li><a href="#beat-sources">Woher das Tempo kommt</a></li><li><a href="#clip-audio">Ton von Clips</a></li><li><a href="#making-react">Visuals reagieren lassen</a></li><li><a href="#audio-problems">Wenn etwas nicht geht</a></li></ul>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -229,95 +272,124 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Musik und Bewegung</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / Ton und Beat</p>
 <h1>Audio und Musik</h1>
-<p class="meta">Kapitel 21 von 47 &middot; 13 Min. Lesezeit</p>
+<p class="meta">Kapitel 16 von 60 &middot; 11 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#sources">Eine Quelle wählen</a><a href="#devices">Geräte auf jedem System</a><a href="#analysis">Analyse-Einstellungen</a><a href="#how-it-hears">Was die Analyse misst</a><a href="#audio-reference">Alle Audio-Einstellungen auf einen Blick</a><a href="#multi-input">Mehrere Eingänge und ein Mix</a><a href="#beat-sources">Woher das Tempo kommt</a><a href="#clip-audio">Ton von Clips</a><a href="#making-react">Visuals reagieren lassen</a><a href="#audio-problems">Wenn etwas nicht geht</a></nav>
+<p>NyrexVJ hört auf die Musik und lässt das Bild mitgehen. Dieses Kapitel zeigt, wie du den Ton wählst, auf den es hört, wie du die Analyse einstellst und was du tust, wenn die Anzeigen stillstehen.</p>
+<p>Dazu passen: <a href="one-program-sound.html">Nur den Ton eines Programms</a>, <a href="modulation.html">Makros, LFOs und das Beat-Raster</a>, <a href="sync.html">Show-Sync und Timecode</a> für ein Tempo aus einem DJ-Programm und <a href="video.html#clip-sound">Clip-Ton</a> für den Ton, den deine eigenen Clips machen.</p>
 <h2 id="sources"><a class="anchor" href="#sources" aria-label="Link">#</a>Eine Quelle wählen</h2>
-<p>Wähle die Quelle im Abschnitt Audio-Eingang des Status-Fensters, oder unter Einstellungen, Audio, oder im Menü Audio.</p>
+<p>Wähl die Quelle im Abschnitt Audio-Eingang des Status-Fensters, oder unter Einstellungen, Audio, oder im Menü Audio.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Quelle</th><th scope="col">Worauf sie hört</th></tr></thead><tbody><tr><td>Systemaudio</td><td>Alles, was dein Computer abspielt, zum Beispiel Rekordbox, Serato, Spotify oder ein Browser. Unter Linux ist das Systemaudio (Standardausgabe) und jede Monitor-Quelle von PulseAudio oder PipeWire</td></tr><tr><td>Eingang</td><td>Ein Mikrofon oder ein Line-In. Unter Linux der Standardeingang und jede andere PulseAudio- oder PipeWire-Quelle</td></tr><tr><td>Demo-Signal</td><td>Ein eingebauter Beat, damit du Looks ohne Musik bauen kannst</td></tr><tr><td>Aus</td><td>Nichts. Clips und Effekte folgen stattdessen dem BPM-Takt</td></tr></tbody></table></div>
 <p>Das Audio-Fenster ist ein Reiter in der Reiterleiste des Browsers. Es zeigt das Live-Spektrum, die Anzeigen für Bass, Mitten, Höhen und Pegel, die Beat-Erkennung und ein erkanntes Tempo. Liefert das gewählte Gerät einige Sekunden lang keinen Ton, sagen das das Status-Fenster und die Statusleiste und schlagen vor, etwas abzuspielen oder eine andere Quelle zu wählen.</p>
 <figure class="shot"><a href="../../assets/manual/de/audio-tab.webp"><img src="../../assets/manual/de/audio-tab.webp" width="350" height="417" loading="lazy" alt="Das Audio-Fenster mit Spektrum und den Anzeigen für Bass, Mitten, Höhen und Pegel"></a><figcaption>Das Audio-Fenster mit Spektrum und den Anzeigen für Bass, Mitten, Höhen und Pegel</figcaption></figure>
 <h2 id="devices"><a class="anchor" href="#devices" aria-label="Link">#</a>Geräte auf jedem System</h2>
-<p>Dieselbe Liste erscheint im Abschnitt Audio-Eingang des Status-Fensters, unter Einstellungen, Audio und im Menü Audio. Ein Eintrag heißt Systemaudio: Name für das, was ein Gerät abspielt, und Eingang: Name für das, was es aufnimmt. Geräte aktualisieren im Menü Audio sucht neu, zum Beispiel nachdem du ein Interface angesteckt hast. Ein Gerät, das du gewählt hast, kommt beim nächsten Start wieder; ist es dann nicht da, schreibt NyrexVJ das ins Log und verbindet es nicht. Das Demo-Signal ist ein eingebauter Beat, der dem Tempo im BPM-Feld folgt. Es macht keinen Ton und wird nicht gemerkt. Starte mit <code>--audio-demo</code>, wenn du es jedes Mal haben willst, siehe <a href="cli.html#cli-common">Die Befehlszeile</a>.</p>
-<ul><li><strong>Windows.</strong> Jedes Wiedergabegerät steht als Systemaudio in der Liste und wird mit WASAPI-Loopback aufgenommen, du kannst also hören, was dieses Gerät abspielt, ohne ein Kabel. Jedes Aufnahmegerät steht als Eingang in der Liste.</li><li><strong>Linux.</strong> NyrexVJ nimmt über PulseAudio oder PipeWire auf. Die Bibliotheken <code>libpulse-simple.so.0</code> und <code>libpulse.so.0</code> lädt es erst zur Laufzeit, das Programm startet also auch ohne sie. Die Liste beginnt mit Default input und System audio (default output), danach kommen die anderen Quellen des Systems. Eine Quelle, deren Name auf <code>.monitor</code> endet, zählt als Systemaudio, jede andere als Eingang. Diese Namen bleiben auch in einer deutschen Oberfläche englisch. Fehlt eine Bibliothek oder läuft kein Sound-Server, lautet die Meldung: "PulseAudio is not available (libpulse-simple.so.0 not found). Install PulseAudio or PipeWire with its PulseAudio server." Die Umgebungsvariable <code>NYREXVJ_PULSE_LIB</code> kann die Bibliotheksdatei nennen, die stattdessen benutzt wird.</li><li><strong>Andere Systeme.</strong> Die Aufnahme von einem Gerät ist nicht gebaut. Wer eines wählt, bekommt gesagt, dass es Audioaufnahme nur unter Windows gibt. Aus und das Demo-Signal gehen weiterhin.</li></ul>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Unter Linux endet das Audio-Fenster noch immer mit einer Zeile, die sagt, die Aufnahme von Geräten gebe es nur unter Windows. Diese Zeile ist dort veraltet, die Aufnahme läuft über PulseAudio oder PipeWire. Die Wahl von Links oder Rechts auf einem echten PulseAudio- oder Windows-Gerät wurde noch nicht gemessen.</p></aside>
+<p>Dieselbe Liste erscheint im Abschnitt Audio-Eingang des Status-Fensters, unter Einstellungen, Audio und im Menü Audio. Ein Eintrag heißt Systemaudio: und ein Name für das, was ein Gerät abspielt, und Eingang: und ein Name für das, was es aufnimmt. Geräte aktualisieren im Menü Audio sucht neu, zum Beispiel nachdem du ein Interface angesteckt hast. Das Gerät, das du wählst, kommt beim nächsten Start wieder.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">System</th><th scope="col">Was du wählen kannst</th></tr></thead><tbody><tr><td>Windows</td><td>Jedes Wiedergabegerät als Systemaudio, ohne Kabel, und jedes Aufnahmegerät als Eingang</td></tr><tr><td>Linux</td><td>Alles, was PulseAudio oder PipeWire anbietet. Eine Quelle, deren Name auf <code>.monitor</code> endet, zählt als Systemaudio. Diese Namen bleiben auch in einer deutschen Oberfläche englisch</td></tr><tr><td>macOS</td><td>Eingänge wie ein Mikrofon, ein Audio-Interface oder ein virtuelles Audiokabel</td></tr></tbody></table></div>
+<p>Das Demo-Signal ist ein eingebauter Beat, der dem BPM-Feld folgt. Es macht keinen Ton und wird nicht gemerkt. Starte mit <code>--audio-demo</code>, wenn du es jedes Mal haben willst, siehe <a href="cli.html#cli-common">Die Befehlszeile</a>.</p>
+<p>Sagt die Meldung unter Linux, dass PulseAudio nicht da ist, installier PulseAudio oder PipeWire mit seinem PulseAudio-Server. Die Umgebungsvariable <code>NYREXVJ_PULSE_LIB</code> kann die Bibliotheksdatei nennen, die stattdessen benutzt wird. ASIO ist nicht eingebaut, weil die Lizenz nicht passt, und die Abtastrate ist 48 kHz.</p>
 <h2 id="analysis"><a class="anchor" href="#analysis" aria-label="Link">#</a>Analyse-Einstellungen</h2>
-<p>Verstärkung hebt oder senkt den Pegel, den die Analyse sieht, Glättung macht die Bänder ruhiger, und Beat-Schwelle bestimmt, wie leicht ein Beat gefunden wird. Du findest sie im Audio-Fenster und unter Einstellungen, Audio. Wenn die Anzeigen dauernd oben anschlagen, senk die Verstärkung, und wenn in jedem Geräusch ein Beat gefunden wird, senk die Empfindlichkeit.</p>
-<p>Erkanntes Tempo zeigt die Schätzung, und Verwenden übernimmt sie als Tempo. BPM mit Audio synchronisieren hält das Tempo dauerhaft am erkannten Beat. Das klappt am besten mit Musik mit klarer Kick. Für eine gleichmäßige Show mit einem DJ ist es oft besser, das Tempo selbst zu tappen oder einer Clock zu folgen, siehe <a href="sync.html">Show-Sync und Timecode</a>.</p>
-<p>Auf derselben Seite gibt es einen Abschnitt <strong>Beat-Verfolgung</strong> mit drei weiteren Dingen. Das Feld <strong>Beat-Verfolgung</strong> wählt das Verfahren: <strong>Klassisch</strong> ist der Erkenner, der immer da war, <strong>Verbessert</strong> ergänzt einen Tracker, der das Tempo aus jedem Schlag der letzten zehn Sekunden findet, sodass eine fehlende Kick ihn nicht aus dem Takt bringt. Er zeigt, ob er eingerastet ist, die Tempo-Sicherheit und die Beat-Sicherheit, und solange er eingerastet ist, kommen die Beats auf einem gleichmäßigen Raster, das eine kurze Pause überbrückt und nach anderthalb Sekunden Stille anhält. Klassisch bleibt die Vorgabe, und damit ist nichts anders als in der Version davor.</p>
-<p>Bei Verbessert verschiebt <strong>Audio-Latenz</strong> (-250 bis +250 ms) die Beats mit einem positiven Wert früher und mit einem negativen später. Nimm sie, wenn dein Audio-Interface oder ein Loopback hinterherhinkt, und schau auf Bild und Ton, bis beides zusammenpasst. <strong>Trennung Bass und Mitten</strong> und <strong>Trennung Mitten und Höhen</strong> verschieben die Grenzen der drei Bänder, am Anfang 150 Hz und 2000 Hz, für beide Verfahren. <strong>Kanal</strong> wählt Mischung, Links oder Rechts bei Geräten mit zwei Kanälen; das Feld ist beim Demo-Signal und bei Eingängen, die das nicht können, grau, und eine Änderung startet die Aufnahme des Geräts neu.</p>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Der Tracker wurde mit synthetischen Stücken getestet, noch nicht mit echten DJ-Mixen und nicht unter Windows. Ein Stück ohne gleichmäßigen Beat bekommt eine niedrige Sicherheit, und unter einem Viertel davon kommen die Beats wieder vom klassischen Erkenner.</p></aside>
+<p>Du findest die Einstellungen im Audio-Fenster und unter Einstellungen, Audio.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Was sie macht</th><th scope="col">Wann du sie änderst</th></tr></thead><tbody><tr><td>Verstärkung</td><td>Hebt oder senkt den Pegel, den die Analyse sieht</td><td>Senk sie, wenn die Anzeigen dauernd oben anschlagen</td></tr><tr><td>Glättung</td><td>Macht die Bänder ruhiger</td><td>Heb sie, wenn das Bild zu nervös ist</td></tr><tr><td>Beat-Schwelle</td><td>Wie leicht ein Beat gefunden wird</td><td>Senk sie, wenn in jedem Geräusch ein Beat gefunden wird</td></tr></tbody></table></div>
+<h3 id="analysis-tempo"><a class="anchor" href="#analysis-tempo" aria-label="Link">#</a>Das Tempo aus der Musik</h3>
+<p>Erkanntes Tempo zeigt die Schätzung, und Verwenden übernimmt sie einmal. BPM mit Audio synchronisieren hält das Tempo dauerhaft am erkannten Beat. Das klappt am besten mit Musik mit klarer Kick. Für eine gleichmäßige Show mit einem DJ ist es oft besser, das Tempo selbst zu tappen oder einer Clock zu folgen, siehe <a href="audio.html#beat-sources">Woher das Tempo kommt</a>.</p>
+<h3 id="analysis-improved"><a class="anchor" href="#analysis-improved" aria-label="Link">#</a>Ein ruhigerer Beat mit Verbessert</h3>
+<p>Das Feld Beat-Verfolgung wählt das Verfahren. Klassisch ist der Standard. Verbessert findet das Tempo aus jedem Schlag der letzten zehn Sekunden, eine fehlende Kick bringt es also nicht aus dem Takt. Es läuft durch eine kurze Pause weiter und hält nach anderthalb Sekunden Stille an.</p>
+<ul><li><strong>Audio-Latenz</strong> (minus 250 bis plus 250 ms, nur bei Verbessert) verschiebt die Beats mit einem positiven Wert nach früher und mit einem negativen nach später. Schau aufs Bild und hör auf den Ton, bis beides passt.</li><li><strong>Trennung Bass und Mitten</strong> und <strong>Trennung Mitten und Höhen</strong> verschieben die Grenzen der drei Bänder, anfangs 150 Hz und 2000 Hz.</li><li><strong>Kanal</strong> wählt Mischung, Links oder Rechts bei einem Gerät mit zwei Kanälen. Das hilft, wenn ein DJ auf einer Seite die Musik und auf der anderen das Vorhören schickt.</li></ul>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Der Tracker wurde mit künstlichen Stücken getestet, nicht mit vielen echten DJ-Mixen. Musik ohne gleichmäßigen Beat bekommt eine niedrige Sicherheit, dann kommen die Beats wieder vom klassischen Erkenner.</p></aside>
 <figure class="shot"><a href="../../assets/manual/de/settings-audio.webp"><img src="../../assets/manual/de/settings-audio.webp" width="874" height="584" loading="lazy" alt="Die Seite Audio in den Einstellungen"></a><figcaption>Die Seite Audio in den Einstellungen</figcaption></figure>
 <h2 id="how-it-hears"><a class="anchor" href="#how-it-hears" aria-label="Link">#</a>Was die Analyse misst</h2>
 <p>NyrexVJ zerlegt den Ton in Blöcke von 2048 Samples und sieht sich das Spektrum jedes Blocks an. Das sind die Werte, die dabei herauskommen. Alle liegen zwischen 0 und 1 und sind das, was jede Audio-Zeile und jede Audioquelle im Programm benutzt.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Wert</th><th scope="col">Was es ist</th></tr></thead><tbody><tr><td>Spektrum</td><td>128 Balken von etwa 30 Hz bis 16 kHz, gezeichnet im Audio-Fenster</td></tr><tr><td>Bass, Mitten, Höhen</td><td>Der lauteste Balken des Spektrums in jedem der drei Bänder, betrachtet bis 10 kHz. Die Bänder treffen sich am Anfang bei 150 Hz und 2000 Hz</td></tr><tr><td>Pegel</td><td>Die Lautstärke der letzten Momente (RMS) nach der Verstärkung. 0 sind etwa minus 60 dB, 1 sind etwa minus 5 dB</td></tr><tr><td>Kick</td><td>Ein Puls, der auf 1 springt, wenn im tiefen Bass (unter 200 Hz) ein Schlag gefunden wird, und von selbst abfällt, nach 0,2 Sekunden auf etwa ein Drittel</td></tr><tr><td>Tempo</td><td>Das erkannte Tempo in BPM mit seiner Sicherheit in Prozent und ein Beat-Signal für die Beat-Clock</td></tr></tbody></table></div>
-<p>Das Spektrum und die drei Bänder passen sich der Lautstärke der Musik an. Einem lauteren Ton folgen sie binnen eines Bruchteils einer Sekunde, einem leiseren über mehrere Sekunden, und ein sehr leiser Ton wird höchstens etwa 2,2-fach angehoben. Die Bänder füllen also bei einem leisen und bei einem lauten Stück denselben Bereich, und die Verstärkung wirkt auf sie weniger als auf den Pegel, der ihr direkt folgt. Ein Band steigt binnen etwa 12 ms und fällt langsamer zurück: Die Zeitkonstante ist 0,04 Sekunden plus 0,3 Sekunden mal Glättung, beim Startwert 0,5 also 0,19 Sekunden.</p>
+<p>Das Spektrum und die drei Bänder passen sich der Lautstärke der Musik an, sie füllen also bei einem leisen und bei einem lauten Stück denselben Bereich. Die Verstärkung wirkt auf sie weniger als auf den Pegel, der ihr direkt folgt. Ein Band steigt binnen etwa 12 ms und fällt je nach Glättung langsamer zurück.</p>
 <p>Bei Klassisch zählen zwei Kicks, die weniger als etwa eine Viertelsekunde auseinanderliegen, als einer. Bei Verbessert feuert Kick, solange der Tracker eingerastet ist, auf seinem gleichmäßigen Raster und nicht auf einzelne Schläge und behält so durch eine kurze Pause seinen Takt.</p>
-<p>Beide Verfahren suchen ein Tempo zwischen etwa 80 und 180 BPM. Langsamere oder schnellere Musik erscheint mit halbem oder doppeltem Tempo. Will die Show das andere, drück /2 oder x2 neben dem BPM-Feld. Klassisch braucht mindestens sieben Kicks und zeigt ein Tempo erst, wenn es sich zu mindestens 50 Prozent sicher ist. Verbessert rastet bei 40 Prozent Sicherheit ein und lässt unter 25 Prozent los. Bei Verbessert übernimmt die Beat-Clock das Tempo des Audios nur, solange die Tempo-Sicherheit über 55 Prozent liegt.</p>
+<p>Beide Verfahren suchen ein Tempo zwischen etwa 80 und 180 BPM. Langsamere oder schnellere Musik erscheint mit halbem oder doppeltem Tempo. Mit /2 oder x2 neben dem BPM-Feld korrigierst du das. Klassisch braucht mindestens sieben Kicks und zeigt ein Tempo erst, wenn es sich zu mindestens 50 Prozent sicher ist. Verbessert rastet bei 40 Prozent ein, und die Beat-Clock übernimmt sein Tempo erst über 55 Prozent.</p>
 <h2 id="audio-reference"><a class="anchor" href="#audio-reference" aria-label="Link">#</a>Alle Audio-Einstellungen auf einen Blick</h2>
 <p>Diese Einstellungen gehören zum Programm und nicht zu einem Projekt, sie bleiben also gleich, wenn du ein anderes Projekt öffnest.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Auswahl</th><th scope="col">Am Anfang</th></tr></thead><tbody><tr><td>Audioquelle</td><td>Aus, Demo-Signal oder ein Gerät</td><td>Aus, oder das Gerät der letzten Sitzung</td></tr><tr><td>Verstärkung</td><td>0,1 bis 8, logarithmischer Regler</td><td>1,00</td></tr><tr><td>Glättung</td><td>0 bis 1</td><td>0,50</td></tr><tr><td>Beat-Schwelle</td><td>0 bis 1</td><td>0,50</td></tr><tr><td>BPM mit Audio synchronisieren</td><td>an oder aus</td><td>aus</td></tr><tr><td>Beat-Verfolgung</td><td>Klassisch, Verbessert</td><td>Klassisch</td></tr><tr><td>Audio-Latenz</td><td>minus 250 bis plus 250 ms, nur bei Verbessert</td><td>0 ms</td></tr><tr><td>Kanal</td><td>Mischung, Links, Rechts</td><td>Mischung</td></tr><tr><td>Trennung Bass und Mitten</td><td>60 bis 400 Hz</td><td>150 Hz</td></tr><tr><td>Trennung Mitten und Höhen</td><td>800 bis 6000 Hz, bleibt mindestens 200 Hz über der anderen Trennung</td><td>2000 Hz</td></tr><tr><td>Verstärkung eines weiteren Eingangs</td><td>0,1 bis 8, logarithmischer Regler</td><td>1,00</td></tr><tr><td>Im Mix</td><td>an oder aus, für jeden Eingang</td><td>an</td></tr><tr><td>Steuert die Show</td><td>Eingang 1 bis 4 oder Mix aller Eingänge</td><td>Eingang 1</td></tr><tr><td>Quelle der Aufnahme</td><td>Eingang 1 bis 4 oder Mix aller Eingänge</td><td>Eingang 1</td></tr><tr><td>Verlorene Geräte wieder verbinden</td><td>an oder aus</td><td>an</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Auswahl</th><th scope="col">Am Anfang</th></tr></thead><tbody><tr><td>Audioquelle</td><td>Aus, Demo-Signal oder ein Gerät</td><td>Aus, oder das Gerät der letzten Sitzung</td></tr><tr><td>Verstärkung</td><td>0,1 bis 8, logarithmischer Regler</td><td>1,00</td></tr><tr><td>Glättung</td><td>0 bis 1</td><td>0,50</td></tr><tr><td>Beat-Schwelle</td><td>0 bis 1</td><td>0,50</td></tr><tr><td>BPM mit Audio synchronisieren</td><td>an oder aus</td><td>aus</td></tr><tr><td>Beat-Verfolgung</td><td>Klassisch, Verbessert</td><td>Klassisch</td></tr><tr><td>Audio-Latenz</td><td>minus 250 bis plus 250 ms, nur bei Verbessert</td><td>0 ms</td></tr><tr><td>Kanal</td><td>Mischung, Links, Rechts</td><td>Mischung</td></tr><tr><td>Trennung Bass und Mitten</td><td>60 bis 400 Hz</td><td>150 Hz</td></tr><tr><td>Trennung Mitten und Höhen</td><td>800 bis 6000 Hz, bleibt mindestens 200 Hz über der anderen Trennung</td><td>2000 Hz</td></tr><tr><td>Verstärkung eines weiteren Eingangs</td><td>0,1 bis 8, logarithmischer Regler</td><td>1,00</td></tr><tr><td>Im Mix</td><td>an oder aus, für jeden Eingang</td><td>an</td></tr><tr><td>Steuert die Show</td><td>Eingang 1 bis 8, Mix aller Eingänge oder Sound der Clips</td><td>Eingang 1</td></tr><tr><td>Quelle der Aufnahme</td><td>Eingang 1 bis 8, Mix aller Eingänge oder Sound der Clips</td><td>Eingang 1</td></tr><tr><td>Verlorene Geräte wieder verbinden</td><td>an oder aus</td><td>an</td></tr></tbody></table></div>
 <h2 id="multi-input"><a class="anchor" href="#multi-input" aria-label="Link">#</a>Mehrere Eingänge und ein Mix</h2>
-<p>Bis zu vier Audio-Eingänge können gleichzeitig laufen, zum Beispiel das Mischpult des DJs, ein Mikrofon und das Systemaudio. Eingang 1 ist der, den du schon benutzt, und behält seine Einstellungen. Öffne <strong>Weitere Eingänge und Mix</strong> im Audio-Fenster oder unter Einstellungen, Audio, wähle ein Gerät für Eingang 2, 3 oder 4 und stell seine <strong>Verstärkung</strong> ein. Mit Aus schaltest du einen Eingang ab. Die Auswahl bleibt für den nächsten Start erhalten.</p>
-<p>Zwei Felder sagen, was jeder Eingang tut:</p>
-<ul><li><strong>Steuert die Show</strong> ist der Eingang, oder der Mix aller Eingänge, dem die Zeilen Bass, Mitten, Höhen, Pegel und Kick folgen. Auch Tempo und Beats der Show kommen von ihm (Erkanntes Tempo und BPM mit Audio synchronisieren).</li><li><strong>Quelle der Aufnahme</strong> ist der Eingang, der in eine Aufnahme geht. Sie lässt sich nicht ändern, solange eine Aufnahme läuft.</li></ul>
-<p>Jeder Eingang hat außerdem fünf eigene Quellen, <strong>Audio 1 Bass</strong> bis <strong>Audio 4 Kick</strong> (Bass, Mitten, Höhen, Pegel und Kick für jeden der vier Eingänge). Sie stehen in jeder Quellenliste nach Personenanzahl und folgen immer ihrem eigenen Eingang, egal was bei Steuert die Show steht. So kann ein Mikrofon einen Effekt bewegen, während die Musik einen anderen bewegt. Ein Eingang, der aus oder verloren ist, liefert 0. Ein Offline-Render nutzt sie nie, weil er kein Live-Gerät abhört.</p>
-<p><strong>Im Mix</strong> bestimmt, ob ein Eingang in den Mix geht. Der Mix legt die Eingänge bei 48 kHz zusammen. Zwei Geräte laufen nie auf genau demselben Takt, deshalb beschleunigt oder verlangsamt das Programm eines davon um bis zu 2 Prozent, damit ein kleiner Puffer von etwa 60 Millisekunden gefüllt bleibt, und rechnet mit einem einfachen Verfahren um. Für die Analyse ist das gut. Für den besten Klang in einer Aufnahme wähle einen Eingang als Quelle der Aufnahme: Er wird mit der Abtastrate des Geräts geschrieben, während eine Aufnahme des Mixes mit 48 kHz geschrieben wird.</p>
-<p>Ist <strong>Verlorene Geräte wieder verbinden</strong> an (Standard), sucht das Programm ein verlorenes oder nicht angeschlossenes Gerät, während die Show weiterläuft, und verbindet es, sobald es da ist, nach 1, 2, 4 und 8 Sekunden und danach alle 15 Sekunden. Das Bild wartet nie darauf. Eine halbe Sekunde nach dem Verlust eines Eingangs gehen seine Bänder auf 0, und war es der Eingang, der die Show steuert, folgt die Show dem BPM-Takt, bis das Gerät zurück ist. Ein Gerät, das du in der letzten Sitzung gewählt hast und das jetzt nicht angeschlossen ist, bleibt gewählt und verbindet sich, sobald es auftaucht.</p>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Mehrere Eingänge wurden mit simulierten Geräten und dem Demo-Signal getestet, noch nicht mit mehreren echten Geräten, einem echten USB-Interface, das abgezogen wird, oder unter Windows.</p></aside>
+<p>Bis zu acht Audio-Eingänge können gleichzeitig laufen, zum Beispiel das Mischpult des DJs, ein Mikrofon und das Systemaudio.</p>
+<ol><li>Öffne Weitere Eingänge und Mix im Audio-Fenster oder unter Einstellungen, Audio.</li><li>Wähl ein Gerät für Eingang 2 und stell seine Verstärkung ein. Aus schaltet einen Eingang ab. Eingang 1 ist der, den du schon benutzt.</li><li>Wähl unter Steuert die Show, welchem Eingang das Bild folgt, oder den Mix aller Eingänge. Auch das Tempo der Show kommt von dort.</li><li>Wähl unter Quelle der Aufnahme, welcher Eingang in eine Aufnahme geht. Solange eine Aufnahme läuft, lässt sich das nicht ändern.</li></ol>
+<p>Jeder Eingang hat außerdem fünf eigene Quellen, zum Beispiel Audio 2 Bass oder Audio 3 Kick. Sie stehen in jeder Quellenliste und folgen immer ihrem eigenen Eingang. So kann ein Mikrofon einen Effekt bewegen, während die Musik einen anderen bewegt. Ein Eingang, der aus oder verloren ist, liefert 0.</p>
+<h3 id="multi-input-mix"><a class="anchor" href="#multi-input-mix" aria-label="Link">#</a>Der Mix</h3>
+<p>Im Mix bestimmt, ob ein Eingang in den Mix geht. Zwei Geräte laufen nie auf genau demselben Takt, deshalb macht das Programm eines davon ein wenig schneller oder langsamer. Für die Analyse ist das gut genug. Für den besten Klang in einer Aufnahme wähl einen einzelnen Eingang als Quelle der Aufnahme.</p>
+<h3 id="multi-input-lost"><a class="anchor" href="#multi-input-lost" aria-label="Link">#</a>Wenn ein Gerät verschwindet</h3>
+<p>Ist Verlorene Geräte wieder verbinden an (Standard), sucht das Programm ein verlorenes Gerät, während die Show weiterläuft, und verbindet es, sobald es zurück ist. Das Bild wartet nie darauf. Solange der Eingang fehlt, der die Show steuert, folgt die Show dem BPM-Takt. Ein Gerät aus der letzten Sitzung, das gerade nicht angesteckt ist, bleibt gewählt und verbindet sich, sobald es auftaucht.</p>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Mehrere Eingänge wurden mit simulierten Geräten getestet, nicht mit mehreren echten Interfaces. Probier deinen Aufbau vor der Show aus.</p></aside>
 <h2 id="beat-sources"><a class="anchor" href="#beat-sources" aria-label="Link">#</a>Woher das Tempo kommt</h2>
 <p>Die Audio-Analyse ist eine von mehreren Möglichkeiten, an ein Tempo zu kommen. Alles, was dem Beat folgt, liest eine Beat-Clock, und Einstellungen, Sync bestimmt, welche Quelle sie speist, siehe <a href="sync.html#sync-clock">Eine Beat-Clock</a>. Hast du ein DJ-Programm oder einen Controller in der Kette, ist oft eine der anderen Quellen ruhiger als die Analyse.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Quelle</th><th scope="col">Was sie liefert</th><th scope="col">Erklärt in</th></tr></thead><tbody><tr><td>Tap-Tempo</td><td>Das Tempo und den Beat aus deiner Hand</td><td><a href="modulation.html#tempo-details">Tap, Neu sync und die Tempo-Grenzen</a></td></tr><tr><td>Audio-Analyse</td><td>Das erkannte Tempo und bei Verbessert ein gleichmäßiges Beat-Raster</td><td>Dieses Kapitel</td></tr><tr><td>MIDI-Clock</td><td>Tempo, Start, Stopp und Song-Position von einem DJ-Programm, einer Drum-Machine oder einer DAW</td><td><a href="sync.html#midi-clock">MIDI-Clock</a></td></tr><tr><td>Timecode</td><td>Eine Position aus LTC oder MTC</td><td><a href="sync.html#timecode">Timecode</a></td></tr><tr><td>Pro DJ Link</td><td>Die Beats von DJ-Playern in deinem Netzwerk, nur zuhören</td><td><a href="sync.html#prodjlink">Pro DJ Link</a></td></tr><tr><td>Mixxx</td><td>Tempo und Beat eines Mixxx-Decks, über ein kleines Skript und einen virtuellen MIDI-Port</td><td><a href="sync.html#mixxx">Mixxx</a></td></tr><tr><td>Ableton Link</td><td>Tempo und die Position im Takt jedes Link-Programms im Netzwerk. Der offizielle Download enthält kein Link</td><td><a href="sync.html#ableton-link">Ableton Link</a> und <a href="sync.html#link-bridge">Die Link-Brücke</a></td></tr><tr><td>Sync-Plugin</td><td>Was ein Plugin der Kategorie sync.provider meldet</td><td><a href="sync.html#plugin-sync">Plugin-Sync</a></td></tr><tr><td>StageLinq</td><td>Nichts. NyrexVJ listet Denon-DJ-Geräte nur auf und liest ihren Beat nicht</td><td><a href="sync.html#stagelinq">StageLinq</a></td></tr><tr><td>Ein anderes NyrexVJ</td><td>Beat, Tempo und Show-Zustand eines Master-PCs</td><td><a href="sync.html#sync-network">Netzwerk-Sync</a></td></tr></tbody></table></div>
 <p>Der Knopf Verwenden neben Erkanntes Tempo übernimmt das Tempo einmal, und BPM mit Audio synchronisieren übernimmt es dauernd. Beide halten es im selben Bereich, 40 bis 240 BPM.</p>
 <h2 id="clip-audio"><a class="anchor" href="#clip-audio" aria-label="Link">#</a>Ton von Clips</h2>
-<p>Videoclips und Audiodateien können ihren eigenen Ton über deine Soundkarte abspielen. Das ist etwas anderes als der Audio-Eingang. Es ist ein Ausgang, er ist standardmäßig aus, und die Analyse hört ihn nie. Er hat einen Mixer für die vier Layer, zwei Gruppen und den Master, mit Pegel, Mute, Solo, einem Equalizer mit drei Bändern, einem Filter und, bei den Gruppen und dem Master, einem Kompressor, einer Verzögerung und einem Hall. Öffne ihn mit Zeitleiste, Clip-Ton.... Alles dazu steht in <a href="video.html#clip-sound">Clip-Ton</a>, und die technischen Einzelheiten stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/CLIP_AUDIO.md" target="_blank" rel="noopener noreferrer">docs/CLIP_AUDIO.md</a>.</p>
-<p>Damit die Visuals auf den Ton eines Clips reagieren, wähle Systemaudio desselben Ausgangs als Eingang. Das Fenster Clip-Ton warnt, wenn ein Audio-Eingang auf den Ausgang hört, auf dem der Clip-Ton läuft, denn ein Regler, der einen Tonpegel aus einem Audioband bewegt, könnte dann rückkoppeln.</p>
+<p>Videoclips und Audiodateien können ihren eigenen Ton über deine Soundkarte abspielen. Das ist etwas anderes als der Audio-Eingang: Es ist ein Ausgang, er ist anfangs aus, und die Analyse hört ihn nicht von selbst. Den Mixer öffnest du mit Zeitleiste, Clip-Ton.... Alles dazu steht in <a href="video.html#clip-sound">Clip-Ton</a>.</p>
+<p>Soll das Bild auf den Ton deiner Clips reagieren, wähl unter Steuert die Show Sound der Clips, siehe <a href="audio.html#multi-input">Mehrere Eingänge und ein Mix</a>.</p>
 <h2 id="making-react"><a class="anchor" href="#making-react" aria-label="Link">#</a>Visuals reagieren lassen</h2>
 <p>Die Reaktivität stellst du an drei Stellen ein:</p>
-<ul><li>Das Layer-Fenster hat zwei Slots, die Deckkraft, Skalierung, Geschwindigkeit, Farbton, Helligkeit oder Sättigung mit einem Band bewegen.</li><li>Das Master-Fenster hat dieselben Slots für das fertige Bild.</li><li>Jeder Effekt-Slot hat ein Band und einen Modus, siehe <a href="effects.html#effect-react">Effekte</a>.</li></ul>
+<ul><li>Das Fenster Ebene hat zwei Slots, die Deckkraft, Skalierung, Geschwindigkeit, Farbton, Helligkeit oder Sättigung mit einem Band bewegen.</li><li>Das Master-Fenster hat dieselben Slots für das fertige Bild.</li><li>Jeder Effekt-Slot hat ein Band und einen Modus, siehe <a href="effects.html#effect-react">Effekte</a>.</li></ul>
 <p>Bass, Mitten, Höhen und Pegel sind die Stärke dieser Teile des Spektrums von 0 bis 1, Kick ist ein kurzer Puls auf den Bass-Beats. Nimm Bass für langsames Atmen, Kick für Schläge, Höhen für Funkeln.</p>
 <p>Manche Clips zeichnen den echten Ton: Bars, Equalizer, Spectrum Circle, Oscilloscope, Spectrum Warp und der Effekt Oscilloscope zeigen das echte Spektrum oder die echte Wellenform. Ohne Audioquelle laufen sie auf einem virtuellen Beat, der dem BPM folgt.</p>
-<aside class="note warning"><strong class="note-label">Warnung</strong><p>Die Aufnahme von Systemaudio hört alles, was dein Computer abspielt, auch Benachrichtigungen. Schließ Chat-Programme und schalte Systemklänge stumm, bevor eine Show beginnt.</p></aside>
+<aside class="note warning"><strong class="note-label">Warnung</strong><p>Die Aufnahme von Systemaudio hört alles, was dein Computer abspielt, auch Benachrichtigungen. Schließ Chat-Programme und schalt Systemklänge stumm, bevor eine Show beginnt.</p></aside>
 <h2 id="audio-problems"><a class="anchor" href="#audio-problems" aria-label="Link">#</a>Wenn etwas nicht geht</h2>
-<ul><li><strong>Die Anzeigen bewegen sich nicht.</strong> Nach etwa drei Sekunden Stille auf einem Gerät sagt der Abschnitt Audio-Eingang des Status-Fensters: "Auf diesem Gerät kommt kein Ton an. Spiele etwas über diesen Ausgang ab oder wähle eine andere Quelle." und die Statusleiste zeigt in Orange Audio: Kein Signal. Bei Systemaudio spiel etwas genau über diesen Ausgang ab, nicht über einen anderen. Bei einem Eingang prüf den Pegel des Eingangs im System und ob er stummgeschaltet ist. Wähl dann Demo-Signal: Bewegen sich die Anzeigen dort, ist das Programm in Ordnung und das Gerät die Ursache.</li><li><strong>Das Gerät ist weg.</strong> Der Abschnitt Audio-Eingang des Status-Fensters sagt "Das Audiogerät ist nicht mehr verfügbar." für Eingang 1 und "Warte auf das Gerät. Es verbindet sich von selbst wieder." für die anderen. Ist Verlorene Geräte wieder verbinden an, versucht NyrexVJ es erneut, siehe <a href="audio.html#multi-input">Mehrere Eingänge und ein Mix</a>.</li><li><strong>Beim Tempo steht Warte auf den Beat....</strong> Klassisch braucht mindestens sieben Kicks, bevor es ein Tempo nennt, und nur, wenn es sich zur Hälfte sicher ist. Musik ohne klare Kick im tiefen Bass oder nur mit einem weichen Pad bekommt vielleicht nie eines. Probier Verbessert, heb die Beat-Schwelle an oder tappe das Tempo.</li><li><strong>Das Tempo ist halb oder doppelt.</strong> Die Analyse sucht zwischen etwa 80 und 180 BPM. Drück /2 oder x2 neben dem BPM-Feld.</li><li><strong>In jedem Geräusch wird ein Beat gefunden.</strong> Senk die Beat-Schwelle.</li><li><strong>Der Beat kommt zu früh oder zu spät.</strong> Ändere bei Verbessert die Audio-Latenz. Um die ganze Beat-Clock zu verschieben, egal woher sie kommt, nimm Latenz unter Einstellungen, Sync.</li><li><strong>Die Wahl von Links oder Rechts ändert nichts.</strong> Das Feld ist beim Demo-Signal und bei Eingängen, die Kanäle nicht trennen können, grau. Nach einer Änderung startet die Aufnahme des Geräts neu.</li><li><strong>Alles reagiert auf einen Benachrichtigungston.</strong> Systemaudio hört alles. Wähl stattdessen einen Eingang oder schalte die Systemklänge stumm.</li></ul>
+<ul><li><strong>Die Anzeigen bewegen sich nicht.</strong> Nach etwa drei Sekunden Stille auf einem Gerät sagt der Abschnitt Audio-Eingang des Status-Fensters: "Auf diesem Gerät kommt kein Ton an. Spiele etwas über diesen Ausgang ab oder wähle eine andere Quelle." und die Statusleiste zeigt in Orange Audio: Kein Signal. Bei Systemaudio spiel etwas genau über diesen Ausgang ab, nicht über einen anderen. Bei einem Eingang prüf den Pegel des Eingangs im System und ob er stummgeschaltet ist. Wähl dann Demo-Signal: Bewegen sich die Anzeigen dort, ist das Programm in Ordnung und das Gerät die Ursache.</li><li><strong>Das Gerät ist weg.</strong> Der Abschnitt Audio-Eingang des Status-Fensters sagt "Das Audiogerät ist nicht mehr verfügbar." für Eingang 1 und "Warte auf das Gerät. Es verbindet sich von selbst wieder." für die anderen. Ist Verlorene Geräte wieder verbinden an, versucht NyrexVJ es erneut, siehe <a href="audio.html#multi-input">Mehrere Eingänge und ein Mix</a>.</li><li><strong>Beim Tempo steht Warte auf den Beat....</strong> Klassisch braucht mindestens sieben Kicks, bevor es ein Tempo nennt, und nur, wenn es sich zur Hälfte sicher ist. Musik ohne klare Kick im tiefen Bass oder nur mit einem weichen Pad bekommt vielleicht nie eines. Probier Verbessert, heb die Beat-Schwelle an oder tappe das Tempo.</li><li><strong>Das Tempo ist halb oder doppelt.</strong> Die Analyse sucht zwischen etwa 80 und 180 BPM. Drück /2 oder x2 neben dem BPM-Feld.</li><li><strong>In jedem Geräusch wird ein Beat gefunden.</strong> Senk die Beat-Schwelle.</li><li><strong>Der Beat kommt zu früh oder zu spät.</strong> Ändere bei Verbessert die Audio-Latenz. Um die ganze Beat-Clock zu verschieben, egal woher sie kommt, nimm Latenz unter Einstellungen, Sync.</li><li><strong>Die Wahl von Links oder Rechts ändert nichts.</strong> Das Feld ist beim Demo-Signal und bei Eingängen, die Kanäle nicht trennen können, grau. Nach einer Änderung startet die Aufnahme des Geräts neu.</li><li><strong>Alles reagiert auf einen Benachrichtigungston.</strong> Systemaudio hört alles. Wähl stattdessen einen Eingang oder schalt die Systemklänge stumm.</li></ul>
 <aside class="note tip"><strong class="note-label">Tipp</strong><p>Wenn ein Look nicht reagiert, prüf zuerst eine Quelle im Slot, dann die Menge, dann das Audio, siehe <a href="modulation.html#slots">Was ein Slot tut</a>. Ein Slot mit der Menge 0 oder der Quelle Aus tut nichts.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="master.html"><small>Zurück</small><span>Das Master-Fenster</span></a><a class="next" href="modulation.html"><small>Weiter</small><span>Makros, LFOs und das Beat-Raster</span></a></nav>
+<nav class="pager" aria-label="Pager"><a class="prev" href="build-a-show.html"><small>Zurück</small><span>Show bauen und speichern</span></a><a class="next" href="one-program-sound.html"><small>Weiter</small><span>Nur den Ton eines Programms</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

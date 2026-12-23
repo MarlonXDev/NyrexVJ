@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Keyboard shortcuts and mouse - NyrexVJ Manual</title>
-<meta name="description" content="This chapter lists every key and every mouse action that NyrexVJ reacts to, by area: the main window, the other windows, the editors, and the mouse in the clip grid, the...">
+<meta name="description" content="This is the complete list of keys and mouse actions, sorted by window. For the show you need only a few: they are on the cheat sheet.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/shortcuts.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/shortcuts.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -68,47 +59,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -116,28 +127,50 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
+<li><a href="languages.html">Languages</a>
+</li>
+</ul>
+<p class="toc-h">Reference</p><ul>
 <li><a href="shortcuts.html" aria-current="page">Keyboard shortcuts and mouse</a>
 <ul><li><a href="#keys">Keyboard</a></li><li><a href="#keys-other">Other keys</a></li><li><a href="#keys-editors">Keys in the editors</a></li><li><a href="#keys-change">Changing keys</a></li><li><a href="#mouse">Mouse</a></li><li><a href="#mouse-timeline">The timeline</a></li><li><a href="#mouse-nodes">The node editor</a></li></ul>
 </li>
-<li><a href="performance.html">Performance</a>
-</li>
 <li><a href="files.html">Files and the data folder</a>
-</li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
 </li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -180,47 +203,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -228,68 +271,104 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
+<li><a href="languages.html">Languages</a>
+</li>
+</ul>
+<p class="toc-h">Reference</p><ul>
 <li><a href="shortcuts.html" aria-current="page">Keyboard shortcuts and mouse</a>
 <ul><li><a href="#keys">Keyboard</a></li><li><a href="#keys-other">Other keys</a></li><li><a href="#keys-editors">Keys in the editors</a></li><li><a href="#keys-change">Changing keys</a></li><li><a href="#mouse">Mouse</a></li><li><a href="#mouse-timeline">The timeline</a></li><li><a href="#mouse-nodes">The node editor</a></li></ul>
 </li>
-<li><a href="performance.html">Performance</a>
-</li>
 <li><a href="files.html">Files and the data folder</a>
-</li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
 </li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Reference and help</p>
+<p class="crumb"><a href="index.html">Manual</a> / Reference</p>
 <h1>Keyboard shortcuts and mouse</h1>
-<p class="meta">Chapter 41 of 47 &middot; 7 min read</p>
+<p class="meta">Chapter 56 of 60 &middot; 4 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#keys">Keyboard</a><a href="#keys-other">Other keys</a><a href="#keys-editors">Keys in the editors</a><a href="#keys-change">Changing keys</a><a href="#mouse">Mouse</a><a href="#mouse-timeline">The timeline</a><a href="#mouse-nodes">The node editor</a></nav>
-<p>This chapter lists every key and every mouse action that NyrexVJ reacts to, by area: the main window, the other windows, the editors, and the mouse in the clip grid, the effect rack, the timeline and the node editor. The keys are the defaults as delivered. Most of them can be changed.</p>
+<p>This is the complete list of keys and mouse actions, sorted by window. For the show you need only a few: they are on the <a href="cheat-sheet.html">cheat sheet</a>. Most keys can be changed in Settings, Shortcuts, see <a href="interface.html#own-shortcuts">Your own shortcuts</a>.</p>
+<p>Related: <a href="cheat-sheet.html">Cheat sheet</a>, <a href="show-tools.html#keys">Keys on controls</a>, <a href="interface.html">Interface, workspaces and accessibility</a></p>
 <h2 id="keys"><a class="anchor" href="#keys" aria-label="Link">#</a>Keyboard</h2>
-<p>These are the keys as delivered. Most of them can be changed in Settings, Shortcuts (see <a href="interface.html">Interface, workspaces and accessibility</a>). They work everywhere in the main window, except while you type into a text field.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody><tr><td><code>1</code> to <code>8</code></td><td>Trigger a column</td></tr><tr><td><code>Space</code></td><td>Tap tempo</td></tr><tr><td><code>B</code></td><td>Blackout</td></tr><tr><td><code>Page Up</code> and <code>Page Down</code></td><td>Previous and next used deck</td></tr><tr><td><code>Ctrl+1</code> to <code>Ctrl+8</code></td><td>Deck 1 to 8</td></tr><tr><td><code>Ctrl+Shift+1</code> to <code>Ctrl+Shift+8</code></td><td>Deck 9 to 16</td></tr><tr><td><code>Ctrl+Z</code></td><td>Undo</td></tr><tr><td><code>Ctrl+Y</code> or <code>Ctrl+Shift+Z</code></td><td>Redo</td></tr><tr><td><code>Ctrl+C</code>, <code>Ctrl+V</code></td><td>Copy and paste a cell, a layer or an effect</td></tr><tr><td><code>Ctrl+,</code></td><td>Open Settings</td></tr><tr><td><code>Ctrl+Shift+R</code></td><td>Start or stop recording</td></tr><tr><td><code>Ctrl+=</code>, <code>Ctrl+-</code>, <code>Ctrl+0</code></td><td>Larger interface, smaller interface, normal interface size</td></tr><tr><td><code>F1</code></td><td>Open or close this manual</td></tr><tr><td><code>F11</code></td><td>Fullscreen for the output windows</td></tr><tr><td><code>Ctrl+Right</code>, <code>Ctrl+Left</code></td><td>Trigger the next or the previous column</td></tr><tr><td><code>Ctrl+Delete</code></td><td>Stop the clip of the selected layer</td></tr><tr><td><code>Ctrl+Shift+Delete</code></td><td>Stop the clips of all layers</td></tr><tr><td><code>Ctrl+Shift+Left</code>, <code>Ctrl+Shift+Down</code>, <code>Ctrl+Shift+Right</code></td><td>Crossfader to A, to the middle, to B, the way set for the A, - and B buttons. See <a href="layers.html#crossfader-buttons">The A, - and B buttons</a></td></tr><tr><td><code>Ctrl+B</code></td><td>Resync the beat clock. See <a href="modulation.html#tempo-details">Tap, Resync and the tempo limits</a></td></tr><tr><td><code>F2</code></td><td>Open the Clip Creator</td></tr><tr><td><code>F3</code></td><td>Open or close the shader editor</td></tr><tr><td><code>F4</code></td><td>Show or hide the timeline window</td></tr><tr><td><code>F6</code></td><td>Show or hide the Media manager</td></tr><tr><td><code>Esc</code></td><td>Close the tool window in front, such as Settings, when no field is active. In an output window it leaves fullscreen</td></tr></tbody></table></div>
-<p>The keys do nothing while you type in a text field or while the Shortcuts page waits for a new key. In the timeline window <code>Space</code> plays and pauses, and <code>Home</code> jumps to the start.</p>
+<p>These keys work in the whole program, except while you type in a text field.</p>
+<h3 id="keys-play"><a class="anchor" href="#keys-play" aria-label="Link">#</a>Playing</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody><tr><td><code>1</code> to <code>8</code></td><td>Trigger column 1 to 8</td></tr><tr><td><code>Ctrl+Right</code>, <code>Ctrl+Left</code></td><td>Trigger the next or the previous column</td></tr><tr><td><code>Space</code></td><td>Tap tempo</td></tr><tr><td><code>Ctrl+B</code></td><td>Resync the beat, see <a href="modulation.html#tempo-details">Tap, Resync and the tempo limits</a></td></tr><tr><td><code>B</code></td><td>Blackout</td></tr><tr><td><code>Ctrl+Delete</code></td><td>Stop the clip of the selected layer</td></tr><tr><td><code>Ctrl+Shift+Delete</code></td><td>Stop the clips of all layers</td></tr><tr><td><code>Ctrl+Shift+M</code></td><td>Mute or unmute the clip sound</td></tr><tr><td><code>Ctrl+Shift+Left</code>, <code>Ctrl+Shift+Down</code>, <code>Ctrl+Shift+Right</code></td><td>Crossfader to A, to the middle, to B</td></tr></tbody></table></div>
+<h3 id="keys-decks"><a class="anchor" href="#keys-decks" aria-label="Link">#</a>Decks</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody><tr><td><code>Page Down</code>, <code>Page Up</code></td><td>Next and previous deck</td></tr><tr><td><code>Ctrl+1</code> to <code>Ctrl+8</code></td><td>Deck 1 to 8</td></tr><tr><td><code>Ctrl+Shift+1</code> to <code>Ctrl+Shift+8</code></td><td>Deck 9 to 16</td></tr></tbody></table></div>
+<h3 id="keys-output"><a class="anchor" href="#keys-output" aria-label="Link">#</a>Outputs and recording</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody><tr><td><code>F8</code></td><td>Open or close the output windows</td></tr><tr><td><code>F11</code></td><td>Fullscreen for the output windows</td></tr><tr><td><code>Ctrl+Shift+D</code></td><td>Close all output windows</td></tr><tr><td><code>Ctrl+Shift+I</code></td><td>Show the number of each output</td></tr><tr><td><code>Ctrl+Shift+R</code></td><td>Start or stop recording</td></tr></tbody></table></div>
+<h3 id="keys-windows"><a class="anchor" href="#keys-windows" aria-label="Link">#</a>Windows</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody><tr><td><code>F1</code></td><td>This manual</td></tr><tr><td><code>F2</code></td><td>Clip Creator</td></tr><tr><td><code>F3</code></td><td>Shader editor</td></tr><tr><td><code>F4</code></td><td>Timeline</td></tr><tr><td><code>F6</code></td><td>Media manager</td></tr><tr><td><code>F7</code></td><td>Node effect editor</td></tr><tr><td><code>F9</code></td><td>Multiview</td></tr><tr><td><code>Ctrl+,</code></td><td>Settings</td></tr><tr><td><code>Ctrl+Shift+P</code></td><td>Find an action</td></tr><tr><td><code>Esc</code></td><td>Close the tool window in front</td></tr><tr><td><code>Ctrl+=</code>, <code>Ctrl+-</code>, <code>Ctrl+0</code></td><td>Larger, smaller and normal interface size</td></tr></tbody></table></div>
+<h3 id="keys-edit"><a class="anchor" href="#keys-edit" aria-label="Link">#</a>Editing</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">Action</th></tr></thead><tbody><tr><td><code>Ctrl+Z</code></td><td>Undo</td></tr><tr><td><code>Ctrl+Y</code> or <code>Ctrl+Shift+Z</code></td><td>Redo</td></tr><tr><td><code>Ctrl+C</code>, <code>Ctrl+V</code></td><td>Copy and paste a cell, a layer or an effect</td></tr></tbody></table></div>
 <h2 id="keys-other"><a class="anchor" href="#keys-other" aria-label="Link">#</a>Other keys</h2>
-<p>Some keys belong to a window and not to the main window.</p>
-<ul><li>In an output window <code>F11</code> switches that window to fullscreen on the screen where it is, and back, and <code>Esc</code> leaves fullscreen. When the window is not fullscreen, <code>Esc</code> closes it. These two keys cannot be changed. The Fullscreen action of the main window, <code>F11</code> by default, does the same for the output windows from the main window.</li><li>In this manual <code>F1</code> opens and closes it, and <code>Ctrl+F</code> jumps to the search field.</li><li>Undo, Redo, Copy and Paste are off while the Clip Creator, the node editor or the timeline has the focus. Each of them has its own keys there. Tap tempo is off in the timeline, where <code>Space</code> plays and pauses.</li><li>The number keys <code>1</code> to <code>8</code> trigger a column. With <code>Ctrl</code> they switch to deck 1 to 8 and with <code>Ctrl+Shift</code> to deck 9 to 16. These keys and <code>Ctrl+Shift+Z</code> for redo cannot be changed.</li><li>With Keyboard navigation on (Settings, Appearance), a bare <code>Space</code>, <code>Enter</code>, <code>Tab</code>, arrow key, <code>Page Up</code>, <code>Page Down</code>, <code>Home</code> or <code>End</code> goes to the navigation while its focus ring is visible, and does not run a shortcut. See <a href="interface.html#keyboard-nav">Keyboard navigation</a>.</li></ul>
+<ul><li><strong>In an output window:</strong> <code>F11</code> switches this window to fullscreen and back. <code>Esc</code> leaves fullscreen, and closes the window when it is not fullscreen.</li><li><strong>In this manual:</strong> <code>Ctrl+F</code> jumps to the search field.</li><li><strong>In an editor:</strong> the timeline, the node editor and the Clip Creator have their own Undo, Redo, Copy and Paste. In the timeline <code>Space</code> plays and pauses.</li><li><strong>With Keyboard navigation:</strong> as long as you see the ring around a control, <code>Space</code>, <code>Enter</code>, <code>Tab</code>, the arrow keys and <code>Page Down</code> belong to the navigation, see <a href="interface.html#keyboard-nav">Keyboard navigation</a>.</li></ul>
 <h2 id="keys-editors"><a class="anchor" href="#keys-editors" aria-label="Link">#</a>Keys in the editors</h2>
-<p>The editors have their own keys. They work while that editor has the focus.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Editor</th><th scope="col">Keys</th></tr></thead><tbody><tr><td>Timeline</td><td><code>Ctrl+Z</code>, <code>Ctrl+Y</code> undo and redo, <code>Space</code> play or pause, <code>Home</code> stop and go to the start, <code>Delete</code> or <code>Backspace</code> delete the selected keyframe or cue</td></tr><tr><td>Node effect editor</td><td><code>Ctrl+Z</code>, <code>Ctrl+Y</code>, <code>Ctrl+C</code>, <code>Ctrl+X</code>, <code>Ctrl+V</code>, <code>Ctrl+D</code> duplicate, <code>Ctrl+G</code> group, <code>Ctrl+A</code> select all, <code>Delete</code> or <code>Backspace</code> remove, <code>=</code>, <code>-</code> and <code>0</code> for zoom in, zoom out and reset</td></tr><tr><td>Event and geometry graph</td><td>Like the node effect editor without group, and <code>F</code> fits the graph to the view</td></tr><tr><td>Clip Creator</td><td><code>Ctrl+Z</code>, <code>Ctrl+Y</code>, <code>Ctrl+S</code>, <code>Q</code> select, <code>G</code> move, <code>R</code> rotate, <code>S</code> scale, <code>Shift+A</code> add, <code>Shift+D</code> duplicate, <code>X</code> delete, <code>Home</code> reset the view</td></tr><tr><td>Shader editor</td><td><code>Ctrl+S</code> save, <code>F5</code> or <code>Ctrl+Enter</code> compile now. Fixed: <code>Ctrl+F</code> find, <code>Ctrl+H</code> replace, <code>Ctrl+G</code> go to a line, <code>Ctrl+D</code> duplicate lines, <code>Alt+Up</code> and <code>Alt+Down</code> move lines. The keys that edit text (<code>Ctrl+A</code>, <code>L</code>, <code>C</code>, <code>X</code>, <code>V</code>, <code>Z</code>, <code>Y</code>, <code>D</code>, <code>F</code>, <code>G</code>, <code>H</code>, <code>/</code>, <code>Alt</code> with the up and down arrows, the arrow keys, <code>Home</code>, <code>End</code>, <code>Tab</code>) cannot be changed</td></tr><tr><td>Pixel mapping</td><td>The arrow keys move the picked points, <code>Delete</code> removes them, <code>Ctrl+A</code> picks all</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Editor</th><th scope="col">Where the keys are listed</th></tr></thead><tbody><tr><td>Timeline</td><td><a href="timeline.html#timeline-keys">Mouse and keys</a></td></tr><tr><td>Node effect editor</td><td><a href="nodes.html#nodes-keys">Keys</a></td></tr><tr><td>Clip Creator</td><td><a href="creator.html#creator-tools">Tools and keys for objects</a></td></tr><tr><td>Shader editor</td><td><a href="shaders.html#shader-editor-tools">Find, replace, lines and snippets</a></td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Event graph and geometry graph</th><th scope="col">Action</th></tr></thead><tbody><tr><td><code>Ctrl+Z</code>, <code>Ctrl+Y</code></td><td>Undo, redo</td></tr><tr><td><code>Ctrl+C</code>, <code>Ctrl+X</code>, <code>Ctrl+V</code>, <code>Ctrl+D</code></td><td>Copy, cut, paste, duplicate</td></tr><tr><td><code>Ctrl+A</code>, <code>Delete</code> or <code>Backspace</code></td><td>Select all, delete</td></tr><tr><td><code>=</code>, <code>-</code>, <code>0</code>, <code>F</code></td><td>Zoom in, zoom out, 100 percent, fit to view</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Pixel mapping</th><th scope="col">Action</th></tr></thead><tbody><tr><td>Arrow keys</td><td>Move the picked points</td></tr><tr><td><code>Delete</code></td><td>Remove them</td></tr><tr><td><code>Ctrl+A</code></td><td>Pick all points</td></tr></tbody></table></div>
 <h2 id="keys-change"><a class="anchor" href="#keys-change" aria-label="Link">#</a>Changing keys</h2>
-<p>Settings, Shortcuts lists every action by area. Click the key of an action, press the new key or combination, and <code>Esc</code> cancels. Clear removes the key and Default puts the original back. Reset all shortcuts restores all of them. If the combination is already used, the page names the other action and changes nothing. Presets switches between Default and Left hand and your own sets, which are saved in the folder <code>shortcut-presets</code>. The page ends with a list of the fixed shortcuts that cannot be changed. The keys are kept in <code>shortcuts.json</code>. All of it, including the rules for editors and presets, is in <a href="interface.html#own-shortcuts">Your own shortcuts</a>.</p>
+<p>Settings, Shortcuts: click the key of an action, press the new one, done. The number keys, <code>Ctrl+Shift+Z</code> and <code>Alt+F4</code> are fixed. Details and whole sets of keys are in <a href="interface.html#own-shortcuts">Your own shortcuts</a>. Every key, slider or switch without an action of its own can be reached with <a href="show-tools.html#keys">Keys on controls</a>.</p>
 <h2 id="mouse"><a class="anchor" href="#mouse" aria-label="Link">#</a>Mouse</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Action</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Click a cell</td><td>Play that clip on its layer</td></tr><tr><td>Ctrl+click a cell</td><td>Show it in the Preview without playing</td></tr><tr><td>Shift+click a cell</td><td>Select a range of cells</td></tr><tr><td>Ctrl+Shift+click a cell</td><td>Add one cell to the selection</td></tr><tr><td>Click a column header</td><td>Trigger the whole column</td></tr><tr><td>Drop a clip on a column header</td><td>Put it into the selected layer of that column</td></tr><tr><td>Right click a cell</td><td>Assign or clear a clip, copy or paste the cell, or preview</td></tr><tr><td>Drag a cell onto another cell</td><td>Copy the clip into that cell</td></tr><tr><td>Shift and drag a cell onto another cell</td><td>Move the cell with its settings</td></tr><tr><td>Right click the name of a layer</td><td>Copy or paste the layer</td></tr><tr><td>Right click an effect slot</td><td>Copy, paste, move up or down, or remove the effect</td></tr><tr><td>Drag the tick box of an effect slot onto another slot</td><td>Change the order of the effects</td></tr><tr><td>Right click a deck button</td><td>Rename, copy, fill, clear or remove the deck</td></tr><tr><td>Right click a slider</td><td>Reset it to its default</td></tr><tr><td>Click a clip in the Library</td><td>Put it into the selected cell and play it</td></tr><tr><td>Drag from the Library to a cell</td><td>Assign the clip</td></tr><tr><td>Click or drag an effect in the Library</td><td>Add it to the selected layer</td></tr><tr><td>Ctrl+click or Shift+click a clip in the Library</td><td>Select several clips</td></tr><tr><td>Right click a clip in the Library</td><td>Put it into the selected cell or the next free cell of a layer, and more</td></tr><tr><td>Right click an effect in the Library</td><td>Add it to layer 1 to 4 or to the master, or open it in the node editor if it is a node effect</td></tr><tr><td>Double click a fader in the layer strip</td><td>Reset it. Right click offers Enter a value..., Reset and MIDI learn</td></tr><tr><td>Drag in the picture of the transform controls</td><td>Move, scale or turn the clip or the layer, or set its anchor. Shift snaps the rotation and a double click resets</td></tr><tr><td>B, S and X on a layer</td><td>Bypass, solo and stop the layer</td></tr></tbody></table></div>
+<h3 id="mouse-grid"><a class="anchor" href="#mouse-grid" aria-label="Link">#</a>Clip grid</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Action</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Click a cell</td><td>Play that clip on its layer</td></tr><tr><td>Ctrl+click a cell</td><td>Show it in the Preview without playing</td></tr><tr><td>Shift+click a cell</td><td>Select a range of cells</td></tr><tr><td>Ctrl+Shift+click a cell</td><td>Add one cell to the selection</td></tr><tr><td>Drag a cell onto another one</td><td>Copy the clip</td></tr><tr><td>Shift and drag a cell onto another one</td><td>Move the cell with its settings</td></tr><tr><td>Right click a cell</td><td>Everything else about the cell</td></tr><tr><td>Click a column header</td><td>Trigger the whole column</td></tr><tr><td>Drop a clip on a column header</td><td>Put it into the selected layer of that column</td></tr></tbody></table></div>
+<h3 id="mouse-layers"><a class="anchor" href="#mouse-layers" aria-label="Link">#</a>Layers, effects and decks</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Action</th><th scope="col">Result</th></tr></thead><tbody><tr><td>X, B and S on a layer</td><td>Stop, bypass and solo</td></tr><tr><td>Double click a fader of the layer strip</td><td>Reset it</td></tr><tr><td>Right click a fader of the layer strip</td><td>Enter a value..., Reset and MIDI learn</td></tr><tr><td>Right click the name of a layer</td><td>Copy, paste and more</td></tr><tr><td>Right click an effect</td><td>Copy, paste, move or remove it</td></tr><tr><td>Drag the tick box of an effect onto another one</td><td>Change the order</td></tr><tr><td>Right click a deck tab</td><td>Rename, copy, fill, clear or remove the deck</td></tr><tr><td>Drag in the picture of the transform controls</td><td>Move, scale or turn. Shift snaps the rotation, a double click resets</td></tr></tbody></table></div>
+<h3 id="mouse-library"><a class="anchor" href="#mouse-library" aria-label="Link">#</a>Library</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Action</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Click a clip</td><td>Put it into the selected cell and play it</td></tr><tr><td>Drag a clip to a cell</td><td>Put it there</td></tr><tr><td>Ctrl+click or Shift+click</td><td>Select several clips</td></tr><tr><td>Right click a clip</td><td>Put it into the next free cell of a layer, and more</td></tr><tr><td>Click or drag an effect</td><td>Add it to the selected layer</td></tr></tbody></table></div>
+<h3 id="mouse-sliders"><a class="anchor" href="#mouse-sliders" aria-label="Link">#</a>Sliders</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Action</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Drag</td><td>Change the value</td></tr><tr><td>Double click, or click while holding Ctrl</td><td>Type a value or a <a href="interface.html#slider-formulas">formula</a></td></tr><tr><td>Right click</td><td>Reset, and on many sliders more</td></tr></tbody></table></div>
 <h2 id="mouse-timeline"><a class="anchor" href="#mouse-timeline" aria-label="Link">#</a>The timeline</h2>
-<p>These actions work in the timeline window, see <a href="timeline.html">Show timeline</a>.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Action</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Click or drag on the ruler</td><td>Move the playhead</td></tr><tr><td>Shift+drag on the ruler</td><td>Mark the loop region</td></tr><tr><td>Click a keyframe or a cue</td><td>Select it</td></tr><tr><td>Drag a keyframe</td><td>Move it in time and value. Hold Shift to keep its value, hold Ctrl to keep its time</td></tr><tr><td>Drag a cue</td><td>Move it in time</td></tr><tr><td>Double click empty space in a lane</td><td>Add a keyframe at that time and value</td></tr><tr><td>Double click empty space in the cue row</td><td>Add a cue and pick what it does</td></tr><tr><td>Right click</td><td>A menu for what is under the mouse: the shape of a keyframe, delete a keyframe or a cue, add a keyframe or a cue here, fire a cue now, set the loop start or end, clear the loop, move the playhead here</td></tr><tr><td>Mouse wheel</td><td>Scroll the lanes up and down</td></tr><tr><td>Shift+wheel</td><td>Scroll in time</td></tr><tr><td>Ctrl+wheel</td><td>Zoom in time</td></tr><tr><td>Drag with the middle mouse button</td><td>Move the view in time</td></tr></tbody></table></div>
+<p>All mouse actions of the timeline are in <a href="timeline.html#timeline-keys">Mouse and keys</a>.</p>
 <h2 id="mouse-nodes"><a class="anchor" href="#mouse-nodes" aria-label="Link">#</a>The node editor</h2>
-<p>These actions work in the node effect editor and in the event and geometry graph, see <a href="nodes.html">Node effects</a>.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Action</th><th scope="col">Result</th></tr></thead><tbody><tr><td>Right click empty space</td><td>Add a node or a comment, with a search field</td></tr><tr><td>Double click empty space</td><td>Add a node</td></tr><tr><td>Click a node</td><td>Select it</td></tr><tr><td>Ctrl+click or Shift+click a node</td><td>Add it to the selection or take it out</td></tr><tr><td>Drag a node</td><td>Move it, together with the rest of the selection</td></tr><tr><td>Drag from a pin</td><td>Connect it to another pin</td></tr><tr><td>Drag a connected input away</td><td>Remove the link</td></tr><tr><td>Double click or Ctrl+click a value</td><td>Type the value</td></tr><tr><td>Shift+drag on empty space</td><td>Select several nodes with a box</td></tr><tr><td>Drag on empty space or with the middle mouse button</td><td>Move the view</td></tr><tr><td>Mouse wheel</td><td>Move the view up and down</td></tr><tr><td>Shift+wheel</td><td>Move the view sideways</td></tr><tr><td>Ctrl+wheel</td><td>Zoom towards the mouse</td></tr><tr><td>Double click the title of a comment</td><td>Edit its text</td></tr><tr><td>Right click a node</td><td>Copy, duplicate or remove the node</td></tr></tbody></table></div>
-<nav class="pager" aria-label="Pager"><a class="prev" href="interface.html"><small>Previous</small><span>Interface, workspaces and accessibility</span></a><a class="next" href="performance.html"><small>Next</small><span>Performance</span></a></nav>
+<p>All mouse actions of the node editor are in <a href="nodes.html#nodes-graph">Working in the graph</a>. They are the same in the event graph and the geometry graph.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="languages.html"><small>Previous</small><span>Languages</span></a><a class="next" href="files.html"><small>Next</small><span>Files and the data folder</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Licht mit HNode - NyrexVJ-Handbuch</title>
+<meta name="description" content="HNode ist ein freies Programm, das DMX als Art-Net empfängt und als VRSL-Bild zeichnet.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/hnode.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/hnode.html" hreflang="en" lang="en">English</a></li></ul></details>
+<nav class="nav" aria-label="Navigation">
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a class="lang" href="../../manual/hnode.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html" aria-current="page">Licht mit HNode</a>
+<ul><li><a href="#hnode-which">Welcher Weg</a></li><li><a href="#hnode-need">Das brauchst du</a></li><li><a href="#hnode-obs">HNode und NyrexVJ in OBS</a></li><li><a href="#hnode-artnet">NyrexVJ sendet Art-Net an HNode</a></li><li><a href="#hnode-check">Das solltest du sehen</a></li><li><a href="#hnode-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html" aria-current="page">Licht mit HNode</a>
+<ul><li><a href="#hnode-which">Welcher Weg</a></li><li><a href="#hnode-need">Das brauchst du</a></li><li><a href="#hnode-obs">HNode und NyrexVJ in OBS</a></li><li><a href="#hnode-artnet">NyrexVJ sendet Art-Net an HNode</a></li><li><a href="#hnode-check">Das solltest du sehen</a></li><li><a href="#hnode-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Licht und Steuerung</p>
+<h1>Licht mit HNode</h1>
+<p class="meta">Kapitel 30 von 60 &middot; 3 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#hnode-which">Welcher Weg</a><a href="#hnode-need">Das brauchst du</a><a href="#hnode-obs">HNode und NyrexVJ in OBS</a><a href="#hnode-artnet">NyrexVJ sendet Art-Net an HNode</a><a href="#hnode-check">Das solltest du sehen</a><a href="#hnode-trouble">Wenn es nicht klappt</a></nav>
+<p>HNode ist ein freies Programm, das DMX als Art-Net empfängt und als VRSL-Bild zeichnet. Nimm es, wenn jemand anderes das Licht fährt oder wenn das Licht von einem Pult, aus QLC+ oder aus einem anderen DMX-Programm kommt. Hier stehen zwei Wege, damit zusammenzuarbeiten. Dazu passen: <a href="vrsl-light.html">VRSL-Licht durch das Bild</a>, <a href="stage.html#artnet-details">Art-Net im Detail</a>, <a href="control.html#dmx-in">DMX-Eingang</a>.</p>
+<h2 id="hnode-which"><a class="anchor" href="#hnode-which" aria-label="Link">#</a>Welcher Weg</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Lage</th><th scope="col">Weg</th></tr></thead><tbody><tr><td>Jemand spielt das Licht, du spielst das Bild</td><td>HNode und OBS: zwei Quellen übereinander</td></tr><tr><td>Du willst einzelne Lampen aus NyrexVJ mit der Musik bewegen, der Rest kommt vom Pult</td><td>NyrexVJ sendet zusätzlich Art-Net an HNode</td></tr></tbody></table></div>
+<h2 id="hnode-need"><a class="anchor" href="#hnode-need" aria-label="Link">#</a>Das brauchst du</h2>
+<ul><li>HNode auf dem PC, auf dem OBS läuft, denn es gibt sein Bild per Spout weiter.</li><li>Die Adresse dieses PCs im Netzwerk und die Universen, die die Welt benutzt.</li><li>Einen Art-Net-Port für jedes Programm: Nur ein Programm auf einem PC kann auf Port 6454 empfangen.</li></ul>
+<h2 id="hnode-obs"><a class="anchor" href="#hnode-obs" aria-label="Link">#</a>HNode und NyrexVJ in OBS</h2>
+<ol><li>Starte HNode. Lass den Serializer auf VRSL, den Art-Net-Port auf 6454 und die Auflösung auf 1920 x 1080.</li><li>Das Lichtprogramm sendet Art-Net an den PC mit HNode. Schau auf die Vorschau von HNode: Bewegt sich ein Fader, leuchten Blöcke auf.</li><li>Nimm in NyrexVJ unter Einstellungen, Bühne den Haken bei Streifen ins Video zeichnen weg. Zwei Streifen würden sich überdecken.</li><li>Füg NyrexVJ in OBS als Spout2 Capture hinzu, wie unter <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>.</li><li>Füg eine zweite Spout2 Capture hinzu und wähl den Sender HNode Output. In der Quellenliste muss sie über NyrexVJ stehen.</li><li>Schneid die zweite Quelle zu, bis nur der Streifen übrig ist: Halt <code>Alt</code> und zieh die Ränder hinein. Der Streifen ist 1920 x 208 Pixel groß.</li><li>Prüf, ob der Streifen an dem Rand liegt, den die Welt liest. HNode lässt sich auf oben oder unten stellen.</li></ol>
+<h2 id="hnode-artnet"><a class="anchor" href="#hnode-artnet" aria-label="Link">#</a>NyrexVJ sendet Art-Net an HNode</h2>
+<ol><li>Öffne Einstellungen, Bühne, Art-Net-Ausgabe und hak Art-Net senden an.</li><li>Tipp die Adresse des PCs mit HNode ein. Auf demselben PC ist das 127.0.0.1. Lass den Port auf 6454 und Net auf 0.</li><li>Erstes Universum ist die Nummer, die Universum 1 von NyrexVJ bekommt. HNode zählt ab 0, 0 ist also das erste.</li><li>Leg Kanäle an wie unter <a href="vrsl-light.html#vrsl-steps">VRSL-Licht durch das Bild</a>.</li><li>Sprecht ab, wem welches Universum gehört. Senden zwei Programme dasselbe Universum, springen die Lampen zwischen beiden.</li></ol>
+<h2 id="hnode-check"><a class="anchor" href="#hnode-check" aria-label="Link">#</a>Das solltest du sehen</h2>
+<ul><li>Unter Art-Net-Ausgabe steht grün Sendet an und die Adresse, und die Zahl der Pakete wächst.</li><li>Die Vorschau von HNode zeigt denselben Block, den der Reiter Streifen im VRChat-Bühnenwerkzeug für deine Zeile nennt.</li><li>In OBS liegt der Streifen über dem Bild, und in der Welt folgen die Lampen.</li></ul>
+<h2 id="hnode-trouble"><a class="anchor" href="#hnode-trouble" aria-label="Link">#</a>Wenn es nicht klappt</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Bei HNode kommt nichts an</td><td>Falsche Adresse, oder die Windows-Firewall blockiert</td><td>Prüf die Adresse und erlaub HNode in der Firewall für das Netzwerk, in dem du bist</td></tr><tr><td>HNode meldet, dass der Port belegt ist</td><td>Ein anderes Programm auf diesem PC empfängt Art-Net, zum Beispiel der DMX-Eingang von NyrexVJ</td><td>Nimm unter Einstellungen, Steuerung den Haken bei DMX über Art-Net empfangen weg oder ändere dort den Port</td></tr><tr><td>Der richtige Block, die falsche Lampe</td><td>Das Universum ist um eins verschoben</td><td>Ändere Erstes Universum um eins</td></tr><tr><td>Die Blöcke beider Programme flackern</td><td>Zwei Programme senden dasselbe Universum</td><td>Gib jedem Programm eigene Universen</td></tr><tr><td>Der Streifen ist da, die Lampen bewegen sich nicht</td><td>OBS skaliert die Quelle</td><td>Stell Basis- und Ausgabeauflösung auf 1920 x 1080, keine Transformation auf dem Streifen</td></tr></tbody></table></div>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die Art-Net-Ausgabe hält sich an den Standard und wird von Tests geprüft. Mit HNode wurde sie im Code verglichen, ein Durchlauf mit deinem eigenen Aufbau vor dem Event bleibt Pflicht.</p></aside>
+<nav class="pager" aria-label="Pager"><a class="prev" href="vrsl-light.html"><small>Zurück</small><span>VRSL-Licht durch das Bild</span></a><a class="next" href="stage.html"><small>Weiter</small><span>Bühne: DMX, VRSL und VRChat</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Der Node-Effekt-Editor - NyrexVJ-Handbuch</title>
-<meta name="description" content="Mit dem Node-Editor baust du einen Effekt oder einen Deck-Übergang ohne Code. Du setzt Nodes, verbindest sie mit Linien, und NyrexVJ macht aus dem Graphen einen Shader....">
+<meta name="description" content="Mit dem Node-Editor baust du ohne Code einen eigenen Effekt, einen Deck-Übergang, eine Quelle oder einen Mischmodus.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,56 +19,45 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/nodes.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/nodes.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -76,40 +65,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html" aria-current="page">Der Node-Effekt-Editor</a>
-<ul><li><a href="#nodes-what">Was er macht</a></li><li><a href="#nodes-quick">Schnellstart</a></li><li><a href="#nodes-window">Das Fenster</a></li><li><a href="#nodes-graph">Im Graphen arbeiten</a></li><li><a href="#nodes-groups">Gruppen, Kommentare, Kopieren und Einfügen</a></li><li><a href="#nodes-canvas">Zeichenfläche für Ereignis- und Geometrie-Graph</a></li><li><a href="#nodes-transitions">Übergänge aus Nodes</a></li><li><a href="#nodes-catalogue">Die 103 Nodes</a></li><li><a href="#nodes-cat-input">Input</a></li><li><a href="#nodes-cat-maths">Maths</a></li><li><a href="#nodes-cat-vector">Vector</a></li><li><a href="#nodes-cat-colour">Colour</a></li><li><a href="#nodes-cat-distort">Distort</a></li><li><a href="#nodes-cat-noise">Noise</a></li><li><a href="#nodes-cat-shape">Shape</a></li><li><a href="#nodes-cat-filter">Filter</a></li><li><a href="#nodes-cat-transition">Transition (nur in Übergangs-Graphen)</a></li><li><a href="#nodes-cat-group">Group (nur in einer Gruppe)</a></li><li><a href="#nodes-cat-output">Output</a></li><li><a href="#nodes-share">Regler, Dateien und Weitergeben</a></li><li><a href="#nodes-limits">Grenzen und was passiert, wenn ein Graph falsch ist</a></li></ul>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -117,27 +127,50 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html" aria-current="page">Der Node-Effekt-Editor</a>
+<ul><li><a href="#nodes-what">Was er macht</a></li><li><a href="#nodes-quick">Schnellstart</a></li><li><a href="#nodes-window">Das Fenster</a></li><li><a href="#nodes-graph">Im Graphen arbeiten</a></li><li><a href="#nodes-groups">Gruppen, Kommentare, Kopieren und Einfügen</a></li><li><a href="#nodes-canvas">Zeichenfläche für Ereignis- und Geometrie-Graph</a></li><li><a href="#nodes-transitions">Übergänge aus Knoten</a></li><li><a href="#nodes-sources">Quellen, Mixer, Passes und Sammlungen</a></li><li><a href="#nodes-catalogue">Alle Knoten</a></li><li><a href="#nodes-share">Regler, Dateien und Weitergeben</a></li><li><a href="#nodes-limits">Grenzen und was passiert, wenn ein Graph falsch ist</a></li></ul>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,42 +178,30 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -188,40 +209,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html" aria-current="page">Der Node-Effekt-Editor</a>
-<ul><li><a href="#nodes-what">Was er macht</a></li><li><a href="#nodes-quick">Schnellstart</a></li><li><a href="#nodes-window">Das Fenster</a></li><li><a href="#nodes-graph">Im Graphen arbeiten</a></li><li><a href="#nodes-groups">Gruppen, Kommentare, Kopieren und Einfügen</a></li><li><a href="#nodes-canvas">Zeichenfläche für Ereignis- und Geometrie-Graph</a></li><li><a href="#nodes-transitions">Übergänge aus Nodes</a></li><li><a href="#nodes-catalogue">Die 103 Nodes</a></li><li><a href="#nodes-cat-input">Input</a></li><li><a href="#nodes-cat-maths">Maths</a></li><li><a href="#nodes-cat-vector">Vector</a></li><li><a href="#nodes-cat-colour">Colour</a></li><li><a href="#nodes-cat-distort">Distort</a></li><li><a href="#nodes-cat-noise">Noise</a></li><li><a href="#nodes-cat-shape">Shape</a></li><li><a href="#nodes-cat-filter">Filter</a></li><li><a href="#nodes-cat-transition">Transition (nur in Übergangs-Graphen)</a></li><li><a href="#nodes-cat-group">Group (nur in einer Gruppe)</a></li><li><a href="#nodes-cat-output">Output</a></li><li><a href="#nodes-share">Regler, Dateien und Weitergeben</a></li><li><a href="#nodes-limits">Grenzen und was passiert, wenn ein Graph falsch ist</a></li></ul>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -229,106 +271,154 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html" aria-current="page">Der Node-Effekt-Editor</a>
+<ul><li><a href="#nodes-what">Was er macht</a></li><li><a href="#nodes-quick">Schnellstart</a></li><li><a href="#nodes-window">Das Fenster</a></li><li><a href="#nodes-graph">Im Graphen arbeiten</a></li><li><a href="#nodes-groups">Gruppen, Kommentare, Kopieren und Einfügen</a></li><li><a href="#nodes-canvas">Zeichenfläche für Ereignis- und Geometrie-Graph</a></li><li><a href="#nodes-transitions">Übergänge aus Knoten</a></li><li><a href="#nodes-sources">Quellen, Mixer, Passes und Sammlungen</a></li><li><a href="#nodes-catalogue">Alle Knoten</a></li><li><a href="#nodes-share">Regler, Dateien und Weitergeben</a></li><li><a href="#nodes-limits">Grenzen und was passiert, wenn ein Graph falsch ist</a></li></ul>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Eigene Inhalte</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / Eigenes bauen</p>
 <h1>Der Node-Effekt-Editor</h1>
-<p class="meta">Kapitel 28 von 47 &middot; 23 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#nodes-what">Was er macht</a><a href="#nodes-quick">Schnellstart</a><a href="#nodes-window">Das Fenster</a><a href="#nodes-graph">Im Graphen arbeiten</a><a href="#nodes-groups">Gruppen, Kommentare, Kopieren und Einfügen</a><a href="#nodes-canvas">Zeichenfläche für Ereignis- und Geometrie-Graph</a><a href="#nodes-transitions">Übergänge aus Nodes</a><a href="#nodes-catalogue">Die 103 Nodes</a><a href="#nodes-share">Regler, Dateien und Weitergeben</a><a href="#nodes-limits">Grenzen und was passiert, wenn ein Graph falsch ist</a></nav>
-<p>Mit dem Node-Editor baust du einen Effekt oder einen Deck-Übergang ohne Code. Du setzt Nodes, verbindest sie mit Linien, und NyrexVJ macht aus dem Graphen einen Shader. Dieses Kapitel zeigt das Fenster, die Arbeit im Graphen, Gruppen und Kommentare, jeden Node, die Dateien und die Grenzen.</p>
+<p class="meta">Kapitel 46 von 60 &middot; 22 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#nodes-what">Was er macht</a><a href="#nodes-quick">Schnellstart</a><a href="#nodes-window">Das Fenster</a><a href="#nodes-graph">Im Graphen arbeiten</a><a href="#nodes-groups">Gruppen, Kommentare, Kopieren und Einfügen</a><a href="#nodes-canvas">Zeichenfläche für Ereignis- und Geometrie-Graph</a><a href="#nodes-transitions">Übergänge aus Knoten</a><a href="#nodes-sources">Quellen, Mixer, Passes und Sammlungen</a><a href="#nodes-catalogue">Alle Knoten</a><a href="#nodes-share">Regler, Dateien und Weitergeben</a><a href="#nodes-limits">Grenzen und was passiert, wenn ein Graph falsch ist</a></nav>
+<p>Mit dem Node-Editor baust du ohne Code einen eigenen Effekt, einen Deck-Übergang, eine Quelle oder einen Mischmodus. Du setzt Knoten, verbindest sie mit Linien, und NyrexVJ macht aus dem Graphen einen Shader für die Grafikkarte. Der erste Effekt dauert ein paar Minuten.</p>
+<p>Dazu passen: <a href="effects.html">Effekte</a>, <a href="shaders.html">Deine eigenen Shader</a>, <a href="decks.html#custom-transitions">Eigene Übergänge</a>, <a href="own-content.html">Eigene Clips und 3D-Szenen</a></p>
 <h2 id="nodes-what"><a class="anchor" href="#nodes-what" aria-label="Link">#</a>Was er macht</h2>
-<p>Du verbindest Nodes für Bilder, Audio, Beats, LFOs, Mathe, Farbe, Verzerrung, Rauschen und Formen, und NyrexVJ macht aus dem Graphen einen einzigen Shader. Das Ergebnis ist ein normaler Effekt: Er steht in der Bibliothek als Node: Name, passt in jeden Slot eines Layers oder des Masters, hat bis zu vier Regler und kann die Makros, das Audio und den Beat lesen. Der ganze Graph wird ein Shader mit einem Zeichenvorgang, wie bei einem von Hand geschriebenen Effekt.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Neu macht</th><th scope="col">Was es ist</th><th scope="col">Wo du es findest</th></tr></thead><tbody><tr><td>Neuer Effekt</td><td>Ein normaler Effekt für Ebenen, Clips, Gruppen und den Master</td><td>In der Effektliste als Node: Name</td></tr><tr><td>Neuer Übergang</td><td>Ein Weg von einem Bild zum nächsten</td><td>In der Übergangsliste unter Deine Übergänge</td></tr><tr><td>Neue Quelle</td><td>Ein Clip, der sein eigenes Bild zeichnet</td><td>In der Bibliothek als Shader: Name</td></tr><tr><td>Neuer Mixer</td><td>Ein Mischmodus</td><td>In der Mischliste jeder Ebene unter Deine Mixer</td></tr></tbody></table></div>
+<p>Ein Graph kann das Bild, die Musik, den Beat, LFOs, die Makros, Mathematik, Farben, Formen und Rauschen benutzen. Der ganze Graph wird ein Shader mit einem Zeichenvorgang, ein Node-Effekt kostet also etwa so viel wie ein von Hand geschriebener.</p>
 <h2 id="nodes-quick"><a class="anchor" href="#nodes-quick" aria-label="Link">#</a>Schnellstart</h2>
-<ol><li>Öffne den Editor über Creator, Node-Effekt-Editor, oder über Nodes bearbeiten unter einem Node-Effekt im Effekt-Rack. Du kannst NyrexVJ auch mit <code>--node-editor</code> starten, siehe <a href="cli.html">Die Befehlszeile</a>.</li><li>Drück Neu und wähl Neuer Effekt, oder drück Beispiele erstellen für vier fertige Effekte: Wavy Rainbow, Mirror Swirl, Kick Pulse und Trails.</li><li>Klick mit rechts in den Graphen und such einen Node. Zieh von einem Ausgangs-Pin rechts an einem Node zu einem Eingangs-Pin links an einem anderen, um sie zu verbinden. Der Output-Node ist das Ende jedes Effekts.</li><li>Der Effekt wird 0,35 Sekunden nach deiner letzten Änderung gespeichert und neu gebaut, nie solange du die Maustaste hältst oder tippst.</li><li>Drück Zu Layer hinzufügen, um den Effekt in den ersten freien Slot des gewählten Layers zu legen.</li></ol>
-<figure class="shot"><a href="../../assets/manual/de/node-editor.webp"><img src="../../assets/manual/de/node-editor.webp" width="1244" height="764" loading="lazy" alt="Der Node-Effekt-Editor mit einem Graphen aus verbundenen Nodes"></a><figcaption>Der Node-Effekt-Editor mit einem Graphen aus verbundenen Nodes</figcaption></figure>
+<p>Ein Kaleidoskop, das sich mit dem Beat dreht:</p>
+<ol><li>Öffne Creator, Node-Effekt-Editor.</li><li>Drück Neu und wähl Neuer Effekt.</li><li>Klick mit rechts auf eine leere Stelle, öffne Distort und klick Kaleidoscope an. Mach dasselbe mit Distort, Sample Picture und mit Input, Beat.</li><li>Zieh vom Ausgang UV an Kaleidoscope zum Eingang UV an Sample Picture und von Sample Picture zum Output.</li><li>Zieh von Beat zum Eingang Rotation an Kaleidoscope.</li><li>Klick in das Namensfeld und gib dem Effekt einen Namen. Er speichert sich kurz nach jeder Änderung von selbst.</li><li>Drück Zu Layer hinzufügen. Der Effekt liegt jetzt im ersten freien Slot der gewählten Ebene.</li></ol>
+<figure class="shot"><a href="../../assets/manual/de/node-editor.webp"><img src="../../assets/manual/de/node-editor.webp" width="1244" height="764" loading="lazy" alt="Der Node-Effekt-Editor mit einem Graphen aus verbundenen Knoten"></a><figcaption>Der Node-Effekt-Editor mit einem Graphen aus verbundenen Knoten</figcaption></figure>
+<p>Das Bild dreht sich mit dem Beat. Passiert nichts, lies die Zeile unter dem Graphen: Sie ist rot und nennt den Knoten, wenn etwas nicht stimmt.</p>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Beispiele erstellen legt fertige Effekte in deinen Node-Ordner. Öffne einen mit Effekt öffnen... und änder einen Wert, dann siehst du, was er macht.</p></aside>
+<p>Einen Effekt, der auf einer Ebene liegt, bearbeitest du mit Nodes bearbeiten unter dem Effekt im Rack.</p>
 <h2 id="nodes-window"><a class="anchor" href="#nodes-window" aria-label="Link">#</a>Das Fenster</h2>
-<p>Die obere Leiste und das Seitenfeld des Editors haben diese Bedienelemente.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Bedienelement</th><th scope="col">Was es tut</th></tr></thead><tbody><tr><td>Neu</td><td>Öffnet ein Menü mit Neuer Effekt und Neuer Übergang.</td></tr><tr><td>Effekt öffnen...</td><td>Die Liste der Dateien im Ordner nodes. Ein Übergang hat das Wort Übergang hinter seinem Namen.</td></tr><tr><td>Namensfeld</td><td>Der Name des Effekts. Er steht in der Bibliothek als Node: und der Name. Ein neuer Name wird übernommen, wenn du das Feld verlässt.</td></tr><tr><td>Löschen</td><td>Fragt Diesen Effekt löschen? und entfernt dann die Datei aus dem Ordner nodes.</td></tr><tr><td>Anordnen</td><td>Setzt die Nodes in Spalten von den Eingängen zum Ausgang.</td></tr><tr><td>Gruppe</td><td>Macht aus den gewählten Nodes eine Gruppe. Abgedimmt, bis du Nodes wählst.</td></tr><tr><td>Einrasten</td><td>Nodes rasten beim Verschieben an einem Raster von 16 Einheiten ein. Alt halten, um frei zu verschieben. Anfangs an.</td></tr><tr><td>Übersicht</td><td>Eine kleine Karte des ganzen Graphen unten rechts, der sichtbare Teil als gelber Rahmen. Klicken oder darin ziehen verschiebt die Ansicht. Anfangs an.</td></tr><tr><td>Zu Layer hinzufügen</td><td>Legt den Effekt in den ersten freien Slot des gewählten Layers. Abgedimmt bei einem Übergang und in einer Gruppe.</td></tr><tr><td>Dateipfad, Exportieren, Importieren</td><td>Tipp einen Pfad ein. Exportieren kopiert den geöffneten Effekt an diesen Pfad, Importieren liest einen Effekt von dort. Auch eine <code>.nyxfx</code>-Datei, die du auf das NyrexVJ-Fenster ziehst, wird importiert.</td></tr><tr><td>Beispiele erstellen</td><td>Schreibt die vier Beispiel-Effekte in den Ordner nodes. Es sagt dir, wenn sie schon da sind.</td></tr><tr><td>Effekt-Regler</td><td>Im Seitenfeld: vier Zeilen, Steuerung 1 bis 4. Jede hat eine Beschriftung und einen Standardwert von 0 bis 1.</td></tr><tr><td>Gewählter Node</td><td>Im Seitenfeld: Name und Gruppe des gewählten Nodes und wie oft er das Bild liest.</td></tr><tr><td>Zoom</td><td>Im Seitenfeld: die Schaltflächen zum Heraus- und Hineinzoomen, der Zoom in Prozent und Zurücksetzen für 100 Prozent.</td></tr></tbody></table></div>
-<p>Unten links im Graphen stehen die Zahl der Nodes und Verbindungen, der Zoom (20 bis 300 Prozent) und wie viele Nodes gewählt sind. Sind zwei oder mehr Nodes gewählt, hat das Rechtsklick-Menü eines Nodes Links ausrichten, Oben ausrichten und Von links nach rechts oder von oben nach unten verteilen. Die Kopfzeilen der Nodes haben eine Farbe je Kategorie: Input rot, Shape orange, Noise ocker, Colour gelb, Vector lila, Maths blau, Distort türkis, Filter grün.</p>
-<p>Die Statuszeile unter dem Graphen ist grün, wenn der Graph in Ordnung ist. Sie sagt Der Effekt lässt sich kompilieren oder Der Übergang lässt sich kompilieren, wie viele Textur-Zugriffe der Graph hat, und nutzt das vorherige Bild, wo das so ist. Ist etwas falsch, ist die Zeile rot und nennt den Node und das Problem. Die letzte Zeile sagt Gespeichert oder Speichere...</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Bedienelement</th><th scope="col">Was es macht</th></tr></thead><tbody><tr><td>Neu</td><td>Neuer Effekt, Neuer Übergang, Neue Quelle, Neuer Mixer</td></tr><tr><td>Effekt öffnen...</td><td>Die Dateien im Ordner nodes</td></tr><tr><td>Namensfeld</td><td>Der Name des Effekts in der Bibliothek</td></tr><tr><td>Löschen</td><td>Entfernt die Datei, nach einer Rückfrage</td></tr><tr><td>Anordnen</td><td>Setzt die Knoten in Spalten von den Eingängen zum Ausgang</td></tr><tr><td>Gruppe</td><td>Macht aus den gewählten Knoten eine Gruppe</td></tr><tr><td>Einrasten</td><td>Knoten rasten an einem Raster ein. Mit Alt bewegst du sie frei</td></tr><tr><td>Übersicht</td><td>Eine kleine Karte des Graphen. Klicken oder Ziehen darin verschiebt die Ansicht</td></tr><tr><td>Fluss</td><td>Punkte, die über die Linien wandern und zeigen, wohin das Bild fließt</td></tr><tr><td>Suchen, Kosten, Unbenutzte auswählen</td><td>Findet einen Knoten über seinen Namen, listet, was jeder Knoten kostet, markiert alles, was den Ausgang nicht erreicht</td></tr><tr><td>Zu Layer hinzufügen</td><td>Legt den Effekt in den ersten freien Slot der gewählten Ebene</td></tr><tr><td>Beispiele erstellen</td><td>Schreibt Beispiel-Effekte in den Ordner nodes</td></tr><tr><td>Exportieren, Importieren</td><td>Kopiert den Effekt an einen Pfad oder liest einen von dort. Du kannst auch eine <code>.nyxfx</code>-Datei auf das Fenster ziehen</td></tr></tbody></table></div>
+<p>Im Feld an der Seite findest du:</p>
+<ul><li><strong>Effekt-Regler:</strong> die Regler des Effekts, bis zu 16. Jeder hat eine Beschriftung und einen Standardwert.</li><li><strong>Gewählter Node:</strong> Hilfe, Kosten und ein eigener Name für den gewählten Knoten.</li><li><strong>Monitor:</strong> das Bild an einem Knoten. Rechtsklick auf einen Knoten, Im Monitor anzeigen.</li><li><strong>Über diesen Effekt:</strong> Autor, Credits und Lizenz. Andere bitten, vor dem Ändern nachzufragen setzt oben eine Notiz mit deinem Namen für alle, die die Datei öffnen. Es hindert niemanden daran.</li></ul>
+<p>So funktionieren Nodes öffnet eine kurze Hilfe im Fenster, mit einem ersten Effekt in einer Minute.</p>
+<p>Die Zeile unter dem Graphen ist grün, wenn der Effekt kompiliert. Stimmt etwas nicht, ist sie rot und nennt den Knoten und das Problem. Die letzte Zeile sagt Gespeichert oder Speichere....</p>
 <h2 id="nodes-graph"><a class="anchor" href="#nodes-graph" aria-label="Link">#</a>Im Graphen arbeiten</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Aktion</th><th scope="col">So geht es</th></tr></thead><tbody><tr><td>Node hinzufügen</td><td>Rechtsklick auf leere Fläche, zum Suchen tippen oder im Menü eine Gruppe von Nodes öffnen, dann den Node anklicken</td></tr><tr><td>Node verschieben</td><td>Ziehen. Alle gewählten Nodes und Kommentare bewegen sich zusammen</td></tr><tr><td>Verbinden</td><td>Von einem Ausgangs-Pin (rechts) auf einen Eingangs-Pin (links) ziehen</td></tr><tr><td>Verbindung entfernen</td><td>Einen verbundenen Eingang wegziehen, oder rechts auf den Node klicken und Eingänge trennen oder Ausgänge trennen wählen</td></tr><tr><td>Wert ändern</td><td>Das Wertefeld ziehen, oder doppelklicken oder Strg+Klick und eine Zahl tippen. Ein Listenwert (Shape, Mode, Edges) öffnet ein Menü</td></tr><tr><td>Node löschen</td><td>Wählen und Entf oder Rücktaste drücken, oder Rechtsklick, Löschen. Der Output-Node lässt sich nicht löschen</td></tr><tr><td>Duplizieren</td><td>Strg+D oder Rechtsklick, Duplizieren</td></tr><tr><td>Ansicht verschieben</td><td>Mittlere Maustaste, oder auf leerer Fläche ziehen</td></tr><tr><td>Ansicht zoomen</td><td>Strg und das Mausrad zoomt zur Maus hin; <code>=</code> und <code>-</code> zoomen hinein und heraus, <code>0</code> geht zurück auf 100 Prozent</td></tr><tr><td>Rückgängig und Wiederherstellen</td><td>Strg+Z, und Strg+Y oder Strg+Umschalt+Z</td></tr><tr><td>Aufräumen</td><td>Die Schaltfläche Anordnen setzt die Nodes in Spalten von den Eingängen zum Ausgang</td></tr><tr><td>Mehrere wählen</td><td>Strg+Klick auf Nodes, oder Strg+Klick oder Umschalt+Ziehen auf leerer Fläche für einen Rahmen</td></tr><tr><td>Alles wählen</td><td>Strg+A</td></tr><tr><td>Kopieren, Ausschneiden, Einfügen</td><td>Strg+C, Strg+X, Strg+V</td></tr><tr><td>Gruppieren</td><td>Auswahl gruppieren oder Strg+G</td></tr><tr><td>Gruppe öffnen</td><td>Doppelklick auf den Gruppen-Node, oder Rechtsklick und Gruppe öffnen. Zurück verlässt sie</td></tr><tr><td>Kommentar</td><td>Rechtsklick auf leere Fläche, Kommentar hinzufügen</td></tr></tbody></table></div>
-<p>Eingänge mit einer Verbindung zeigen kein Wertefeld, weil die Verbindung gewinnt. Ein Eingang ohne Verbindung zeigt seinen eigenen Wert, der fest in den Shader eingebaut wird. Eine neue Verbindung in einen Eingang, der schon eine hat, ersetzt die alte.</p>
-<p>Es gibt vier Arten von Werten: Number (ein Wert), Vector 2 (eine Position), Colour (Rot, Grün, Blau) und Colour with alpha. Eine Zahl kann einen Vektor oder eine Farbe speisen (sie wird in jeden Teil kopiert). Eine Farbe kann eine Farbe mit Alpha speisen (Alpha ist 1) und umgekehrt (Alpha fällt weg). Ein Vector 2 und eine Farbe lassen sich nicht mischen. Nodes, die mit mehreren Arten arbeiten, etwa Add, Mix und Clamp, nehmen die breiteste Art ihrer Eingänge. Eine Verbindung, die eine Schleife ergäbe oder sich nicht umwandeln lässt, wird beim Loslassen abgelehnt.</p>
+<h3 id="nodes-mouse"><a class="anchor" href="#nodes-mouse" aria-label="Link">#</a>Maus</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Aktion</th><th scope="col">So geht es</th></tr></thead><tbody><tr><td>Einen Knoten hinzufügen</td><td>Rechtsklick auf eine leere Stelle oder <code>Umschalt+A</code>, dann einen Teil des Namens tippen</td></tr><tr><td>Verbinden</td><td>Von einem Ausgang (rechts) zu einem Eingang (links) ziehen</td></tr><tr><td>Einen Knoten in eine Linie setzen</td><td>Doppelklick auf die Linie, oder einen Knoten darauf fallen lassen</td></tr><tr><td>Eine Linie entfernen</td><td>Den verbundenen Eingang wegziehen</td></tr><tr><td>Einen Wert ändern</td><td>Am Wertefeld ziehen, oder doppelklicken und eine Zahl eintippen</td></tr><tr><td>Einen Eingang zum Regler machen</td><td>Rechtsklick auf den Knoten, Einen Eingang zum Regler machen</td></tr><tr><td>Einen Knoten kopieren</td><td>Mit Alt ziehen</td></tr><tr><td>Mehrere wählen</td><td>Strg+Klick auf Knoten, oder Umschalt+Ziehen auf einer leeren Stelle für einen Rahmen</td></tr><tr><td>Die Ansicht verschieben</td><td>Mittlere Maustaste, oder an einer leeren Stelle ziehen</td></tr><tr><td>Zoomen</td><td>Strg und Mausrad</td></tr></tbody></table></div>
+<h3 id="nodes-keys"><a class="anchor" href="#nodes-keys" aria-label="Link">#</a>Tasten</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Taste</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td><code>Strg+Z</code>, <code>Strg+Y</code></td><td>Rückgängig, Wiederherstellen</td></tr><tr><td><code>Strg+C</code>, <code>Strg+X</code>, <code>Strg+V</code>, <code>Strg+D</code></td><td>Kopieren, ausschneiden, einfügen, duplizieren</td></tr><tr><td><code>Strg+A</code>, <code>Entf</code></td><td>Alles wählen, löschen</td></tr><tr><td><code>Strg+F</code></td><td>Einen Knoten suchen</td></tr><tr><td><code>Strg+G</code></td><td>Auswahl gruppieren</td></tr><tr><td><code>Strg+M</code></td><td>Kommentar um die Auswahl</td></tr><tr><td><code>Strg+L</code></td><td>Gewählte Knoten anordnen</td></tr><tr><td><code>Strg+K</code></td><td>Verbindungen der Auswahl entfernen</td></tr><tr><td><code>Strg+P</code></td><td>Zwei Zahlen zu einem Vektor oder drei zu einer Farbe packen</td></tr><tr><td><code>Strg+Umschalt+A</code></td><td>Knoten wählen, die den Ausgang nicht erreichen</td></tr><tr><td><code>I</code></td><td>Einen Knoten in die Linie unter der Maus setzen</td></tr><tr><td><code>Alt+B</code></td><td>Überbrücken: Der erste Eingang geht direkt durch</td></tr><tr><td><code>Alt+R</code></td><td>Knoten umbenennen</td></tr><tr><td><code>F</code></td><td>Auswahl oder alles zeigen</td></tr><tr><td><code>=</code>, <code>-</code>, <code>0</code></td><td>Hineinzoomen, herauszoomen, 100 Prozent</td></tr></tbody></table></div>
+<p>Du kannst sie unter Einstellungen, Tastenkürzel ändern.</p>
+<h3 id="nodes-menu"><a class="anchor" href="#nodes-menu" aria-label="Link">#</a>Das Menü eines Knotens</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Eintrag</th><th scope="col">Was er tut</th></tr></thead><tbody><tr><td>Gruppe öffnen</td><td>Geht in eine Gruppe, wie ein Doppelklick</td></tr><tr><td>Kopieren, Duplizieren, Löschen, Auswahl gruppieren</td><td>Wie mit den Tasten oben</td></tr><tr><td>Umbenennen...</td><td>Ein eigener Name. Den normalen Namen verwenden nimmt ihn zurück</td></tr><tr><td>Bypass</td><td>Gibt den ersten Eingang direkt weiter, so vergleichst du mit und ohne den Knoten</td></tr><tr><td>Kommentar um die Auswahl legen, Farbe</td><td>Hält einen großen Graphen übersichtlich</td></tr><tr><td>Zu Vektor oder Farbe packen</td><td>Verbindet zwei Zahlen zu einem Vektor oder drei zu einer Farbe</td></tr><tr><td>Auswahl ordnen, Links ausrichten, Oben ausrichten, Von links nach rechts verteilen, Von oben nach unten verteilen</td><td>Räumt die gewählten Knoten auf</td></tr><tr><td>In eine Sammlung verwandeln, Zurück in eine Gruppe verwandeln</td><td>Siehe <a href="nodes.html#nodes-sources">Quellen, Mixer, Passes und Sammlungen</a></td></tr><tr><td>Im Monitor anzeigen</td><td>Zeigt das Bild an diesem Knoten. Lösen im Monitor lässt ihn wieder der Auswahl folgen</td></tr><tr><td>Einen Eingang zum Regler machen</td><td>Der Eingang bekommt einen Regler im Effekt-Slot</td></tr><tr><td>Alle Verbindungen der Auswahl entfernen, Eingänge trennen, Ausgänge trennen</td><td>Nehmen die Leitungen weg</td></tr></tbody></table></div>
+<p>Ein Rechtsklick auf eine Leitung, einen Kommentar oder eine leere Stelle hat sein eigenes Menü, zum Beispiel mit Kommentar hinzufügen und Text bearbeiten.</p>
+<h3 id="nodes-values"><a class="anchor" href="#nodes-values" aria-label="Link">#</a>Werte</h3>
+<p>Es gibt vier Arten von Werten. Eine Linie verbindet auch verschiedene Arten, wenn sie sich umwandeln lassen:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Art</th><th scope="col">Was es ist</th><th scope="col">Passt in</th></tr></thead><tbody><tr><td>Number</td><td>Ein Wert</td><td>Alles, er wird in jeden Teil kopiert</td></tr><tr><td>Vector 2</td><td>Eine Position mit X und Y</td><td>Vector 2</td></tr><tr><td>Colour</td><td>Rot, Grün, Blau</td><td>Auch in Colour with alpha</td></tr><tr><td>Colour with alpha</td><td>Eine Farbe mit Transparenz</td><td>Colour, das Alpha fällt weg</td></tr></tbody></table></div>
+<p>Ein Eingang mit einer Linie zeigt kein Wertefeld, die Linie gewinnt. Eine neue Linie in einen Eingang ersetzt die alte. Eine Verbindung, die eine Schleife ergäbe, wird abgelehnt.</p>
+<p>Der Punkt im Titel eines Knotens zeigt seine Kosten: tief, mittel oder hoch.</p>
 <h2 id="nodes-groups"><a class="anchor" href="#nodes-groups" aria-label="Link">#</a>Gruppen, Kommentare, Kopieren und Einfügen</h2>
-<p>Eine Gruppe macht aus ein paar Nodes einen einzigen Node. Wähle die Nodes, drück Auswahl gruppieren (Strg+G) und gib der Gruppe einen Namen. Der Gruppen-Node hat die Ein- und Ausgänge, die die gewählten Nodes zum Rest des Graphen hatten. Doppelklick auf einen Gruppen-Node öffnet ihn zum Arbeiten, mit Zurück verlässt du die Gruppe wieder. In einer Gruppe sind Group-Input-Nodes die Eingänge des Gruppen-Nodes und Group-Output-Nodes seine Ausgänge. Der Standardwert eines Zahlen-Eingangs ist der Wert, der am Gruppen-Node steht, er wirkt also wie eine Einstellung der Gruppe. Deine Gruppen im Hinzufügen-Menü listet die Gruppen des Effekts, und du kannst eine beliebig oft einsetzen.</p>
-<ul><li>Eine Gruppe wird in der Datei des Effekts gespeichert. Das Kopieren der Datei nimmt die Gruppen mit, und wer Nodes, die eine Gruppe nutzen, in einen anderen Effekt einfügt, bringt die Gruppe mit.</li><li>Änderst du eine Gruppe, werden alle Gruppen-Nodes dieses Effekts angepasst. Eine Verbindung, die nicht mehr passt, wird entfernt.</li><li>Gruppen können Gruppen enthalten, bis zu 4 Ebenen tief. Eine Gruppe darf nur Gruppen benutzen, die vor ihr definiert sind, eine Schleife aus Gruppen lässt sich also nicht schreiben.</li><li>Eine Gruppe wird in den Graphen eingesetzt, bevor der Shader gebaut wird, ein Effekt mit Gruppen ist also weiterhin ein Shader mit einem Zeichenvorgang. Die Grenzen unten zählen die Nodes nach diesem Schritt.</li><li>In einer Gruppe baut der Editor keinen Shader. Er zeigt einen Hinweis, und der ganze Effekt wird geprüft, wenn du zurückgehst. Rückgängig und Wiederherstellen arbeiten auf einer Ebene: Öffnest oder verlässt du eine Gruppe, beginnt der Verlauf neu.</li><li>Der Output-Node lässt sich nicht in eine Gruppe setzen, und Group-Input- und Group-Output-Nodes lassen sich nicht noch einmal gruppieren.</li></ul>
-<p>Ein Kommentar ist ein farbiger Kasten mit bis zu 200 Byte Text, der sagt, was ein paar Nodes tun. Rechtsklick auf leere Fläche und Kommentar hinzufügen wählen, doppelklicken oder rechts klicken und Text bearbeiten ändert den Text, an der Ecke ziehen macht ihn größer. Ein Graph kann 32 Kommentare in 6 Farben haben, und sie werden mit der Datei gespeichert.</p>
-<p>Strg+C, Strg+X und Strg+V kopieren, schneiden und fügen die gewählten Nodes über die Zwischenablage des Systems ein, auch in einen anderen Effekt oder ein anderes NyrexVJ. Die Zwischenablage enthält einfachen Text, der mit <code>nyrexvj-graph-fragment</code> beginnt. Der Text sagt, aus welcher Art Graph er stammt, ein Teil eines Effekts lässt sich also nicht in einen Ereignis-Graphen einfügen. Text aus einem anderen Programm, ein Teil aus einem neueren Programm, ein Teil über 256 KiB und ein beschädigter Teil werden mit einer Meldung abgelehnt und ändern nichts. Ein Einfügen hält jede Grenze des Graphen ein, lässt aus, was nicht passt, und sagt, dass einige Teile nicht eingefügt werden konnten. Die Suche im Hinzufügen-Menü findet einen Node anhand von Teilen seines Namens, in beliebiger Reihenfolge.</p>
+<p>Eine Gruppe macht aus mehreren Knoten einen. So bleibt ein großer Graph übersichtlich, und du kannst die Gruppe beliebig oft benutzen.</p>
+<ol><li>Wähl die Knoten und drück <code>Strg+G</code>. Gib einen Namen ein.</li><li>Doppelklick auf die Gruppe, um darin zu arbeiten. Zurück verlässt sie.</li><li>Darin sind Group-Input-Knoten die Eingänge der Gruppe und Group-Output-Knoten ihre Ausgänge. Der Standardwert eines Zahlen-Eingangs ist der Wert, den du an der Gruppe siehst.</li><li>Mit Deine Gruppen im Hinzufügen-Menü setzt du sie noch einmal ein. Änderst du eine Gruppe, ändert sich jede Kopie davon in diesem Effekt.</li></ol>
+<ul><li>Gruppen können Gruppen enthalten, bis zu 4 Stufen.</li><li>In einer Gruppe wird kein Shader gebaut. Der Effekt wird geprüft, wenn du zurückgehst.</li><li>Rückgängig beginnt neu, wenn du eine Gruppe öffnest oder verlässt.</li><li>Der Output-Knoten kann nicht in einer Gruppe liegen.</li></ul>
+<p>Ein Kommentar ist ein farbiger Kasten mit Text. <code>Strg+M</code> legt einen um die Auswahl, ein Rechtsklick auf eine leere Stelle fügt einen freien hinzu, und ein Doppelklick ändert den Text.</p>
+<p>Kopieren und Einfügen geht auch zwischen zwei Effekten und zwischen zwei NyrexVJ-Fenstern. Gruppen kommen mit. Was nicht passt, bleibt weg, und eine Meldung sagt es.</p>
 <h2 id="nodes-canvas"><a class="anchor" href="#nodes-canvas" aria-label="Link">#</a>Zeichenfläche für Ereignis- und Geometrie-Graph</h2>
-<p>Dieselbe Zeichenfläche wird an zwei weiteren Stellen benutzt. Das Fenster der Ereignis-Automatik hat eine Ansicht Liste und eine Ansicht Zeichenfläche für dieselben Regeln, siehe <a href="timeline.html#timeline-events">Ereignis-Automatik</a>. Der Geometrie-Graph-Editor des Clip Creators hat Zeichenfläche öffnen, siehe <a href="creator.html#geometry-graphs">Geometrie-Graphen</a>. Beide zeichnen die Nodes mit ihren Verbindungen, mit Suche, Kommentaren, Rahmenauswahl, Kopieren, Ausschneiden, Einfügen, Duplizieren, Nodes anordnen, Alles anzeigen und den Prüfungen des Graphen an den Nodes (rot bei einem Fehler, gelb bei einer Warnung, die Meldung als Tooltip).</p>
-<ul><li>Solange die Zeichenfläche den Fokus hat oder die Maus darüber ist, gelten die Tasten des Editors: Entf oder Rücktaste, Strg+C, Strg+X, Strg+V, Strg+D, Strg+A, Strg+Z, Strg+Y oder Strg+Umschalt+Z, <code>=</code>, <code>-</code> und <code>0</code> für den Zoom und F, um alles ins Bild zu bringen. Du kannst sie ändern, siehe <a href="interface.html#own-shortcuts">Eigene Tastenkürzel</a>.</li><li>Die Zeichenfläche ändert nichts an der Logik.</li><li>Rückgängig und Wiederherstellen haben in der Ereignis-Zeichenfläche 64 Schritte. Der Geometrie-Graph benutzt das Rückgängig des Clip Creators.</li><li>Gruppen gibt es in diesen beiden Graphen nicht.</li></ul>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die Zeichenflächen des Ereignis- und des Geometrie-Graphen wurden mit Unit-Tests, einem Skriptlauf der Fenster und gerenderten Bildern ausprobiert, nicht mit einem Menschen an einer Maus. Ziehen, Rahmenauswahl und das Kontextmenü dieser Zeichenflächen wurden in keinem Test angeklickt.</p></aside>
-<h2 id="nodes-transitions"><a class="anchor" href="#nodes-transitions" aria-label="Link">#</a>Übergänge aus Nodes</h2>
-<p>Neu, Neuer Übergang macht einen Graphen mit den Nodes From Picture, To Picture und Progress und einem Output-Node. From Picture und To Picture geben an einer Position die Farbe des Bildes, das der Übergang verlässt, und des Bildes, zu dem er geht, und Progress läuft von 0 bis 1, solange der Übergang läuft. Ein neuer Graph mischt beide nach dem Fortschritt.</p>
-<ul><li>Der Übergang wird als <code>.nyxtr</code>-Datei im Ordner nodes gespeichert. Eine Shader-Datei mit demselben Namen landet im Shader-Ordner. Der Übergang steht in der Übergangsliste unter Deine Übergänge und wird gezeichnet wie ein selbst geschriebener, auch mit dem Ausweichen auf eine einfache Überblendung, wenn der Shader ausfällt.</li><li>Die erste Zeile der Shader-Datei sagt, dass sie aus einem Übergangs-Graphen gemacht wurde. NyrexVJ ersetzt und entfernt nur Dateien mit dieser Zeile, eine Shader-Datei, die du mit demselben Namen selbst geschrieben hast, wird also nie angefasst, und der Editor sagt es.</li><li>Die Statuszeile sagt Der Übergang lässt sich kompilieren, wenn der Graph vollständig ist. Ein Graph ohne Verbindung von From Picture und To Picture zum Output wird mit einer Meldung abgelehnt.</li><li>From Picture, To Picture und Progress gibt es nur in Übergangs-Graphen. Nodes, die die Makros, das Audio, das vorherige Bild oder eine Person lesen, gibt es nur in Effekten.</li></ul>
-<p>Wie du einen Übergang für ein Deck wählst, steht in <a href="decks.html#custom-transitions">Eigene Übergänge</a>. Übergänge lassen sich auch als Shader-Dateien schreiben, siehe <a href="shaders.html#shader-transitions">Übergänge als Shader-Dateien</a>.</p>
-<h2 id="nodes-catalogue"><a class="anchor" href="#nodes-catalogue" aria-label="Link">#</a>Die 103 Nodes</h2>
-<p>Die Namen von Nodes, Pins und Optionen sind in jeder Sprache englisch, ebenso die Meldungen des Graphen. Die Tabellen listen, was ein Node tut, seine Eingänge, seine Optionen (die Werte am Node selbst) und seine Ausgänge. Nodes lesen das Bild, die Audio-Analyse, den Beat, die acht Makros und die vier Regler. Ein LFO-Node läuft im Shader auf der Beat-Clock und folgt der Sync-Quelle ganz ohne Prozessorarbeit. Zu den 103 Nodes für Effekte kommen drei, die es nur in Übergangs-Graphen gibt, und acht, die es nur innerhalb einer Gruppe gibt.</p>
+<p>Dieselbe Zeichenfläche gibt es für die Regeln der <a href="timeline.html#timeline-events">Ereignis-Automatik</a> und für die <a href="creator.html#geometry-graphs">Geometrie-Graphen</a> des Clip Creators. Maus und Tasten sind dort gleich. Fehler sind am Knoten rot, Warnungen gelb, die Meldung steht im Tooltip. Gruppen gibt es nur im Node-Effekt-Editor.</p>
+<h2 id="nodes-transitions"><a class="anchor" href="#nodes-transitions" aria-label="Link">#</a>Übergänge aus Knoten</h2>
+<ol><li>Drück Neu, Neuer Übergang. Der Graph beginnt mit From Picture, To Picture, Progress und Output und mischt die beiden.</li><li>Progress läuft von 0 bis 1, solange der Übergang läuft. Treib damit eine Form, eine Bewegung oder eine Mischung an.</li><li>Beide Bilder müssen beim Output ankommen, sonst wird der Graph abgelehnt.</li><li>Wähl den Übergang für ein Deck unter Deine Übergänge, siehe <a href="decks.html#custom-transitions">Eigene Übergänge</a>.</li></ol>
+<p>Der Übergang liegt als <code>.nyxtr</code>-Datei im Ordner nodes, dazu eine Shader-Datei mit demselben Namen im Shader-Ordner. Eine Shader-Datei, die du selbst geschrieben hast, wird nie ersetzt. Knoten für Makros, Audio, das vorige Bild oder eine Person gibt es nur in Effekten.</p>
+<h2 id="nodes-sources"><a class="anchor" href="#nodes-sources" aria-label="Link">#</a>Quellen, Mixer, Passes und Sammlungen</h2>
+<p>Das hier ist für den Moment, in dem ein einfacher Effekt nicht reicht.</p>
+<ul><li><strong>Eine Quelle</strong> zeichnet ein Bild ohne Eingang. Sie wird ein Clip in der Bibliothek.</li><li><strong>Ein Mixer</strong> bekommt Layer Picture, Picture Below und Layer Opacity und gibt die Mischung zurück. Die Deckkraft der Ebene wird danach angewendet.</li><li><strong>Passes:</strong> Pass zeichnet, was ankommt, in einen Puffer (A bis D), Read Pass liest ihn an jeder Stelle. Liest du den Pass, in dem du gerade bist, bekommst du das letzte Bild und kannst so Rückkopplung bauen. Delay Value gibt einen Wert von vor ein paar Bildern.</li><li><strong>Sammlungen:</strong> Rechtsklick auf eine Gruppe, In eine Sammlung verwandeln. Die Gruppe läuft dann bis zu 64-mal. Copy Number sagt jeder Kopie, welche sie ist, und Combine addiert die Kopien, behält die hellste, legt sie übereinander oder mittelt sie.</li><li><strong>Eigener Code:</strong> Doppelklick auf einen Knoten Shader Code. Ein ISF-Kopf mit <code>INPUTS</code> oben macht aus bis zu vier Eingängen der Art float oder bool Value 1 bis 4 des Knotens.</li></ul>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Mixer gehen nicht in linearem Licht. Quellen und Effekte mit Passes können Previous Picture, Macro, Person, Depth, Image File, LUT, NDI, Spout und Spectral Flux nicht benutzen. Für Rückkopplung nimm dort Read Pass.</p></aside>
+<h2 id="nodes-catalogue"><a class="anchor" href="#nodes-catalogue" aria-label="Link">#</a>Alle Knoten</h2>
+<p>Es gibt 159 Knoten. Ihre Namen, Pins und Optionen sind in jeder Sprache englisch. Die Tabellen nennen die Eingänge, die Optionen (Werte am Knoten selbst) und die Ausgänge. Fang mit diesen an: Sample Picture liest das Bild an einer veränderten Position, Mix mischt zwei Dinge, und Beat, LFO oder Audio bringt etwas in Bewegung.</p>
 <h3 id="nodes-cat-input"><a class="anchor" href="#nodes-cat-input" aria-label="Link">#</a>Input</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Picture</td><td>Das Bild, das in den Effekt kommt, mit Alpha.</td><td>-</td><td>-</td><td>Colour</td></tr><tr><td>Previous Picture</td><td>Das fertige Bild des vorigen Frames, für Feedback. Braucht einen zweiten Bildpuffer.</td><td>-</td><td>-</td><td>Colour</td></tr><tr><td>UV</td><td>Die Position im Bild, von 0 bis 1 ab der linken unteren Ecke.</td><td>-</td><td>-</td><td>UV</td></tr><tr><td>Centered UV</td><td>Die Position mit 0,0 in der Mitte, x mit dem Seitenverhältnis korrigiert.</td><td>-</td><td>-</td><td>UV</td></tr><tr><td>Time</td><td>Sekunden seit dem Start des Programms.</td><td>-</td><td>-</td><td>Seconds</td></tr><tr><td>Beat</td><td>Die Beat-Position, sie zählt mit jedem Beat um eins hoch.</td><td>-</td><td>-</td><td>Beats</td></tr><tr><td>Audio</td><td>Die Audio-Analyse: Bass, Mitten, Höhen, der Gesamtpegel und der Kick-Impuls.</td><td>-</td><td>-</td><td>Bass, Mid, High, Level, Kick</td></tr><tr><td>Spectrum</td><td>Das Audio-Spektrum an einer Position von 0 (tief) bis 1 (hoch).</td><td>Position</td><td>-</td><td>Value</td></tr><tr><td>Waveform</td><td>Die Audio-Wellenform an einer Position von 0 bis 1.</td><td>Position</td><td>-</td><td>Value</td></tr><tr><td>Control</td><td>Der Wert des Effekt-Reglers 1 bis 4, also der Regler des Effekts.</td><td>-</td><td>Control (1 bis 4, ganze Zahlen)</td><td>Value</td></tr><tr><td>Macro</td><td>Der Wert des Makros 1 bis 8 der Komposition.</td><td>-</td><td>Macro (1 bis 8, ganze Zahlen)</td><td>Value</td></tr><tr><td>LFO</td><td>Ein niederfrequenter Oszillator auf der Beat-Clock: Ein Zyklus dauert die gewählte Zahl von Beats.</td><td>-</td><td>Shape (Sine, Triangle, Saw, Square); Beats per cycle (0,25 bis 64)</td><td>Value</td></tr><tr><td>Number</td><td>Eine feste Zahl.</td><td>-</td><td>Value (-16 bis 16)</td><td>Value</td></tr><tr><td>Colour</td><td>Eine feste Farbe.</td><td>-</td><td>Red (0 bis 1); Green (0 bis 1); Blue (0 bis 1)</td><td>Colour</td></tr><tr><td>Vector 2</td><td>Ein festes Zahlenpaar.</td><td>-</td><td>X (-2 bis 2); Y (-2 bis 2)</td><td>Vector</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Picture</td><td>Das Bild, das in den Effekt kommt, mit Alpha.</td><td>-</td><td>-</td><td>Colour</td></tr><tr><td>Previous Picture</td><td>Das fertige Bild des vorigen Frames, für Feedback. Braucht einen zweiten Bildpuffer.</td><td>-</td><td>-</td><td>Colour</td></tr><tr><td>UV</td><td>Die Position im Bild, von 0 bis 1 ab der linken unteren Ecke.</td><td>-</td><td>-</td><td>UV</td></tr><tr><td>Centered UV</td><td>Die Position mit 0,0 in der Mitte, x mit dem Seitenverhältnis korrigiert.</td><td>-</td><td>-</td><td>UV</td></tr><tr><td>Time</td><td>Sekunden seit dem Start des Programms.</td><td>-</td><td>-</td><td>Seconds</td></tr><tr><td>Beat</td><td>Die Beat-Position, sie zählt mit jedem Beat um eins hoch.</td><td>-</td><td>-</td><td>Beats</td></tr><tr><td>Audio</td><td>Die Audio-Analyse: Bass, Mitten, Höhen, der Gesamtpegel und der Kick-Impuls.</td><td>-</td><td>-</td><td>Bass, Mid, High, Level, Kick</td></tr><tr><td>Spectrum</td><td>Das Audio-Spektrum an einer Position von 0 (tief) bis 1 (hoch).</td><td>Position</td><td>-</td><td>Value</td></tr><tr><td>Waveform</td><td>Die Audio-Wellenform an einer Position von 0 bis 1.</td><td>Position</td><td>-</td><td>Value</td></tr><tr><td>Control</td><td>Der Wert des Effekt-Reglers 1 bis 16, also der Regler des Effekts.</td><td>-</td><td>Control (1 bis 16, ganze Zahlen)</td><td>Value</td></tr><tr><td>Macro</td><td>Der Wert des Reglers 1 bis 64 im Dashboard. Die ersten acht sind die Makros.</td><td>-</td><td>Macro (1 bis 64, ganze Zahlen)</td><td>Value</td></tr><tr><td>LFO</td><td>Ein niederfrequenter Oszillator auf der Beat-Clock: Ein Zyklus dauert die gewählte Zahl von Beats.</td><td>-</td><td>Shape (Sine, Triangle, Saw, Square); Beats per cycle (0,25 bis 64)</td><td>Value</td></tr><tr><td>Number</td><td>Eine feste Zahl.</td><td>-</td><td>Value (-16 bis 16)</td><td>Value</td></tr><tr><td>Colour</td><td>Eine feste Farbe.</td><td>-</td><td>Red (0 bis 1); Green (0 bis 1); Blue (0 bis 1)</td><td>Colour</td></tr><tr><td>Vector 2</td><td>Ein festes Zahlenpaar.</td><td>-</td><td>X (-2 bis 2); Y (-2 bis 2)</td><td>Vector</td></tr></tbody></table></div>
 <h3 id="nodes-cat-maths"><a class="anchor" href="#nodes-cat-maths" aria-label="Link">#</a>Maths</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Add</td><td>A plus B. Funktioniert mit Zahlen, Vektoren und Farben.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Subtract</td><td>A minus B.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Multiply</td><td>A mal B.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Divide</td><td>A geteilt durch B, gegen eine Division durch null geschützt.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Minimum</td><td>Das Kleinere von A und B für jede Komponente.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Maximum</td><td>Das Größere von A und B für jede Komponente.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Mix</td><td>A zu B nach Amount (0 ergibt A, 1 ergibt B).</td><td>A, B, Amount</td><td>-</td><td>Result</td></tr><tr><td>Clamp</td><td>Begrenzt den Wert auf den Bereich zwischen Lowest und Highest.</td><td>Value, Lowest, Highest</td><td>-</td><td>Result</td></tr><tr><td>Absolute</td><td>Der Absolutwert.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Negate</td><td>Der Wert mit umgedrehtem Vorzeichen.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Fraction</td><td>Der Teil nach dem Komma.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Floor</td><td>Rundet ab.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Sine</td><td>Der Sinus eines Winkels im Bogenmaß.</td><td>Radians</td><td>-</td><td>Result</td></tr><tr><td>Cosine</td><td>Der Kosinus eines Winkels im Bogenmaß.</td><td>Radians</td><td>-</td><td>Result</td></tr><tr><td>Power</td><td>Base hoch Exponent. Eine Base unter 0,00001 wird vorher auf diesen Wert angehoben.</td><td>Base, Exponent</td><td>-</td><td>Result</td></tr><tr><td>Smooth Step</td><td>Eine weiche Stufe von 0 auf 1 zwischen From und To.</td><td>From, To, Value</td><td>-</td><td>Result</td></tr><tr><td>Step</td><td>0 unter der Kante, 1 ab der Kante.</td><td>Edge, Value</td><td>-</td><td>Result</td></tr><tr><td>Length</td><td>Die Länge einer Zahl, eines Vektors oder einer Farbe.</td><td>Value</td><td>-</td><td>Length</td></tr><tr><td>Map Range</td><td>Bildet einen Wert von einem Bereich auf einen anderen ab und begrenzt ihn auf den neuen Bereich.</td><td>Value, From low, From high, To low, To high</td><td>-</td><td>Result</td></tr><tr><td>Modulo</td><td>Der Rest nach dem Teilen durch den Teiler, bei positivem Teiler immer positiv.</td><td>Value, Divisor</td><td>-</td><td>Result</td></tr><tr><td>Sign</td><td>-1 unter null, 0 bei null, 1 über null.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Square Root</td><td>Die Quadratwurzel; Werte unter null zählen als null.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Round</td><td>Rundet auf die nächste ganze Zahl.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Ceiling</td><td>Rundet auf die nächste ganze Zahl auf.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Tangent</td><td>Der Tangens, gehalten zwischen -1000 und 1000.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Exponent</td><td>e hoch den Wert, der Wert gehalten zwischen -16 und 16.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Logarithm</td><td>Der natürliche Logarithmus; Werte nahe null oder darunter zählen als 0.00001.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Ping Pong</td><td>Geht alle 2 Einheiten von 0 auf 1 und zurück auf 0, eine Dreieckswelle.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Angle</td><td>Die Richtung des Punkts X, Y in Umdrehungen (-0,5 bis 0,5).</td><td>Y, X</td><td>-</td><td>Turns</td></tr><tr><td>Compare</td><td>1, wenn der Test stimmt, sonst 0.</td><td>A, B</td><td>Test (A greater than B, A less than B, A about B)</td><td>Result</td></tr><tr><td>Switch</td><td>B, wenn Choose B 0,5 oder mehr ist, sonst A.</td><td>A, B, Choose B</td><td>-</td><td>Result</td></tr><tr><td>Random</td><td>Eine Zufallszahl von 0 bis 1 für jede Position, bei gleichem Seed in jedem Bild gleich.</td><td>UV, Seed</td><td>-</td><td>Value</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Add</td><td>A plus B. Funktioniert mit Zahlen, Vektoren und Farben.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Subtract</td><td>A minus B.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Multiply</td><td>A mal B.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Divide</td><td>A geteilt durch B, gegen eine Division durch null geschützt.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Minimum</td><td>Das Kleinere von A und B für jede Komponente.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Maximum</td><td>Das Größere von A und B für jede Komponente.</td><td>A, B</td><td>-</td><td>Result</td></tr><tr><td>Mix</td><td>A zu B nach Amount (0 ergibt A, 1 ergibt B).</td><td>A, B, Amount</td><td>-</td><td>Result</td></tr><tr><td>Clamp</td><td>Begrenzt den Wert auf den Bereich zwischen Lowest und Highest.</td><td>Value, Lowest, Highest</td><td>-</td><td>Result</td></tr><tr><td>Absolute</td><td>Der Absolutwert.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Negate</td><td>Der Wert mit umgedrehtem Vorzeichen.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Fraction</td><td>Der Teil nach dem Komma.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Floor</td><td>Rundet ab.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Sine</td><td>Der Sinus eines Winkels im Bogenmaß.</td><td>Radians</td><td>-</td><td>Result</td></tr><tr><td>Cosine</td><td>Der Kosinus eines Winkels im Bogenmaß.</td><td>Radians</td><td>-</td><td>Result</td></tr><tr><td>Power</td><td>Base hoch Exponent. Eine Base unter 0,00001 wird vorher auf diesen Wert angehoben.</td><td>Base, Exponent</td><td>-</td><td>Result</td></tr><tr><td>Smooth Step</td><td>Eine weiche Stufe von 0 auf 1 zwischen From und To.</td><td>From, To, Value</td><td>-</td><td>Result</td></tr><tr><td>Step</td><td>0 unter der Kante, 1 ab der Kante.</td><td>Edge, Value</td><td>-</td><td>Result</td></tr><tr><td>Length</td><td>Die Länge einer Zahl, eines Vektors oder einer Farbe.</td><td>Value</td><td>-</td><td>Length</td></tr><tr><td>Map Range</td><td>Bildet einen Wert von einem Bereich auf einen anderen ab und begrenzt ihn auf den neuen Bereich.</td><td>Value, From low, From high, To low, To high</td><td>-</td><td>Result</td></tr><tr><td>Modulo</td><td>Der Rest nach dem Teilen durch den Teiler, bei positivem Teiler immer positiv.</td><td>Value, Divisor</td><td>-</td><td>Result</td></tr><tr><td>Sign</td><td>-1 unter null, 0 bei null, 1 über null.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Square Root</td><td>Die Quadratwurzel; Werte unter null zählen als null.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Round</td><td>Rundet auf die nächste ganze Zahl.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Ceiling</td><td>Rundet auf die nächste ganze Zahl auf.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Tangent</td><td>Der Tangens, gehalten zwischen -1000 und 1000.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Exponent</td><td>e hoch den Wert, der Wert gehalten zwischen -16 und 16.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Logarithm</td><td>Der natürliche Logarithmus; Werte nahe null oder darunter zählen als 0.00001.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Ping Pong</td><td>Geht alle 2 Einheiten von 0 auf 1 und zurück auf 0, eine Dreieckswelle.</td><td>Value</td><td>-</td><td>Result</td></tr><tr><td>Angle</td><td>Die Richtung des Punkts X, Y in Umdrehungen (-0,5 bis 0,5).</td><td>Y, X</td><td>-</td><td>Turns</td></tr><tr><td>Compare</td><td>1, wenn der Test stimmt, sonst 0.</td><td>A, B</td><td>Test (A greater than B, A less than B, A about B)</td><td>Result</td></tr><tr><td>Switch</td><td>B, wenn Choose B 0,5 oder mehr ist, sonst A.</td><td>A, B, Choose B</td><td>-</td><td>Result</td></tr><tr><td>Random</td><td>Eine Zufallszahl von 0 bis 1 für jede Position, bei gleichem Seed in jedem Bild gleich.</td><td>UV, Seed</td><td>-</td><td>Value</td></tr></tbody></table></div>
 <h3 id="nodes-cat-vector"><a class="anchor" href="#nodes-cat-vector" aria-label="Link">#</a>Vector</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Make Vector 2</td><td>Baut aus X und Y ein Zahlenpaar.</td><td>X, Y</td><td>-</td><td>Vector</td></tr><tr><td>Make Colour</td><td>Baut aus Rot, Grün und Blau eine Farbe.</td><td>Red, Green, Blue</td><td>-</td><td>Colour</td></tr><tr><td>Add Alpha</td><td>Fügt einer Farbe einen Alpha-Wert hinzu.</td><td>Colour, Alpha</td><td>-</td><td>Colour</td></tr><tr><td>Split Colour</td><td>Teilt eine Farbe in Rot, Grün, Blau und Alpha.</td><td>Colour</td><td>-</td><td>Red, Green, Blue, Alpha</td></tr><tr><td>Split Vector 2</td><td>Teilt ein Zahlenpaar in X und Y.</td><td>Vector</td><td>-</td><td>X, Y</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Make Vector 2</td><td>Baut aus X und Y ein Zahlenpaar.</td><td>X, Y</td><td>-</td><td>Vector</td></tr><tr><td>Make Colour</td><td>Baut aus Rot, Grün und Blau eine Farbe.</td><td>Red, Green, Blue</td><td>-</td><td>Colour</td></tr><tr><td>Add Alpha</td><td>Fügt einer Farbe einen Alpha-Wert hinzu.</td><td>Colour, Alpha</td><td>-</td><td>Colour</td></tr><tr><td>Split Colour</td><td>Teilt eine Farbe in Rot, Grün, Blau und Alpha.</td><td>Colour</td><td>-</td><td>Red, Green, Blue, Alpha</td></tr><tr><td>Split Vector 2</td><td>Teilt ein Zahlenpaar in X und Y.</td><td>Vector</td><td>-</td><td>X, Y</td></tr></tbody></table></div>
 <h3 id="nodes-cat-colour"><a class="anchor" href="#nodes-cat-colour" aria-label="Link">#</a>Colour</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Hue Shift</td><td>Dreht den Farbton. Ein Amount von 1 ist eine volle Drehung.</td><td>Colour, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Saturation</td><td>0 ergibt Grau, 1 lässt die Farbe, wie sie ist, über 1 ist stärker.</td><td>Colour, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Brightness Contrast</td><td>Addiert Helligkeit und skaliert den Kontrast um das mittlere Grau.</td><td>Colour, Brightness, Contrast</td><td>-</td><td>Colour</td></tr><tr><td>Invert</td><td>Invertiert die Farbe nach Amount.</td><td>Colour, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Luminance</td><td>Die Helligkeit einer Farbe als eine Zahl.</td><td>Colour</td><td>-</td><td>Luminance</td></tr><tr><td>Rainbow Palette</td><td>Eine Regenbogenfarbe für eine Position, die Palette der Rainbow-Clips.</td><td>Position</td><td>-</td><td>Colour</td></tr><tr><td>Blend</td><td>Blendet eine obere Farbe über eine Grundfarbe.</td><td>Base, Top, Amount</td><td>Mode (Mix, Add, Multiply, Screen, Difference)</td><td>Colour</td></tr><tr><td>Posterize</td><td>Teilt jeden Kanal in eine Anzahl Stufen.</td><td>Colour, Levels</td><td>-</td><td>Colour</td></tr><tr><td>Threshold</td><td>Eine Maske, die 1 ist, wo die Helligkeit über dem Wert liegt, mit weicher Kante.</td><td>Colour, Level, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Gamma</td><td>Biegt die Helligkeit; über 1 heller, unter 1 dunkler.</td><td>Colour, Gamma</td><td>-</td><td>Colour</td></tr><tr><td>Tint</td><td>Färbt das Bild nach seiner Helligkeit mit einer Farbe.</td><td>Colour, Tint, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Colour Ramp</td><td>Drei Farben entlang einer Position von 0 bis 1, mit verschiebbarer Mitte.</td><td>Position, First, Middle, Last, Middle at</td><td>-</td><td>Colour</td></tr><tr><td>Hue Saturation Value</td><td>Macht eine Farbe aus Farbton (0 bis 1 ist einmal herum), Sättigung und Helligkeit.</td><td>Hue, Saturation, Value</td><td>-</td><td>Colour</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Hue Shift</td><td>Dreht den Farbton. Ein Amount von 1 ist eine volle Drehung.</td><td>Colour, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Saturation</td><td>0 ergibt Grau, 1 lässt die Farbe, wie sie ist, über 1 ist stärker.</td><td>Colour, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Brightness Contrast</td><td>Addiert Helligkeit und skaliert den Kontrast um das mittlere Grau.</td><td>Colour, Brightness, Contrast</td><td>-</td><td>Colour</td></tr><tr><td>Invert</td><td>Invertiert die Farbe nach Amount.</td><td>Colour, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Luminance</td><td>Die Helligkeit einer Farbe als eine Zahl.</td><td>Colour</td><td>-</td><td>Luminance</td></tr><tr><td>Rainbow Palette</td><td>Eine Regenbogenfarbe für eine Position, die Palette der Rainbow-Clips.</td><td>Position</td><td>-</td><td>Colour</td></tr><tr><td>Blend</td><td>Blendet eine obere Farbe über eine Grundfarbe.</td><td>Base, Top, Amount</td><td>Mode (Mix, Add, Multiply, Screen, Difference)</td><td>Colour</td></tr><tr><td>Posterize</td><td>Teilt jeden Kanal in eine Anzahl Stufen.</td><td>Colour, Levels</td><td>-</td><td>Colour</td></tr><tr><td>Threshold</td><td>Eine Maske, die 1 ist, wo die Helligkeit über dem Wert liegt, mit weicher Kante.</td><td>Colour, Level, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Gamma</td><td>Biegt die Helligkeit; über 1 heller, unter 1 dunkler.</td><td>Colour, Gamma</td><td>-</td><td>Colour</td></tr><tr><td>Tint</td><td>Färbt das Bild nach seiner Helligkeit mit einer Farbe.</td><td>Colour, Tint, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Colour Ramp</td><td>Drei Farben entlang einer Position von 0 bis 1, mit verschiebbarer Mitte.</td><td>Position, First, Middle, Last, Middle at</td><td>-</td><td>Colour</td></tr><tr><td>Hue Saturation Value</td><td>Macht eine Farbe aus Farbton (0 bis 1 ist einmal herum), Sättigung und Helligkeit.</td><td>Hue, Saturation, Value</td><td>-</td><td>Colour</td></tr></tbody></table></div>
 <h3 id="nodes-cat-distort"><a class="anchor" href="#nodes-cat-distort" aria-label="Link">#</a>Distort</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Rotate</td><td>Dreht die Position um die Mitte. 1 ist eine volle Drehung.</td><td>UV, Angle</td><td>-</td><td>UV</td></tr><tr><td>Zoom</td><td>Zoomt in die Mitte hinein (über 1) oder heraus (unter 1).</td><td>UV, Amount</td><td>-</td><td>UV</td></tr><tr><td>Move</td><td>Verschiebt die Position.</td><td>UV, X, Y</td><td>-</td><td>UV</td></tr><tr><td>Mirror</td><td>Spiegelt das Bild an der senkrechten Mittellinie, an der waagerechten Mittellinie oder an beiden. Jede Option ist 0 (aus) oder 1 (an).</td><td>UV</td><td>Mirror left to right (0 bis 1, ganze Zahlen); Mirror top to bottom (0 bis 1, ganze Zahlen)</td><td>UV</td></tr><tr><td>Kaleidoscope</td><td>Ein Kaleidoskop mit 2 bis 32 Segmenten.</td><td>UV, Segments, Rotation</td><td>-</td><td>UV</td></tr><tr><td>Swirl</td><td>Verdreht das Bild um die Mitte innerhalb eines Radius.</td><td>UV, Amount, Radius</td><td>-</td><td>UV</td></tr><tr><td>Wave</td><td>Lässt die Position mit Sinus und Kosinus über die Zeit wellen.</td><td>UV, Amount, Frequency, Speed</td><td>-</td><td>UV</td></tr><tr><td>Pixelate</td><td>Rastet die Position auf ein Raster mit der gegebenen Zahl von Zellen ein.</td><td>UV, Cells</td><td>-</td><td>UV</td></tr><tr><td>Polar</td><td>Macht aus der Position Winkel und Abstand von der Mitte.</td><td>UV</td><td>-</td><td>UV</td></tr><tr><td>Tile</td><td>Wiederholt das Bild in gespiegelten Kacheln.</td><td>UV, Count</td><td>-</td><td>UV</td></tr><tr><td>Lens</td><td>Eine Tonnen- (positiv) oder Kissenverzerrung (negativ) wie von einer Linse.</td><td>UV, Strength</td><td>-</td><td>UV</td></tr><tr><td>Sample Picture</td><td>Liest das eingehende Bild an einer Position. Edges bestimmt, was außerhalb des Bildes geschieht.</td><td>UV</td><td>Edges (Clamp, Repeat, Mirror)</td><td>Colour</td></tr><tr><td>Shear</td><td>Neigt das Bild seitlich oder nach oben und unten.</td><td>UV, X, Y</td><td>-</td><td>UV</td></tr><tr><td>Ripple</td><td>Ringe, die wie auf Wasser von der Mitte nach außen laufen.</td><td>UV, Amount, Frequency, Speed</td><td>-</td><td>UV</td></tr><tr><td>Displace</td><td>Schiebt die Position um einen Wert in eine Richtung, zum Beispiel aus einem Noise-Node.</td><td>UV, Value, Direction, Amount</td><td>-</td><td>UV</td></tr><tr><td>Scroll</td><td>Bewegt das Bild endlos mit einem Tempo in X und Y, an den Rändern wiederholt es sich.</td><td>UV, Speed X, Speed Y</td><td>-</td><td>UV</td></tr><tr><td>Flip</td><td>Spiegelt das ganze Bild von links nach rechts, oben nach unten oder beides.</td><td>UV</td><td>Flip left to right, Flip top to bottom</td><td>UV</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Rotate</td><td>Dreht die Position um die Mitte. 1 ist eine volle Drehung.</td><td>UV, Angle</td><td>-</td><td>UV</td></tr><tr><td>Zoom</td><td>Zoomt in die Mitte hinein (über 1) oder heraus (unter 1).</td><td>UV, Amount</td><td>-</td><td>UV</td></tr><tr><td>Move</td><td>Verschiebt die Position.</td><td>UV, X, Y</td><td>-</td><td>UV</td></tr><tr><td>Mirror</td><td>Spiegelt das Bild an der senkrechten Mittellinie, an der waagerechten Mittellinie oder an beiden. Jede Option ist 0 (aus) oder 1 (an).</td><td>UV</td><td>Mirror left to right (0 bis 1, ganze Zahlen); Mirror top to bottom (0 bis 1, ganze Zahlen)</td><td>UV</td></tr><tr><td>Kaleidoscope</td><td>Ein Kaleidoskop mit 2 bis 32 Segmenten.</td><td>UV, Segments, Rotation</td><td>-</td><td>UV</td></tr><tr><td>Swirl</td><td>Verdreht das Bild um die Mitte innerhalb eines Radius.</td><td>UV, Amount, Radius</td><td>-</td><td>UV</td></tr><tr><td>Wave</td><td>Lässt die Position mit Sinus und Kosinus über die Zeit wellen.</td><td>UV, Amount, Frequency, Speed</td><td>-</td><td>UV</td></tr><tr><td>Pixelate</td><td>Rastet die Position auf ein Raster mit der gegebenen Zahl von Zellen ein.</td><td>UV, Cells</td><td>-</td><td>UV</td></tr><tr><td>Polar</td><td>Macht aus der Position Winkel und Abstand von der Mitte.</td><td>UV</td><td>-</td><td>UV</td></tr><tr><td>Tile</td><td>Wiederholt das Bild in gespiegelten Kacheln.</td><td>UV, Count</td><td>-</td><td>UV</td></tr><tr><td>Lens</td><td>Eine Tonnen- (positiv) oder Kissenverzerrung (negativ) wie von einer Linse.</td><td>UV, Strength</td><td>-</td><td>UV</td></tr><tr><td>Sample Picture</td><td>Liest das eingehende Bild an einer Position. Edges bestimmt, was außerhalb des Bildes geschieht.</td><td>UV</td><td>Edges (Clamp, Repeat, Mirror)</td><td>Colour</td></tr><tr><td>Shear</td><td>Neigt das Bild seitlich oder nach oben und unten.</td><td>UV, X, Y</td><td>-</td><td>UV</td></tr><tr><td>Ripple</td><td>Ringe, die wie auf Wasser von der Mitte nach außen laufen.</td><td>UV, Amount, Frequency, Speed</td><td>-</td><td>UV</td></tr><tr><td>Displace</td><td>Schiebt die Position um einen Wert in eine Richtung, zum Beispiel aus einem Noise-Knoten.</td><td>UV, Value, Direction, Amount</td><td>-</td><td>UV</td></tr><tr><td>Scroll</td><td>Bewegt das Bild endlos mit einem Tempo in X und Y, an den Rändern wiederholt es sich.</td><td>UV, Speed X, Speed Y</td><td>-</td><td>UV</td></tr><tr><td>Flip</td><td>Spiegelt das ganze Bild von links nach rechts, oben nach unten oder beides.</td><td>UV</td><td>Flip left to right, Flip top to bottom</td><td>UV</td></tr></tbody></table></div>
 <h3 id="nodes-cat-noise"><a class="anchor" href="#nodes-cat-noise" aria-label="Link">#</a>Noise</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Noise</td><td>Weiches Value-Rauschen, das sich über die Zeit bewegt.</td><td>UV, Scale, Speed</td><td>-</td><td>Value</td></tr><tr><td>Fractal Noise</td><td>Fraktales Rauschen aus 1 bis 5 Lagen.</td><td>UV, Scale, Speed</td><td>Octaves (1 bis 5, ganze Zahlen)</td><td>Value</td></tr><tr><td>Cells</td><td>Der Abstand zum nächsten Punkt eines bewegten Zellenmusters.</td><td>UV, Scale, Speed</td><td>-</td><td>Distance</td></tr><tr><td>Static</td><td>Feines Rauschen wie bei einem alten Fernseher, in jedem Bild neu.</td><td>UV, Speed</td><td>-</td><td>Value</td></tr><tr><td>Ridged Noise</td><td>Fraktales Rauschen, zu scharfen Graten gefaltet.</td><td>UV, Scale, Speed</td><td>Octaves (1 bis 5)</td><td>Value</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Noise</td><td>Weiches Value-Rauschen, das sich über die Zeit bewegt.</td><td>UV, Scale, Speed</td><td>-</td><td>Value</td></tr><tr><td>Fractal Noise</td><td>Fraktales Rauschen aus 1 bis 5 Lagen.</td><td>UV, Scale, Speed</td><td>Octaves (1 bis 5, ganze Zahlen)</td><td>Value</td></tr><tr><td>Cells</td><td>Der Abstand zum nächsten Punkt eines bewegten Zellenmusters.</td><td>UV, Scale, Speed</td><td>-</td><td>Distance</td></tr><tr><td>Static</td><td>Feines Rauschen wie bei einem alten Fernseher, in jedem Bild neu.</td><td>UV, Speed</td><td>-</td><td>Value</td></tr><tr><td>Ridged Noise</td><td>Fraktales Rauschen, zu scharfen Graten gefaltet.</td><td>UV, Scale, Speed</td><td>Octaves (1 bis 5)</td><td>Value</td></tr></tbody></table></div>
 <h3 id="nodes-cat-shape"><a class="anchor" href="#nodes-cat-shape" aria-label="Link">#</a>Shape</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Circle</td><td>Ein weicher Kreis als Maske von 0 bis 1.</td><td>Position, Radius, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Box</td><td>Ein weiches Rechteck als Maske von 0 bis 1.</td><td>Position, Width, Height, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Rings</td><td>Bewegte Ringe.</td><td>Position, Frequency, Speed</td><td>-</td><td>Value</td></tr><tr><td>Gradient</td><td>Ein gerader Verlauf von 0 bis 1 in einem Winkel.</td><td>UV, Angle</td><td>-</td><td>Value</td></tr><tr><td>Polygon</td><td>Eine regelmäßige Form mit 3 bis 12 Seiten.</td><td>Position, Sides, Radius, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Star</td><td>Ein Stern mit 2 bis 16 Zacken; Inner legt fest, wie tief die Zacken gehen.</td><td>Position, Points, Radius, Inner, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Ring</td><td>Eine Kreislinie mit einer Dicke.</td><td>Position, Radius, Thickness, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Line</td><td>Eine gerade Linie durch die Position in einem Winkel.</td><td>Position, Angle, Width, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Checker</td><td>Ein Schachbrettmuster mit quadratischen Feldern.</td><td>UV, Cells</td><td>-</td><td>Value</td></tr><tr><td>Stripes</td><td>Weiche Streifen in einem Winkel, die sich bewegen können.</td><td>UV, Frequency, Angle, Speed</td><td>-</td><td>Value</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Circle</td><td>Ein weicher Kreis als Maske von 0 bis 1.</td><td>Position, Radius, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Box</td><td>Ein weiches Rechteck als Maske von 0 bis 1.</td><td>Position, Width, Height, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Rings</td><td>Bewegte Ringe.</td><td>Position, Frequency, Speed</td><td>-</td><td>Value</td></tr><tr><td>Gradient</td><td>Ein gerader Verlauf von 0 bis 1 in einem Winkel.</td><td>UV, Angle</td><td>-</td><td>Value</td></tr><tr><td>Polygon</td><td>Eine regelmäßige Form mit 3 bis 12 Seiten.</td><td>Position, Sides, Radius, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Star</td><td>Ein Stern mit 2 bis 16 Zacken; Inner legt fest, wie tief die Zacken gehen.</td><td>Position, Points, Radius, Inner, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Ring</td><td>Eine Kreislinie mit einer Dicke.</td><td>Position, Radius, Thickness, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Line</td><td>Eine gerade Linie durch die Position in einem Winkel.</td><td>Position, Angle, Width, Softness</td><td>-</td><td>Mask</td></tr><tr><td>Checker</td><td>Ein Schachbrettmuster mit quadratischen Feldern.</td><td>UV, Cells</td><td>-</td><td>Value</td></tr><tr><td>Stripes</td><td>Weiche Streifen in einem Winkel, die sich bewegen können.</td><td>UV, Frequency, Angle, Speed</td><td>-</td><td>Value</td></tr></tbody></table></div>
 <h3 id="nodes-cat-filter"><a class="anchor" href="#nodes-cat-filter" aria-label="Link">#</a>Filter</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Blur</td><td>Eine Unschärfe des eingehenden Bildes mit 2 bis 16 Messpunkten auf einer Scheibe.</td><td>UV, Radius</td><td>Samples (2 bis 16, ganze Zahlen)</td><td>Colour</td></tr><tr><td>Edges</td><td>Ein Kantenfinder auf der Helligkeit des eingehenden Bildes. Er liest das Bild 4 Mal.</td><td>UV, Strength</td><td>-</td><td>Value</td></tr><tr><td>Sharpen</td><td>Macht Kanten schärfer.</td><td>UV, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Colour Split</td><td>Schiebt Rot und Blau in eine Richtung auseinander, wie eine schlechte Linse.</td><td>UV, Amount, Angle</td><td>-</td><td>Colour</td></tr><tr><td>Glow</td><td>Lässt helle Stellen über ihre Umgebung strahlen.</td><td>UV, Radius, Strength, Threshold</td><td>-</td><td>Colour</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Blur</td><td>Eine Unschärfe des eingehenden Bildes mit 2 bis 16 Messpunkten auf einer Scheibe.</td><td>UV, Radius</td><td>Samples (2 bis 16, ganze Zahlen)</td><td>Colour</td></tr><tr><td>Edges</td><td>Ein Kantenfinder auf der Helligkeit des eingehenden Bildes. Er liest das Bild 4 Mal.</td><td>UV, Strength</td><td>-</td><td>Value</td></tr><tr><td>Sharpen</td><td>Macht Kanten schärfer.</td><td>UV, Amount</td><td>-</td><td>Colour</td></tr><tr><td>Colour Split</td><td>Schiebt Rot und Blau in eine Richtung auseinander, wie eine schlechte Linse.</td><td>UV, Amount, Angle</td><td>-</td><td>Colour</td></tr><tr><td>Glow</td><td>Lässt helle Stellen über ihre Umgebung strahlen.</td><td>UV, Radius, Strength, Threshold</td><td>-</td><td>Colour</td></tr></tbody></table></div>
 <h3 id="nodes-cat-transition"><a class="anchor" href="#nodes-cat-transition" aria-label="Link">#</a>Transition (nur in Übergangs-Graphen)</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>From Picture</td><td>Die Farbe des Bildes, das der Übergang verlässt, an einer Position.</td><td>Vector 2 (die Position, standardmäßig die Bildposition)</td><td>-</td><td>Colour with alpha</td></tr><tr><td>To Picture</td><td>Die Farbe des Bildes, zu dem der Übergang geht, an einer Position.</td><td>Vector 2 (die Position, standardmäßig die Bildposition)</td><td>-</td><td>Colour with alpha</td></tr><tr><td>Progress</td><td>Wie weit der Übergang ist, von 0 am Anfang bis 1 am Ende.</td><td>-</td><td>-</td><td>Number</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>From Picture</td><td>Die Farbe des Bildes, das der Übergang verlässt, an einer Position.</td><td>Vector 2 (die Position, standardmäßig die Bildposition)</td><td>-</td><td>Colour with alpha</td></tr><tr><td>To Picture</td><td>Die Farbe des Bildes, zu dem der Übergang geht, an einer Position.</td><td>Vector 2 (die Position, standardmäßig die Bildposition)</td><td>-</td><td>Colour with alpha</td></tr><tr><td>Progress</td><td>Wie weit der Übergang ist, von 0 am Anfang bis 1 am Ende.</td><td>-</td><td>-</td><td>Number</td></tr></tbody></table></div>
 <h3 id="nodes-cat-group"><a class="anchor" href="#nodes-cat-group" aria-label="Link">#</a>Group (nur in einer Gruppe)</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Group Input (Number, Vector 2, Colour, Colour with alpha)</td><td>Ein Eingang des Gruppen-Nodes.</td><td>-</td><td>Default (nur bei Number)</td><td>Der Typ des Nodes</td></tr><tr><td>Group Output (Number, Vector 2, Colour, Colour with alpha)</td><td>Ein Ausgang des Gruppen-Nodes.</td><td>Der Typ des Nodes</td><td>-</td><td>-</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Group Input (Number, Vector 2, Colour, Colour with alpha)</td><td>Ein Eingang des Gruppen-Knotens.</td><td>-</td><td>Default (nur bei Number)</td><td>Der Typ des Knotens</td></tr><tr><td>Group Output (Number, Vector 2, Colour, Colour with alpha)</td><td>Ein Ausgang des Gruppen-Knotens.</td><td>Der Typ des Knotens</td><td>-</td><td>-</td></tr></tbody></table></div>
 <h3 id="nodes-cat-output"><a class="anchor" href="#nodes-cat-output" aria-label="Link">#</a>Output</h3>
-<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Output</td><td>Das Ergebnis des Effekts. Es muss genau einen geben, und seine Farbe ist das, was der Effekt zurückgibt.</td><td>Colour</td><td>-</td><td>-</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th><th scope="col">Eingänge</th><th scope="col">Optionen</th><th scope="col">Ausgänge</th></tr></thead><tbody><tr><td>Output</td><td>Das Ergebnis des Effekts. Es muss genau einen geben, und seine Farbe ist das, was der Effekt zurückgibt.</td><td>Colour</td><td>-</td><td>-</td></tr></tbody></table></div>
+<h3 id="nodes-cat-more"><a class="anchor" href="#nodes-cat-more" aria-label="Link">#</a>Weitere Knoten</h3>
+<p>Der Hilfetext jedes Knotens im Editor nennt seine Eingänge und Optionen.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Gruppe</th><th scope="col">Knoten</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Logik</td><td>Gate</td><td>Lässt den Wert durch, solange Open an ist, sonst 0.</td></tr><tr><td>Logik</td><td>Beat Trigger</td><td>Gibt am Anfang jedes Beats oder alle paar Beats kurz 1.</td></tr><tr><td>Logik</td><td>Beat Counter</td><td>Zählt die Beats von 0 an und fängt wieder an, dazu der Anteil von 0 bis 1.</td></tr><tr><td>Logik</td><td>Beat Toggle</td><td>Wechselt alle paar Beats zwischen 0 und 1.</td></tr><tr><td>Logik</td><td>And, Or, Not</td><td>Verknüpfen Schalter: beide an, einer an, umgedreht.</td></tr><tr><td>Bilder und Geräte</td><td>Image File</td><td>Eine Bilddatei, gewählt im Feld des Knotens, oder ein Schnappschuss der Ausgabe.</td></tr><tr><td>Bilder und Geräte</td><td>Video Clip</td><td>Ein Video aus der Bibliothek, das in einer Schleife läuft.</td></tr><tr><td>Bilder und Geräte</td><td>Text</td><td>Eine Textzeile als Bild mit durchsichtigem Hintergrund.</td></tr><tr><td>Bilder und Geräte</td><td>Camera Picture, NDI Picture, Spout Picture</td><td>Das Bild von Eingang 1 bis 4 dieser Art.</td></tr><tr><td>Bilder und Geräte</td><td>LUT</td><td>Färbt mit einer LUT-Datei aus dem LUT-Ordner.</td></tr><tr><td>Bilder und Geräte</td><td>Person</td><td>Die Personenmaske, 1 wo eine Person ist. Braucht die Personenerkennung.</td></tr><tr><td>Bilder und Geräte</td><td>Depth</td><td>Die Tiefe des Bildes, 0 fern und 1 nah. Braucht Tiefe für Effekte.</td></tr><tr><td>Bilder und Geräte</td><td>MIDI Controller</td><td>Der letzte Wert eines MIDI-Reglers, CC 0 bis 127, von 0 bis 1.</td></tr><tr><td>Bilder und Geräte</td><td>OSC Value</td><td>Eine Zahl, die an <code>/nyrex/node/1</code> bis <code>/nyrex/node/16</code> geschickt wird.</td></tr><tr><td>Spektrum</td><td>Spectrum Range</td><td>Der mittlere und der höchste Pegel zwischen zwei Stellen des Spektrums.</td></tr><tr><td>Spektrum</td><td>Read Spectrum Bin</td><td>Der Pegel eines von 64 Bändern, 1 ist das tiefste.</td></tr><tr><td>Spektrum</td><td>Spectral Centroid</td><td>Wo das Gewicht des Klangs liegt, 0 dunkel, 1 hell.</td></tr><tr><td>Spektrum</td><td>Spectral Flatness</td><td>Nahe 1 bei Rauschen und Claps, nahe 0 bei klaren Tönen.</td></tr><tr><td>Spektrum</td><td>Spectral Flux</td><td>Wie schnell sich das Spektrum ändert, springt bei Schlägen hoch.</td></tr><tr><td>Formen, Vektoren und Mathematik</td><td>Heart, Moon, Parallelogram, Vesica</td><td>Vier weitere Formen.</td></tr><tr><td>Formen, Vektoren und Mathematik</td><td>Path</td><td>Eine Linie durch bis zu sechs Punkte, offen oder geschlossen. Gibt den Abstand, innen oder außen und die Stelle auf der Linie.</td></tr><tr><td>Formen, Vektoren und Mathematik</td><td>Stroke</td><td>Zeichnet aus einem Abstand eine Linie, zum Beispiel aus Path.</td></tr><tr><td>Formen, Vektoren und Mathematik</td><td>Distance, Normalize, Dot Product</td><td>Wie weit zwei Punkte auseinander liegen, die Richtung eines Vektors und wie sehr zwei Richtungen übereinstimmen.</td></tr><tr><td>Formen, Vektoren und Mathematik</td><td>Quantize</td><td>Rundet einen Wert auf eine Zahl von Stufen, für ruckweise Bewegung.</td></tr><tr><td>Formen, Vektoren und Mathematik</td><td>Factorial, Replace Broken Values</td><td>Das Produkt aller ganzen Zahlen bis zum Wert und ein Ersatz für ungültige Zahlen.</td></tr><tr><td>Formen, Vektoren und Mathematik</td><td>Colour Harmony</td><td>Die Gegenfarbe und zwei Nachbarn auf dem Farbkreis.</td></tr><tr><td>Passes, Sammlungen, Mixer und Gruppen</td><td>Pass, Read Pass</td><td>Zeichnen, was ankommt, in einen Puffer, und lesen ihn an anderer Stelle.</td></tr><tr><td>Passes, Sammlungen, Mixer und Gruppen</td><td>Delay Value</td><td>Der Wert von vor ein paar Bildern.</td></tr><tr><td>Passes, Sammlungen, Mixer und Gruppen</td><td>Collection, Copy Number</td><td>Lassen eine Gruppe viele Male laufen und sagen jeder Kopie, welche sie ist.</td></tr><tr><td>Passes, Sammlungen, Mixer und Gruppen</td><td>Layer Picture, Picture Below, Layer Opacity</td><td>Die drei Eingänge eines Mixers.</td></tr><tr><td>Passes, Sammlungen, Mixer und Gruppen</td><td>Group Input, Group Output</td><td>Die Anschlüsse einer Gruppe nach außen, für Zahlen, Vektoren und Farben.</td></tr><tr><td>Passes, Sammlungen, Mixer und Gruppen</td><td>Shader Code</td><td>Dein eigener GLSL-Code. Doppelklick auf den Knoten bearbeitet ihn.</td></tr></tbody></table></div>
 <h2 id="nodes-share"><a class="anchor" href="#nodes-share" aria-label="Link">#</a>Regler, Dateien und Weitergeben</h2>
-<p>Jeder Effekt hat vier Regler. Unter Effekt-Regler gibst du jedem eine Beschriftung mit bis zu 24 Zeichen und einen Standardwert, und ein Regler ohne Beschriftung wird am Effekt nicht angezeigt. Ein Control-Node liest einen davon, ein Macro-Node liest eines der acht Makros der Komposition, ein Graph kann also den Makro-Reglern folgen, MIDI oder OSC, die darauf gelegt sind, und der Modulation. Regler, Makros und LFO-Nodes sind Werte, die der Shader während des Laufs bekommt, ihre Änderung kostet also nichts. Eine Zahl, die du in einen Eingang ohne Verbindung tippst, wird in den Shader-Text eingebaut, und ihre Änderung baut den Shader neu.</p>
-<p>Ein Effekt ist eine <code>.nyxfx</code>-Datei im Ordner <code>nodes</code> des Datenordners, siehe <a href="files.html#data-where">Dateien und der Datenordner</a>. Ein Übergang ist eine <code>.nyxtr</code>-Datei im selben Ordner. Die Dateien sind einfacher Text (JSON) und enthalten nur Nodes des Katalogs, Verbindungen und Zahlen. Eine Datei kann keinen Shader-Code enthalten, eine Datei von jemand anderem kann also im schlimmsten Fall einen langsamen oder abgelehnten Effekt ergeben, innerhalb der Grenzen unten.</p>
-<ul><li>Zum Weitergeben schick die Datei, kopiere sie mit Exportieren an einen Pfad, oder zieh eine Datei auf das NyrexVJ-Fenster, um sie zu importieren. Importieren überschreibt nie: Ein vorhandener Name bekommt eine Nummer.</li><li>Eine Datei ohne Gruppen, Kommentare, Node-Beschriftungen und Übergangs-Modus wird als Version 1 geschrieben. Eine Datei, die eines davon nutzt, wird als Version 2 geschrieben. Ein Programm älter als 0.90.0 liest Version 1 und lehnt Version 2 mit einer Meldung ab, die die Version nennt.</li><li>Eine Datei mit höherer Version, falschem Format, mehr als 96 Nodes oder 256 Verbindungen oder mehr als 256 KiB wird mit einer Meldung abgelehnt, die den Grund nennt, und nichts ändert sich.</li><li>Node-Effekte stehen hinter den eingebauten Effekten an jeder Stelle, wo Effekte gewählt werden können: in der Ansicht Effekte der Bibliothek, im Rack, in Presets, auf der Seite Steuerung und bei MIDI. Ein Preset speichert den Namen. Fehlt die Datei auf einem anderen Computer, lädt das Preset trotzdem, der Slot bleibt leer und eine Warnung nennt den Effekt. Kopiere die <code>.nyxfx</code>-Datei zusammen mit dem Preset.</li><li>Löschst du eine <code>.nyxfx</code>-Datei, während das Programm läuft, bleibt der Effekt bis zum nächsten Start mit der Meldung "The effect file is gone" in der Bibliothek, weil die Effekte auf Layern ihren Platz behalten müssen.</li></ul>
+<h3 id="nodes-controls"><a class="anchor" href="#nodes-controls" aria-label="Link">#</a>Regler für deinen Effekt</h3>
+<ol><li>Drück unter Effekt-Regler auf + Steuerung und tipp eine Beschriftung ein.</li><li>Stell den Standardwert ein.</li><li>Unter Aussehen und Bereich wählst du, was es ist: ein Regler, ein Schalter oder ein Auslöseknopf. Eine Einheit (Prozent, Pixel, Grad, Sekunden), ein Bereich und eine Gruppe sind freiwillig.</li><li>Lies den Regler im Graphen mit einem Knoten Control. Oder klick mit rechts auf einen Knoten und wähl Einen Eingang zum Regler machen, das macht alles auf einmal.</li></ol>
+<p>Ein Regler ohne Beschriftung erscheint nicht am Effekt. Die Regler können der Musik, MIDI und OSC folgen wie bei jedem anderen Effekt.</p>
+<h3 id="nodes-files"><a class="anchor" href="#nodes-files" aria-label="Link">#</a>Einen Effekt weitergeben</h3>
+<p>Ein Effekt ist eine <code>.nyxfx</code>-Datei im Ordner <code>nodes</code> des <a href="files.html#data-where">Datenordners</a>, ein Übergang eine <code>.nyxtr</code>-Datei. Es sind kleine Textdateien.</p>
+<ul><li><strong>Verschicken:</strong> Nimm Exportieren oder verschick die Datei selbst. Der andere zieht sie auf das NyrexVJ-Fenster. Ein Name, den es schon gibt, bekommt eine Nummer.</li><li><strong>Bilder und LUTs:</strong> Über diesen Effekt listet die Dateien, die der Effekt braucht. Die Dateien neben den Effekt kopieren legt sie in einen Ordner daneben.</li><li><strong>Dein Name:</strong> Über diesen Effekt hat Felder für Autor, Credits und eine Lizenz und eine Option, die andere bittet, dich vor einer Änderung zu fragen.</li><li><strong>Presets</strong> merken sich einen Node-Effekt über seinen Namen. Fehlt die Datei auf einem anderen Rechner, bleibt der Slot leer, und eine Warnung nennt den Effekt. Schick die <code>.nyxfx</code>-Datei also mit dem Preset mit.</li></ul>
 <h2 id="nodes-limits"><a class="anchor" href="#nodes-limits" aria-label="Link">#</a>Grenzen und was passiert, wenn ein Graph falsch ist</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Grenze</th><th scope="col">Wert</th></tr></thead><tbody><tr><td>Nodes in einem Graphen</td><td>96</td></tr><tr><td>Verbindungen in einem Graphen</td><td>256</td></tr><tr><td>Zugriffe auf das eingehende Bild pro Pixel</td><td>64 (Blur zählt seine Messpunkte, Edges zählt 4)</td></tr><tr><td>Größe einer <code>.nyxfx</code>-Datei</td><td>256 KiB</td></tr><tr><td>Node-Effekte in der Bibliothek</td><td>64</td></tr><tr><td>Länge einer Reglerbeschriftung</td><td>24 Zeichen</td></tr><tr><td>Output-Nodes</td><td>Genau einer</td></tr><tr><td>Gruppen in einer Datei</td><td>16</td></tr><tr><td>Tiefe von Gruppen in Gruppen</td><td>4</td></tr><tr><td>Ein- und Ausgänge einer Gruppe</td><td>8 auf jeder Seite</td></tr><tr><td>Nodes und Verbindungen nach dem Einsetzen der Gruppen</td><td>384 und 1.024</td></tr><tr><td>Kommentare in einem Graphen</td><td>32, je 200 Byte</td></tr><tr><td>Teil in der Zwischenablage</td><td>256 KiB</td></tr></tbody></table></div>
-<ul><li>Ein Graph wird als Ganzes geprüft, bevor ein Shader gebaut wird. Ein leerer Graph, zu viele Nodes, ein unbekannter Node, ein zweiter oder fehlender Output-Node, eine Verbindung zu einem fehlenden Pin, ein Eingang mit zwei Verbindungen, eine Schleife, eine Art, die sich nicht kombinieren lässt, und zu viele Bildzugriffe werden mit einer Meldung an dem Node abgelehnt, der sie verursacht.</li><li>Macht eine Änderung den Graphen ungültig, läuft der letzte gute Shader weiter, der Effekt zeigt eine rote Markierung in der Effektliste und im Rack, und die Meldung steht am Node. Ein Effekt, der nie kompiliert hat, wird übersprungen, und das Bild läuft unverändert durch.</li><li>Der Shader wird anhand seines Textes zwischengespeichert. Das Verschieben von Nodes, der Name des Effekts und Nodes, die nicht zum Output führen, ändern nichts am Text und lösen deshalb keinen Neubau aus.</li><li>Previous Picture braucht für seinen Effekt einen zweiten Bildpuffer und kostet Videospeicher im Verhältnis zur Bildgröße. Es ist der einzige Node, der das tut, und die Statuszeile sagt, wann er benutzt wird.</li></ul>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Der Node-Editor wurde mit Skripten, einem Benchmark und einem Skriptlauf des Editors auf einem Software-Renderer (Mesa llvmpipe) getestet. Er wurde nicht auf einer echten Grafikkarte ausprobiert und nicht unter Windows ausgeführt, das nur gebaut wurde. Der Editor wurde mit einer skriptgesteuerten Maus und Tastatur bedient, nicht von einem Menschen mit Tablet oder Touchscreen, das Gefühl beim Ziehen wurde also nicht beurteilt. Die Beispiele wurden an einem Testbild angesehen, nicht in einer echten Show, und die Kosten von Node-Effekten in einer Show wurden nicht gemessen.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="generators.html"><small>Zurück</small><span>Text, Partikel und Effektketten</span></a><a class="next" href="live-sources.html"><small>Weiter</small><span>Live-Quellen: Spout, NDI und Kameras</span></a></nav>
+<p>Macht eine Änderung den Graphen ungültig, läuft die letzte gute Version des Effekts weiter. Die Meldung steht am Knoten, und der Effekt hat eine rote Markierung in der Effektliste und im Rack. Ein Effekt, der noch nie funktioniert hat, lässt das Bild unverändert durch. Ein halbfertiger Graph kann die Show also nicht kaputt machen, trotzdem baust du neue Effekte besser vor dem Abend.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Grenze</th><th scope="col">Wert</th></tr></thead><tbody><tr><td>Knoten und Verbindungen in einem Graphen</td><td>96 und 256</td></tr><tr><td>Knoten und Verbindungen nach dem Einsetzen der Gruppen</td><td>384 und 1.024</td></tr><tr><td>Regler eines Effekts</td><td>16, mit Beschriftungen bis 24 Zeichen</td></tr><tr><td>Zugriffe auf das Bild pro Pixel</td><td>64 (Blur zählt seine Messpunkte, Edges zählt 4)</td></tr><tr><td>Gruppen in einer Datei</td><td>16, bis zu 4 Stufen tief, je 8 Eingänge und 8 Ausgänge</td></tr><tr><td>Kommentare in einem Graphen</td><td>32, je 200 Byte</td></tr><tr><td>Node-Effekte in der Bibliothek</td><td>64</td></tr><tr><td>Größe einer Datei</td><td>256 KiB</td></tr><tr><td>Bilder von außen in einem Effekt</td><td>Eine Bilddatei, eine LUT und ein Live-Bild</td></tr></tbody></table></div>
+<p>Previous Picture braucht einen zweiten Bildpuffer und kostet Grafikspeicher. Die Statuszeile sagt, wann es benutzt wird. Knoten, die MIDI oder OSC senden, gibt es nicht.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="shaders.html"><small>Zurück</small><span>Deine eigenen Shader</span></a><a class="next" href="plugins.html"><small>Weiter</small><span>Plugins</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

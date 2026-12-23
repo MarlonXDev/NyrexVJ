@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Text, particles and effect chains - NyrexVJ Manual</title>
-<meta name="description" content="Three tools that make your own content without a shader: text clips for names and messages, particle clips for sparkle, snow and confetti, and effect chains that save...">
+<meta name="description" content="Three tools for content of your own, without a video program and without a shader: text clips for names and messages, particle clips for sparks, snow and confetti, and...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/generators.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/generators.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -68,48 +59,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html" aria-current="page">Text, particles and effect chains</a>
-<ul><li><a href="#generators-window">The window</a></li><li><a href="#text-clips">Text clips</a></li><li><a href="#text-fonts">Fonts and characters</a></li><li><a href="#particle-clips">Particle clips</a></li><li><a href="#gpu-particles">GPU particles</a></li><li><a href="#generator-limits">Limits that protect the show</a></li><li><a href="#effect-chains">Effect chains</a></li><li><a href="#generator-files">Files and sharing</a></li></ul>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -117,27 +127,50 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html" aria-current="page">Text, particles and effect chains</a>
+<ul><li><a href="#generators-window">The window</a></li><li><a href="#text-clips">Text clips</a></li><li><a href="#text-fonts">Fonts and characters</a></li><li><a href="#particle-clips">Particle clips</a></li><li><a href="#gpu-particles">GPU particles</a></li><li><a href="#generator-limits">Limits that protect the show</a></li><li><a href="#effect-chains">Effect chains</a></li><li><a href="#generator-files">Files and sharing</a></li></ul>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -180,48 +203,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html" aria-current="page">Text, particles and effect chains</a>
-<ul><li><a href="#generators-window">The window</a></li><li><a href="#text-clips">Text clips</a></li><li><a href="#text-fonts">Fonts and characters</a></li><li><a href="#particle-clips">Particle clips</a></li><li><a href="#gpu-particles">GPU particles</a></li><li><a href="#generator-limits">Limits that protect the show</a></li><li><a href="#effect-chains">Effect chains</a></li><li><a href="#generator-files">Files and sharing</a></li></ul>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -229,83 +271,116 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html" aria-current="page">Text, particles and effect chains</a>
+<ul><li><a href="#generators-window">The window</a></li><li><a href="#text-clips">Text clips</a></li><li><a href="#text-fonts">Fonts and characters</a></li><li><a href="#particle-clips">Particle clips</a></li><li><a href="#gpu-particles">GPU particles</a></li><li><a href="#generator-limits">Limits that protect the show</a></li><li><a href="#effect-chains">Effect chains</a></li><li><a href="#generator-files">Files and sharing</a></li></ul>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Your own content</p>
+<p class="crumb"><a href="index.html">Manual</a> / Creating own things</p>
 <h1>Text, particles and effect chains</h1>
-<p class="meta">Chapter 27 of 47 &middot; 9 min read</p>
+<p class="meta">Chapter 44 of 60 &middot; 7 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#generators-window">The window</a><a href="#text-clips">Text clips</a><a href="#text-fonts">Fonts and characters</a><a href="#particle-clips">Particle clips</a><a href="#gpu-particles">GPU particles</a><a href="#generator-limits">Limits that protect the show</a><a href="#effect-chains">Effect chains</a><a href="#generator-files">Files and sharing</a></nav>
-<p>Three tools that make your own content without a shader: text clips for names and messages, particle clips for sparkle, snow and confetti, and effect chains that save the effects of a layer so you can use them again. Text and particles are normal clips. You put them in a cell, play them on any layer, add effects, blend them over other layers and send them to every output like any other clip.</p>
+<p>Three tools for content of your own, without a video program and without a shader: text clips for names and messages, particle clips for sparks, snow and confetti, and effect chains that keep a set of effects for later. Text and particles are normal clips. You put them in a cell, blend them over other layers and add effects.</p>
+<p>Related: <a href="own-content.html">Your own clips and 3D scenes</a>, <a href="effects.html">Effects</a>, <a href="shaders.html">Your own shaders</a>, <a href="creator.html">The Clip Creator</a></p>
 <h2 id="generators-window"><a class="anchor" href="#generators-window" aria-label="Link">#</a>The window</h2>
-<p>Creator, Text and particles... opens one window with two tabs, Text and Particles. Creator, Effect chains... opens the window for chains, and the same window opens from the button Effect chains... under the effect slots of a layer or of the master.</p>
-<ul><li>The top of the Text tab lets you open a saved text, and New starts a fresh one. The top of the Particles tab lets you start from a built-in clip, a graphics card clip or a file you saved. The settings are below, and a live preview is next to them that reacts to the music that is playing.</li><li>Save as clip writes the file and puts the clip in the Library under the filter Generators within a moment. If the clip is already playing on a layer, it changes to the saved version while it plays.</li><li>The Particles tab has Open folder for your files, and the Text tab has Open fonts folder. In the Clip window of a text or particle clip, Edit... opens this window with that file.</li></ul>
+<p>Creator, Text and particles... opens one window with the tabs Text and Particles. Creator, Effect chains... opens the window for chains. It also opens with the button Effect chains... under the effects of a layer or of the master.</p>
 <figure class="shot"><a href="../assets/manual/en/generators.webp"><img src="../assets/manual/en/generators.webp" width="980" height="720" loading="lazy" alt="The Text tab of the Text and particles window with a preview"></a><figcaption>The Text tab of the Text and particles window with a preview</figcaption></figure>
+<h3 id="text-first"><a class="anchor" href="#text-first" aria-label="Link">#</a>Put the name of a DJ on the screen</h3>
+<ol><li>Choose Creator, Text and particles... and the tab Text.</li><li>Type the name. Pick a font and the size.</li><li>Pick an Animation, for example Typewriter or Neon. The preview moves with the music that plays.</li><li>Type a name under Save and press Save as clip.</li><li>The clip is in the Library under the filter Generators. Drag it onto the top layer and play it.</li><li>Fit it into the picture with the opacity and the blend mode of that layer.</li></ol>
+<p>To change it later press Edit... in the Clip window of the clip. When you save, the clip changes at once, also while it plays.</p>
 <h2 id="text-clips"><a class="anchor" href="#text-clips" aria-label="Link">#</a>Text clips</h2>
-<p>A text clip shows a text with a background that is see-through, so the layer below stays visible around the letters. It is saved as a small file in the <code>texts</code> folder and shows in the Library as Text: name.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>The text box</td><td>Up to 1000 characters, 2000 bytes and 40 lines. Line breaks stay where you put them. A longer text is cut and the window says so</td></tr><tr><td>Font</td><td>The fonts NyrexVJ found, and your own fonts from the fonts folder</td></tr><tr><td>Size</td><td>How tall the text is, as a share of the picture height (0.02 to 0.9)</td></tr><tr><td>Horizontal and vertical alignment</td><td>Left, Center, Right and Top, Middle, Bottom</td></tr><tr><td>Line spacing, Letter spacing, Pair kerning</td><td>Space between lines (0.5 to 3), between letters (-0.5 to 2), and the fine fitting of letter pairs (on or off)</td></tr><tr><td>Wrap width</td><td>Lines break at this share of the picture width (0 to 1). At 0 the text is not wrapped</td></tr><tr><td>Position X and Y, Shadow</td><td>Where the text sits (-1 to 1 on both axes) and how strong the shadow is (0 to 1)</td></tr><tr><td>Colour</td><td>Layer colour (the colours of the layer), White or Rainbow</td></tr><tr><td>Animation, Animation speed, Animation strength</td><td>No animation, Typewriter, Fade in, Slide up, Wave, Pulse, Follow the audio level or Bounce, and how fast (0.1 to 4) and how much (0 to 1)</td></tr></tbody></table></div>
-<p>The animations run on the clock of NyrexVJ, so they stay in step with the beat.</p>
-<aside class="note tip"><strong class="note-label">Tip</strong><p>Make a text with just a name, put it on the top layer and use the opacity and a blend mode of that layer to fit it into the picture.</p></aside>
+<p>The background of a text is transparent, so the layer below stays visible around the letters.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>The text box</td><td>Up to 1000 characters and 40 lines. Line breaks stay where you put them</td></tr><tr><td>Font</td><td>The fonts of your system and your own fonts, see <a href="generators.html#text-fonts">Fonts and characters</a></td></tr><tr><td>Size</td><td>Height of the text as a share of the picture (0.02 to 0.9)</td></tr><tr><td>Line spacing, Letter spacing, Pair kerning</td><td>The space between lines, between letters, and the fine fitting of letter pairs</td></tr><tr><td>Wrap width</td><td>Lines break at this width. At 0 the text is not wrapped</td></tr><tr><td>Position X, Position Y, Rotation</td><td>Where the text sits and how far it is turned</td></tr><tr><td>Horizontal and vertical alignment</td><td>Left, Center, Right and Top, Middle, Bottom</td></tr><tr><td>Shadow</td><td>How strong the shadow is</td></tr><tr><td>Colour</td><td>Layer colour, White or Rainbow</td></tr></tbody></table></div>
+<h3 id="text-animations"><a class="anchor" href="#text-animations" aria-label="Link">#</a>Animations</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Animation</td><td>Typewriter, Fade in, Slide up, Wave, Pulse, Follow the audio level, Bounce, Spin in, Zoom in, Drop in, Ticker, Neon or Fly through</td></tr><tr><td>Animation speed, Animation strength</td><td>How fast and how much</td></tr><tr><td>Animate</td><td>The movement runs per character, per word, per line or for the whole text</td></tr><tr><td>Order</td><td>From the start, from the end, from the middle or random</td></tr><tr><td>Delay between parts</td><td>Time between two parts. 0 uses the timing of the animation</td></tr></tbody></table></div>
+<p>The animations run on the clock of NyrexVJ and stay in step with the beat.</p>
+<h3 id="text-live"><a class="anchor" href="#text-live" aria-label="Link">#</a>Live values in a text</h3>
+<p>Write one of these into the text and it is filled in while the clip plays:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">You type</th><th scope="col">The screen shows</th></tr></thead><tbody><tr><td><code>{time}</code>, <code>{seconds}</code>, <code>{date}</code></td><td>The time of day, the seconds, the date</td></tr><tr><td><code>{countdown 22:00}</code></td><td>The time left until 22:00</td></tr><tr><td><code>{bpm}</code>, <code>{beat}</code>, <code>{bar}</code></td><td>The tempo and the place in the music</td></tr><tr><td><code>{timecode}</code></td><td>The running timecode</td></tr><tr><td><code>{subtitle name.srt}</code></td><td>The line of a subtitle file from the folder <code>subtitles</code> in the data folder, at the clip time or at the timecode</td></tr><tr><td><code>{web URL}</code></td><td>The text of a web address, read again every 30 seconds</td></tr><tr><td><code>{web URL key}</code></td><td>One value of a JSON answer from that address</td></tr></tbody></table></div>
+<aside class="note tip"><strong class="note-label">Tip</strong><p>A countdown to the start of the show is one text clip with <code>{countdown 22:00}</code> in a big font. Put it into the first column.</p></aside>
 <h2 id="text-fonts"><a class="anchor" href="#text-fonts" aria-label="Link">#</a>Fonts and characters</h2>
-<p>Put your own <code>.ttf</code>, <code>.otf</code> or <code>.ttc</code> files into the <code>fonts</code> folder (the button Open fonts folder shows it). NyrexVJ also uses the fonts of your system. Text is read as Unicode, so umlauts, accents, symbols such as a music note, Greek, Cyrillic and Japanese or Chinese characters are all possible, as long as the font you chose contains them.</p>
-<aside class="note note"><strong class="note-label">Note</strong><p>A character that the font does not have is shown as a question mark, and the window says so. NyrexVJ does not do text shaping: ligatures, Arabic and Indian scripts, right to left text and colour emoji are not supported. Fonts are read by a small library that is not written for hostile files, so only use fonts you trust.</p></aside>
+<p>Open fonts folder shows the folder for your own <code>.ttf</code>, <code>.otf</code> and <code>.ttc</code> files. Umlauts, accents, Greek, Cyrillic, Japanese and Chinese work as long as the font has the characters.</p>
+<p>A character that the font does not have is shown as a question mark, and the window says so. Arabic and Indian scripts, text from right to left, ligatures and colour emojis do not work.</p>
+<aside class="note warning"><strong class="note-label">Warning</strong><p>Use only fonts from sources you trust. A font is a file that a program has to read, and a manipulated one can do harm.</p></aside>
 <h2 id="particle-clips"><a class="anchor" href="#particle-clips" aria-label="Link">#</a>Particle clips</h2>
-<p>A particle clip shows many small soft dots that are born at a place, move and fade away. Six clips come with the program (Sparks, Snow, Embers, Fountain, Confetti and Bubbles). Your own are saved in the <code>particles</code> folder and show in the Library as Particles: name.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Group</th><th scope="col">Settings</th></tr></thead><tbody><tr><td>Emission</td><td>Particles per second (0 to 2000), Burst on every beat (0 to 500), Lifetime (0.2 to 10 seconds) and Lifetime variation (0 to 1)</td></tr><tr><td>Motion</td><td>Speed (0 to 3) and Speed variation (0 to 1), Direction (-360 to 360 degrees), Spread (0 to 360 degrees), Gravity (-3 to 3), Drag (0 to 5), Turbulence (0 to 1), Swirl (-4 to 4)</td></tr><tr><td>Look</td><td>Size (0.002 to 0.25), Size at the end (0 to 3), Size variation, Fade in and Softness (0 to 1), Colour (Layer colours, Rainbow or White), Add light (glow)</td></tr><tr><td>Emitter</td><td>Shape (Point, Line, Ring, Box), Origin X and Y (-1 to 1), Extent (0 to 1), Random seed</td></tr><tr><td>Music</td><td>Level adds particles (0 to 4), Level grows particles (0 to 2), Level speeds particles up (0 to 2)</td></tr><tr><td>Preview</td><td>Play and Restart, next to the preview</td></tr></tbody></table></div>
-<p>The beat fires the burst, even when Particles per second is 0, and the loudness of the music drives the three Level sliders. With the same file and the same random seed you get the same movement every time, which is useful when you want a look to repeat.</p>
+<p>A particle clip shows many small dots that are born at a place, move and fade away. Sparks, Snow, Embers, Fountain, Confetti and Bubbles come with the program.</p>
+<ol><li>Open the tab Particles and pick one of them at the top.</li><li>Change the values until it fits. The preview shows it at once.</li><li>Type a name and press Save as clip.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Group</th><th scope="col">Settings</th></tr></thead><tbody><tr><td>Emission</td><td>Particles per second (0 to 2000), Burst on every beat (0 to 500), Lifetime (0.2 to 10 seconds)</td></tr><tr><td>Motion</td><td>Speed, Direction, Spread, Gravity, Drag, Turbulence, Swirl</td></tr><tr><td>Look</td><td>Size, Size at the end, Fade in, Softness, Colour, Add light (glow)</td></tr><tr><td>Emitter</td><td>Shape (Point, Line, Ring, Box), Origin X and Y, Extent, Random seed</td></tr><tr><td>Music</td><td>Level adds particles, Level grows particles, Level speeds particles up</td></tr></tbody></table></div>
+<p>Several values also have a variation, so not every particle looks the same. For confetti only on the beat set Particles per second to 0 and use Burst on every beat. The same Random seed gives the same movement every time.</p>
 <h2 id="gpu-particles"><a class="anchor" href="#gpu-particles" aria-label="Link">#</a>GPU particles</h2>
-<p>Some particle clips can run on the graphics card instead of the processor. The card then keeps every particle itself and moves all of them in one step per frame, so it can hold far more than the 16,384 of a normal particle clip: from 1,024 up to 1,048,576. Three built-in clips use it, GPU Nebula, GPU Beat Burst and GPU Rain. It is experimental and off until you turn on Settings, Performance, Text and particles, Experimental GPU particles, because nobody has tried it on a real graphics card yet.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Run on the graphics card</td><td>In the Particles tab under Graphics card. Turns a particle clip into a GPU clip, and the file remembers it</td></tr><tr><td>Particle pool</td><td>How many particles the card keeps, 1,024 to 1,048,576. When the pool is full, the oldest particles are reused for new ones</td></tr><tr><td>Swirl</td><td>Pushes the particles around the emitter. It works on the processor too</td></tr><tr><td>Particles per second, Burst on every beat</td><td>Up to 200,000 a second and 100,000 on every beat for a GPU clip</td></tr><tr><td>Graphics memory for GPU particles</td><td>In Settings, Performance. All GPU clips together stay inside this budget, 8 to 512 MB, 64 MB at the start</td></tr></tbody></table></div>
-<p>Every particle costs 64 bytes of graphics memory, so 64 MB hold about a million particles. A clip that does not fit into the budget gets a smaller pool, and if not even the smallest pool fits, it runs on the processor.</p>
+<p>The graphics card can move the particles itself. Then up to 1,048,576 fit instead of 16,384. The three built-in clips GPU Nebula, GPU Beat Burst and GPU Rain use it.</p>
+<p>This is experimental and off at the start. Turn it on with Settings, Performance, Text and particles, Experimental GPU particles, and test it on your computer before a show.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Run on the graphics card</td><td>In the tab Particles under Graphics card. The file remembers it</td></tr><tr><td>Particle pool</td><td>How many particles the card keeps, 1,024 to 1,048,576. When it is full, the oldest are used again</td></tr><tr><td>Particles per second, Burst on every beat</td><td>Up to 200,000 a second and 100,000 on every beat</td></tr><tr><td>Graphics memory for GPU particles</td><td>In Settings, Performance: 8 to 512 MB for all GPU clips together, 64 MB at the start. That is enough for about a million particles</td></tr></tbody></table></div>
 <figure class="shot"><a href="../assets/manual/en/gpu-particles.webp"><img src="../assets/manual/en/gpu-particles.webp" width="980" height="720" loading="lazy" alt="The Particles tab with the GPU Nebula clip running on the graphics card"></a><figcaption>The Particles tab with the GPU Nebula clip running on the graphics card</figcaption></figure>
-<aside class="note note"><strong class="note-label">Note</strong><p>If the setting is off, if the graphics driver cannot do it, if the shaders do not compile or if the driver reports an error, the clip runs on the processor with fewer particles and the window says why. On the processor a GPU clip looks sparser, because far fewer particles fit.</p></aside>
+<p>When the setting is off or the graphics card cannot do it, the clip runs on the processor with fewer particles, and the window says why.</p>
 <h2 id="generator-limits"><a class="anchor" href="#generator-limits" aria-label="Link">#</a>Limits that protect the show</h2>
-<p>Text and particles can never take over the computer. A file cannot raise any of these limits, and a clip that is not on a layer costs nothing.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">What</th><th scope="col">Limit</th></tr></thead><tbody><tr><td>Particles alive at once</td><td>Settings, Performance, Text and particles, Particle limit per layer: 64 to 16,384, default 2048. At 24 bytes each, 16,384 particles are 384 KiB of graphics memory</td></tr><tr><td>Newer particles when the limit is reached</td><td>Dropped, and the window shows how many, so the picture stays smooth</td></tr><tr><td>A text</td><td>Up to 1000 characters, 40 lines and a picture of the letters of at most 4 MiB, made in the background so a long text never stops the show</td></tr><tr><td>GPU particles</td><td>Settings, Performance, Text and particles, Graphics memory for GPU particles: 8 to 512 MB, 64 bytes per particle, up to 1,048,576 per clip and 200,000 new particles a second</td></tr><tr><td>Files</td><td>32 KiB each, 64 of each kind, names up to 64 bytes</td></tr></tbody></table></div>
-<aside class="note warning"><strong class="note-label">Warning</strong><p>If a text or particle file is damaged, or the font cannot be read, only that clip stays empty and says why. The layers below keep playing. Settings, Performance, Text and particles can hide all of these clips from the Library.</p></aside>
-<aside class="note note"><strong class="note-label">Note</strong><p>Text and particle clips were tested with automated checks and on a software renderer. They were not tried on a real graphics card or on Windows, and nobody has measured how fast a card draws them.</p></aside>
+<div class="tablewrap"><table><thead><tr><th scope="col">What</th><th scope="col">Limit</th></tr></thead><tbody><tr><td>Particles alive per layer</td><td>2048 at the start. Settings, Performance, Text and particles, Particle limit per layer: 64 to 16,384</td></tr><tr><td>More particles than that</td><td>Newer ones are dropped and the window counts them</td></tr><tr><td>A text</td><td>1000 characters, 40 lines</td></tr><tr><td>Files</td><td>32 KiB each, 64 of each kind</td></tr></tbody></table></div>
+<p>A clip that is not on a layer costs nothing. When a text file, a particle file or a font is damaged, only that clip stays empty and says why.</p>
 <h2 id="effect-chains"><a class="anchor" href="#effect-chains" aria-label="Link">#</a>Effect chains</h2>
-<p>A chain is the four effects of a layer, or of the master, saved with their settings and their reaction to the music. It is a recipe for the four effect slots that are already there, not a new kind of effect.</p>
-<ol><li>Set up the effects of a layer, then press Effect chains... under the effect slots.</li><li>Under Save the current effects as a chain give it a name and a short description (up to 200 bytes) and press Save chain. The button needs a name and at least one effect in the slots.</li><li>To use a chain later, pick a layer or the Master under Applies to, select the chain and press Apply. It replaces the four slots of that layer and Ctrl+Z undoes it.</li><li>Search by name, description or effect finds chains, and Show a preview draws the selected chain on a test picture before you apply it.</li></ol>
-<p>Export copies a chain to a path you type (a folder, or a file ending in <code>.nyxchain</code>) and Import reads a <code>.nyxchain</code> file from a path. Open chains folder shows the folder. If a chain uses an effect that does not exist on your computer, for example a node effect from somebody else, the window names it, keeps the other effects and leaves that slot empty. A chain with more than four effects is shortened with a notice. A damaged file, a file over 32 KiB or a file of another format is refused and changes nothing. A chain file is data: it is checked when it is read and nothing in it is ever run.</p>
+<p>A chain keeps all effects of a layer or of the master with their settings and their reaction to the music. Use it for your favourite looks, and give it to others as a file.</p>
+<h3 id="chain-steps"><a class="anchor" href="#chain-steps" aria-label="Link">#</a>Save and use a chain</h3>
+<ol><li>Set up the effects of a layer, then press Effect chains... under them.</li><li>Type a name under Save the current effects as a chain, add a short description if you like and press Save chain.</li><li>To use it later, pick a layer or the Master under Applies to and select the chain.</li><li>Tick Show a preview to see it on a test picture.</li><li>Press Apply to replace the effects of that layer, or Add as a rack to put the chain behind the effects that are there, with an opacity and a bypass of its own.</li></ol>
+<p><code>Ctrl+Z</code> takes it back. The search finds chains by name, description or effect.</p>
 <figure class="shot"><a href="../assets/manual/en/effect-chains.webp"><img src="../assets/manual/en/effect-chains.webp" width="860" height="700" loading="lazy" alt="The Effect chains window with the list, the search and the preview"></a><figcaption>The Effect chains window with the list, the search and the preview</figcaption></figure>
+<h3 id="chain-share"><a class="anchor" href="#chain-share" aria-label="Link">#</a>Give a chain to others</h3>
+<p>Export writes the chain to a folder or a file ending in <code>.nyxchain</code>. Import a chain file reads one. If a chain uses an effect that your computer does not have, for example a node effect of somebody else, the window names it and leaves that place empty. A chain file holds only values, nothing in it is ever run.</p>
 <h2 id="generator-files"><a class="anchor" href="#generator-files" aria-label="Link">#</a>Files and sharing</h2>
-<p>Everything in this chapter is a small text file in the data folder. You can copy it to another computer or send it to a friend.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">File</th><th scope="col">Folder</th><th scope="col">What it holds</th></tr></thead><tbody><tr><td><code>.nyxtext</code></td><td><code>texts</code></td><td>A text clip</td></tr><tr><td><code>.nyxpart</code></td><td><code>particles</code></td><td>A particle clip</td></tr><tr><td><code>.nyxchain</code></td><td><code>chains</code></td><td>A chain of four effects</td></tr><tr><td><code>.ttf</code>, <code>.otf</code>, <code>.ttc</code></td><td><code>fonts</code></td><td>Your own fonts</td></tr></tbody></table></div>
-<p>Show packages do not pack these files yet. The plan of an export lists text and particle clips as clips the other computer has to have, so copy the files by hand. Start options open the windows when NyrexVJ starts: <code>--generators</code>, <code>--chains</code> and <code>--gpu-particles</code>, see <a href="cli.html">The command line</a>.</p>
-<nav class="pager" aria-label="Pager"><a class="prev" href="creator.html"><small>Previous</small><span>The Clip Creator</span></a><a class="next" href="nodes.html"><small>Next</small><span>The node effect editor</span></a></nav>
+<div class="tablewrap"><table><thead><tr><th scope="col">File</th><th scope="col">Folder in the data folder</th><th scope="col">What it holds</th></tr></thead><tbody><tr><td><code>.nyxtext</code></td><td><code>texts</code></td><td>A text clip</td></tr><tr><td><code>.nyxpart</code></td><td><code>particles</code></td><td>A particle clip</td></tr><tr><td><code>.nyxchain</code></td><td><code>chains</code></td><td>An effect chain</td></tr><tr><td><code>.ttf</code>, <code>.otf</code>, <code>.ttc</code></td><td><code>fonts</code></td><td>Your own fonts</td></tr></tbody></table></div>
+<aside class="note note"><strong class="note-label">Note</strong><p>A show package does not contain these files. Copy them to the other computer by hand, see <a href="move-show.html">Move a show to another PC</a>.</p></aside>
+<nav class="pager" aria-label="Pager"><a class="prev" href="models.html"><small>Previous</small><span>3D models</span></a><a class="next" href="shaders.html"><small>Next</small><span>Your own shaders</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Makros, LFOs und das Beat-Raster - NyrexVJ-Handbuch</title>
-<meta name="description" content="Jede Stelle, die Bass, Mitten, Höhen, Pegel oder Kick folgen kann, also die zwei Slots eines Layers, der Master und jeder Effekt-Slot, kann drei weiteren Arten von...">
+<meta name="description" content="Das Bild muss nicht nur der Musik folgen. Auch ein Regler, eine langsame Welle, der Beat oder ein Ereignis kann einen Wert bewegen.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,56 +19,45 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/modulation.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/modulation.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -76,40 +65,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html" aria-current="page">Makros, LFOs und das Beat-Raster</a>
 <ul><li><a href="#more-sources">Quellen außer der Musik</a></li><li><a href="#all-sources">Alle Quellen in den Listen</a></li><li><a href="#slots">Was ein Slot tut</a></li><li><a href="#macros">Makros</a></li><li><a href="#dashboard">Dashboard: Regler mit Kurven</a></li><li><a href="#control-targets">Steuerziele</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#lfo-details">LFO-Formen und -Raten</a></li><li><a href="#tempo">Tempo und Beat-Clock</a></li><li><a href="#tempo-details">Tap, Neu sync und die Tempo-Grenzen</a></li><li><a href="#beat-grid">Das Beat-Raster</a></li><li><a href="#trigger-more">Mehr im Trigger-Fenster</a></li><li><a href="#event-rules">Regeln, die auf Ereignisse reagieren</a></li></ul>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -117,27 +128,49 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,42 +178,30 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -188,40 +209,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html" aria-current="page">Makros, LFOs und das Beat-Raster</a>
 <ul><li><a href="#more-sources">Quellen außer der Musik</a></li><li><a href="#all-sources">Alle Quellen in den Listen</a></li><li><a href="#slots">Was ein Slot tut</a></li><li><a href="#macros">Makros</a></li><li><a href="#dashboard">Dashboard: Regler mit Kurven</a></li><li><a href="#control-targets">Steuerziele</a></li><li><a href="#lfos">LFOs</a></li><li><a href="#lfo-details">LFO-Formen und -Raten</a></li><li><a href="#tempo">Tempo und Beat-Clock</a></li><li><a href="#tempo-details">Tap, Neu sync und die Tempo-Grenzen</a></li><li><a href="#beat-grid">Das Beat-Raster</a></li><li><a href="#trigger-more">Mehr im Trigger-Fenster</a></li><li><a href="#event-rules">Regeln, die auf Ereignisse reagieren</a></li></ul>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -229,92 +272,131 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Musik und Bewegung</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / Ton und Beat</p>
 <h1>Makros, LFOs und das Beat-Raster</h1>
-<p class="meta">Kapitel 22 von 47 &middot; 12 Min. Lesezeit</p>
+<p class="meta">Kapitel 18 von 60 &middot; 11 Min. Lesezeit</p>
 <nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#more-sources">Quellen außer der Musik</a><a href="#all-sources">Alle Quellen in den Listen</a><a href="#slots">Was ein Slot tut</a><a href="#macros">Makros</a><a href="#dashboard">Dashboard: Regler mit Kurven</a><a href="#control-targets">Steuerziele</a><a href="#lfos">LFOs</a><a href="#lfo-details">LFO-Formen und -Raten</a><a href="#tempo">Tempo und Beat-Clock</a><a href="#tempo-details">Tap, Neu sync und die Tempo-Grenzen</a><a href="#beat-grid">Das Beat-Raster</a><a href="#trigger-more">Mehr im Trigger-Fenster</a><a href="#event-rules">Regeln, die auf Ereignisse reagieren</a></nav>
+<p>Das Bild muss nicht nur der Musik folgen. Auch ein Regler, eine langsame Welle, der Beat oder ein Ereignis kann einen Wert bewegen. Dieses Kapitel erklärt Makros, LFOs, das Dashboard, die Namen, die jede Steuerung hat, und die Beat-Uhr, die alles im Takt hält.</p>
+<p>Dazu passen: <a href="audio.html">Audio und Musik</a>, <a href="control.html">Steuerung: MIDI, OSC und die Webseite</a> für MIDI und OSC, <a href="midi-controller.html">MIDI-Controller einrichten</a> und <a href="sync.html">Show-Sync und Timecode</a>.</p>
 <h2 id="more-sources"><a class="anchor" href="#more-sources" aria-label="Link">#</a>Quellen außer der Musik</h2>
-<p>Jede Stelle, die Bass, Mitten, Höhen, Pegel oder Kick folgen kann, also die zwei Slots eines Layers, der Master und jeder Effekt-Slot, kann drei weiteren Arten von Quellen folgen.</p>
+<p>Jede Stelle, die Bass, Mitten, Höhen, Pegel oder Kick folgen kann, also die zwei Slots einer Ebene, der Master und jeder Effekt-Slot, kann drei weiteren Arten von Quellen folgen.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Quelle</th><th scope="col">Wert</th></tr></thead><tbody><tr><td>Makro 1 bis 8</td><td>Die Stellung eines Reglers, den du von Hand drehst</td></tr><tr><td>LFO 1 bis 4</td><td>Ein Oszillator, der am Tempo hängt</td></tr><tr><td>Beat</td><td>Eine Rampe von 0 bis 1 über einen Beat</td></tr><tr><td>Takt</td><td>Eine Rampe von 0 bis 1 über einen Takt</td></tr></tbody></table></div>
 <h2 id="all-sources"><a class="anchor" href="#all-sources" aria-label="Link">#</a>Alle Quellen in den Listen</h2>
 <p>Eine Quelle ist ein Wert von 0 bis 1, dem ein Slot, ein Dashboard-Regler oder ein Effekt folgen kann. Die Auswahlfelder listen die Quellen in Gruppen mit einer Linie dazwischen. Manche Gruppen erscheinen nur, wenn sie einen Wert liefern können. Ein Slot, der schon eine versteckte Quelle benutzt, behält sie.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Gruppe</th><th scope="col">Quellen</th><th scope="col">Was sie liefern</th><th scope="col">Sichtbar</th></tr></thead><tbody><tr><td>Musik</td><td>Bass, Mitten, Höhen, Pegel, Kick</td><td>Die Analyse des Eingangs, der die Show steuert, siehe <a href="audio.html#how-it-hears">Was die Analyse misst</a>. Ist kein Audio an, springt ein virtueller Beat ein, der dem BPM folgt</td><td>Immer</td></tr><tr><td>Audio-Eingänge</td><td>Audio 1 Bass bis Audio 4 Kick</td><td>Dieselben fünf Werte für jeden der vier Eingänge, siehe <a href="audio.html#multi-input">Mehrere Eingänge und ein Mix</a></td><td>Bei einem Eingang, der eingeschaltet ist</td></tr><tr><td>Bewegung</td><td>LFO 1 bis 4, Makro 1 bis 8</td><td>Die LFOs und die Makros weiter unten</td><td>Immer</td></tr><tr><td>Beat</td><td>Beat, Takt</td><td>Eine Rampe von 0 bis 1 über einen Beat und über einen Takt. Der Takt ist so lang wie Schläge pro Takt im Trigger-Fenster</td><td>Immer</td></tr><tr><td>Timecode</td><td>TC-Sekunde, TC-Minute</td><td>Eine Rampe von 0 bis 1 über jede Sekunde und über jede Minute des Timecodes. 0, solange kein Timecode läuft</td><td>Immer</td></tr><tr><td>Plugins</td><td>Plugin 1 bis 8</td><td>Eine Zahl von 0 bis 1, die ein Plugin liefert, siehe <a href="plugins.html">Plugins</a></td><td>Bei einem Slot, dem unter Einstellungen, Plugins eine Quelle zugeordnet ist</td></tr><tr><td>Personen</td><td>Person anwesend, Person X, Person Y, Personengröße, Personenbewegung, Personenanzahl</td><td>Die sechs Zahlen der Personenerkennung, siehe <a href="live-sources.html#person-detection">Personen im Kamerabild finden</a></td><td>Solange die Personenerkennung an ist</td></tr><tr><td>Mixxx</td><td>Mixxx-Crossfader, Mixxx spielt, Mixxx-Cue</td><td>Werte eines Mixxx-Decks, siehe <a href="sync.html#mixxx">Mixxx</a></td><td>Solange Mixxx folgen an ist</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Gruppe</th><th scope="col">Quellen</th><th scope="col">Was sie liefern</th><th scope="col">Sichtbar</th></tr></thead><tbody><tr><td>Musik</td><td>Bass, Mitten, Höhen, Pegel, Kick</td><td>Die Analyse des Eingangs, der die Show steuert, siehe <a href="audio.html#how-it-hears">Was die Analyse misst</a>. Ist kein Audio an, springt ein virtueller Beat ein, der dem BPM folgt</td><td>Immer</td></tr><tr><td>Audio-Eingänge</td><td>Audio 1 Bass bis Audio 8 Kick</td><td>Dieselben fünf Werte für jeden Eingang, siehe <a href="audio.html#multi-input">Mehrere Eingänge und ein Mix</a></td><td>Bei einem Eingang, der eingeschaltet ist</td></tr><tr><td>Tonhöhe</td><td>Pitch, Note</td><td>Die Tonhöhe der Musik</td><td>Immer</td></tr><tr><td>Bewegung</td><td>LFO 1 bis 4, Makro 1 bis 8</td><td>Die LFOs und die Makros weiter unten</td><td>Immer</td></tr><tr><td>Clip-Ton</td><td>Gruppe 1 Ton bis Gruppe 8 Ton</td><td>Der Pegel einer Gruppe im Mixer des Clip-Tons</td><td>Solange der Clip-Ton an ist</td></tr><tr><td>Crossfader</td><td>Crossfader</td><td>Die Position des Crossfaders</td><td>Immer</td></tr><tr><td>Beat</td><td>Beat, Takt</td><td>Eine Rampe von 0 bis 1 über einen Beat und über einen Takt. Der Takt ist so lang wie Schläge pro Takt im Trigger-Fenster</td><td>Immer</td></tr><tr><td>Timecode</td><td>TC-Sekunde, TC-Minute</td><td>Eine Rampe von 0 bis 1 über jede Sekunde und über jede Minute des Timecodes. 0, solange kein Timecode läuft</td><td>Immer</td></tr><tr><td>Plugins</td><td>Plugin 1 bis 8</td><td>Eine Zahl von 0 bis 1, die ein Plugin liefert, siehe <a href="plugins.html">Plugins</a></td><td>Bei einem Slot, dem unter Einstellungen, Plugins eine Quelle zugeordnet ist</td></tr><tr><td>Personen</td><td>Person anwesend, Person X, Person Y, Personengröße, Personenbewegung, Personenanzahl</td><td>Die sechs Zahlen der Personenerkennung, siehe <a href="live-sources.html#person-detection">Personen im Kamerabild finden</a></td><td>Solange die Personenerkennung an ist</td></tr><tr><td>Mixxx</td><td>Mixxx-Crossfader, Mixxx spielt, Mixxx-Cue</td><td>Werte eines Mixxx-Decks, siehe <a href="sync.html#mixxx">Mixxx</a></td><td>Solange Mixxx folgen an ist</td></tr></tbody></table></div>
+<p>Spektrum-Skala unter Einstellungen, Audio wählt, wie das Spektrum aufgeteilt wird: Logarithmisch, Linear oder Mel. Die Animation eines Werts hat noch mehr Quellen, zum Beispiel die Maus und einen laufenden Übergang, siehe <a href="effects.html#animation-sources">Was den Wert antreibt</a>.</p>
 <h2 id="slots"><a class="anchor" href="#slots" aria-label="Link">#</a>Was ein Slot tut</h2>
-<p>Jeder Layer hat in seinem Fenster zwei Slots für die Audio-Reaktivität, und das Master-Fenster hat zwei für das fertige Bild. Ein Slot hat eine Quelle, ein Ziel und einen Mengen-Regler von 0 bis 1. Die Quelle wird mit der Menge multipliziert, und das Ergebnis wird zum Wert des Reglers addiert, den du von Hand einstellst. Der Regler ist die Basis. Ein Slot schiebt den Wert nur nach oben, nie nach unten. Steht die Quelle auf Aus oder die Menge auf 0, tut der Slot nichts.</p>
+<p>Jede Ebene hat in ihrem Fenster zwei Slots für die Audio-Reaktivität, und das Master-Fenster hat zwei für das fertige Bild. Ein Slot hat eine Quelle, ein Ziel und eine Stärke von 0 bis 1.</p>
+<p>Der Regler, den du von Hand einstellst, ist die Basis. Der Slot multipliziert die Quelle mit der Stärke und addiert das Ergebnis. Er schiebt den Wert also nur nach oben, nie nach unten. Steht die Quelle auf Aus oder die Stärke auf 0, tut der Slot nichts.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Ziel</th><th scope="col">Was addiert wird</th><th scope="col">Das Ergebnis bleibt zwischen</th></tr></thead><tbody><tr><td>Deckkraft (am Master Pegel genannt)</td><td>der Wert</td><td>0 und 1</td></tr><tr><td>Skalierung</td><td>das 1,5-Fache des Werts</td><td>0,25 und 4</td></tr><tr><td>Geschwindigkeit</td><td>das 3-Fache des Werts</td><td>0,1 und 6</td></tr><tr><td>Farbton</td><td>das 0,5-Fache des Werts</td><td>minus 0,5 und plus 0,5</td></tr><tr><td>Helligkeit</td><td>das 0,4-Fache des Werts</td><td>minus 0,5 und plus 0,5</td></tr><tr><td>Sättigung</td><td>der Wert</td><td>0 und 2</td></tr></tbody></table></div>
-<p>Der Master hat weder Skalierung noch Geschwindigkeit. Ein Beispiel: Der Deckkraft-Regler eines Layers steht auf 0,6, der Slot sagt Kick, Deckkraft und eine Menge von 0,4. Bei jedem Kick springt die Deckkraft auf 1,0 (0,6 plus 0,4) und fällt auf 0,6 zurück. Effekte haben ein eigenes Band und einen eigenen Modus, siehe <a href="effects.html#effect-react">Effekte</a>.</p>
+<p>Ein Beispiel: Der Deckkraft-Regler einer Ebene steht auf 0,6, der Slot sagt Kick, Deckkraft und eine Stärke von 0,4. Bei jedem Kick springt die Deckkraft auf 1,0 und fällt auf 0,6 zurück. Der Master hat weder Skalierung noch Geschwindigkeit.</p>
+<p>Verzögerung schiebt den Slot an eine spätere Stelle im LFO-Zyklus. Auf die Ebenen verteilen gibt jeder Ebene eine gleichmäßige Verzögerung, dann läuft eine Welle über sie. Effekte haben ein eigenes Band und einen eigenen Modus, siehe <a href="effects.html#effect-react">Effekte</a>.</p>
 <h2 id="macros"><a class="anchor" href="#macros" aria-label="Link">#</a>Makros</h2>
-<p>Das Master-Fenster hat einen Bereich Makros und LFOs mit acht Makro-Reglern. Ein Makro kann viele Werte auf einmal steuern: Wähl Makro 1 an mehreren Stellen als Quelle, dann bewegt ein Regler sie alle. Jedes Makro lässt sich unter Einstellungen, Steuerung einem MIDI-Controller zuordnen oder per OSC unter <code>/nyrex/macro/1</code> bis <code>/nyrex/macro/8</code> setzen. Makros zurücksetzen stellt alle Regler zurück.</p>
+<p>Ein Makro ist ein Regler, der viele Werte auf einmal bewegt.</p>
+<ol><li>Öffne das Master-Fenster, Bereich Makros und LFOs.</li><li>Wähl Makro 1 als Quelle eines Slots, auf einer Ebene, beim Master oder in einem Effekt. Mach das an so vielen Stellen, wie du willst.</li><li>Beweg den Regler Makro 1. Alles, was ihn benutzt, geht mit.</li></ol>
+<p>Jedes Makro lässt sich unter Einstellungen, Steuerung einem MIDI-Controller zuordnen oder per OSC unter <code>/nyrex/macro/1</code> und so weiter setzen. Die ersten acht Makros können Quelle eines Slots sein. Im Dashboard gibt es 64 Regler. Makros zurücksetzen stellt sie zurück.</p>
 <h2 id="dashboard"><a class="anchor" href="#dashboard" aria-label="Link">#</a>Dashboard: Regler mit Kurven</h2>
-<p>Das Dashboard macht aus den acht Makros benannte Regler. Ein Regler bewegt bis zu 16 Steuerungen auf einmal, jede mit eigenem Bereich, eigener Richtung und eigenem Verlauf. Öffne es mit Zeitleiste, Dashboard.... Die Regler sind dieselben acht Makros wie im Master-Fenster, also gehen Makro 1 bis 8 als Quelle und <code>/nyrex/macro/1</code> bis <code>/nyrex/macro/8</code> per OSC wie vorher.</p>
-<p><strong>Ein Regler.</strong> Jeder Regler hat einen Namen (bis zu 24 Zeichen), einen Schieber Wert, einen Bereich, eine Quelle und die Steuerungen, die er bewegt. Der Wert des Reglers ist das Makro. MIDI, OSC, die Show-Zeitleiste und deine Hand bewegen ihn über die Steuerung <code>macro/1</code> bis <code>macro/8</code>.</p>
-<p><strong>Quelle.</strong> Hand, MIDI, OSC oder Zeitleiste heißt: Der Regler bleibt dort, wo du oder ein Controller ihn hinstellt. Du kannst auch ein Band der Musik oder einen LFO wählen, dann folgt der Regler diesem. Eingang von und Eingang bis legen den Teil des Reglers fest, der zählt: Unter dem ersten Wert bleiben die Steuerungen am Anfang, über dem zweiten am Ende. Die beiden Werte halten mindestens 0,01 Abstand.</p>
-<p><strong>Bereich.</strong> Projekt wirkt immer auf jede Steuerung. Deck wirkt auf jede Steuerung, aber nur solange dieses Deck gezeigt wird. Ebene bewegt nur die Steuerungen dieser Ebene und Master nur den Master und den Mixer. Eine Steuerung außerhalb des Bereichs wird abgelehnt und als Außerhalb des Bereichs angezeigt.</p>
-<p><strong>Die Steuerungen eines Reglers.</strong> Steuerung hinzufügen... öffnet eine Liste mit Suchfeld. Jede Steuerung hat Ausgang von und Ausgang bis (der Bereich, durch den sie bewegt wird), Invertieren und einen Verlauf. Der Verlauf beginnt als gerade Linie. Zieh einen Punkt, um ihn zu biegen, klick doppelt, um einen Punkt hinzuzufügen, klick mit rechts auf einen Punkt, um ihn zu entfernen, und wähl, wie er zum nächsten Punkt läuft (Halten, Linear oder Weich). Der erste und der letzte Punkt bleiben an den Enden, ein Verlauf hat höchstens 8 Punkte, und ein Stern neben Verlauf heißt: Er ist keine gerade Linie. Das Ergebnis ist der Wert des Reglers, durch den Verlauf geschickt, bei Invertieren umgedreht und in Ausgang von und Ausgang bis abgebildet. Schalter gehen über der Hälfte an.</p>
-<p><strong>Wer gewinnt.</strong> Was du von Hand bewegst, gewinnt vor allem. Eine Steuerung, die du von Hand bewegst, wird als Von Hand bewegt angezeigt und bleibt bei dir, bis du Zurückgeben (oder Alle zurückgeben) drückst. Danach kommt die Show-Zeitleiste, eine Steuerung, die eine Spur hält, wird als Die Zeitleiste bewegt sie angezeigt. Die Regler kommen zuletzt. Ein Wechsel des Decks oder eine Änderung am Regler gibt alle Steuerungen zurück.</p>
-<p><strong>Was ein Regler ablehnt.</strong> Ein Regler kann sich nicht selbst, kein anderes Makro und keinen Regler bewegen, der ihn zurückbewegt, denn das wäre eine Schleife (Würde eine Schleife bilden). Zwei Regler können nicht dieselbe Steuerung bewegen (Ein anderer Regler bewegt sie), dieselbe Steuerung lässt sich nicht zweimal hinzufügen, und Trigger und das Tempo kann ein Regler nicht bewegen. Eine Steuerung eines Decks, das nicht gezeigt wird, wartet (Wartet auf ihr Deck). Ein PC, der über den Netzwerk-Sync einem anderen PC folgt, bewegt keine Steuerungen mit Reglern.</p>
-<p><strong>Speichern.</strong> Die Regler werden zusammen mit den Makros in Presets und im Projekt gespeichert und gelten für alle Decks. Ein Preset aus einer früheren Version hat keine Regler und lädt wie vorher. Die Regler gehören nicht zum Rückgängig-Verlauf und werden in einer Zusammenarbeit nicht geteilt, nur die LFOs.</p>
+<p>Das Dashboard macht aus den Makros benannte Regler. Ein Regler bewegt bis zu 16 Steuerungen auf einmal, jede mit eigenem Bereich, eigener Richtung und eigenem Verlauf. Es gibt 64 Regler in Seiten zu acht. Es sind dieselben Makros wie im Master-Fenster.</p>
+<h3 id="dashboard-knob"><a class="anchor" href="#dashboard-knob" aria-label="Link">#</a>Einen Regler einrichten</h3>
+<ol><li>Öffne Zeitleiste, Dashboard...</li><li>Gib dem Regler einen Namen mit bis zu 24 Zeichen.</li><li>Drück Steuerung hinzufügen... und wähl, was er bewegt. Die Liste hat ein Suchfeld.</li><li>Stell für jede Steuerung Ausgang von und Ausgang bis ein. Das ist der Bereich, durch den sie bewegt wird. Invertieren dreht ihn um.</li><li>Beweg den Schieber Wert und schau aufs Bild.</li></ol>
+<p>+ Drehregler im Ebenen-, Gruppen- und Clip-Fenster legt einen Regler an, der dorthin gehört und in diesem Fenster erscheint.</p>
+<h3 id="dashboard-settings"><a class="anchor" href="#dashboard-settings" aria-label="Link">#</a>Einstellungen eines Reglers</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td>Quelle</td><td>Hand, MIDI, OSC oder Zeitleiste lässt den Regler dort, wo du oder ein Controller ihn hinstellt. Ein Band der Musik oder ein LFO lässt den Regler folgen</td></tr><tr><td>Eingang von, Eingang bis</td><td>Der Teil des Reglers, der zählt. Unter dem ersten Wert bleiben die Steuerungen am Anfang, über dem zweiten am Ende</td></tr><tr><td>Bereich</td><td>Projekt wirkt immer. Deck wirkt nur, solange dieses Deck gezeigt wird. Ebene bewegt nur diese Ebene, Master nur den Master und den Mixer</td></tr><tr><td>Verlauf</td><td>Beginnt als gerade Linie. Zieh einen Punkt, um ihn zu biegen, Doppelklick fügt einen Punkt hinzu, Rechtsklick entfernt ihn. Halten, Linear oder Weich ist der Weg zum nächsten Punkt. Höchstens 8 Punkte</td></tr><tr><td>Drehbereich</td><td>Lässt einen Regler mehrere Steuerungen nacheinander bewegen</td></tr></tbody></table></div>
+<h3 id="dashboard-wins"><a class="anchor" href="#dashboard-wins" aria-label="Link">#</a>Wer gewinnt</h3>
+<ol><li>Deine Hand. Eine Steuerung, die du bewegst, heißt Von Hand bewegt und bleibt bei dir, bis du Zurückgeben oder Alle zurückgeben drückst.</li><li>Die Show-Zeitleiste. Eine Steuerung, die eine Spur hält, heißt Die Zeitleiste bewegt sie.</li><li>Die Regler.</li></ol>
+<p>Ein Wechsel des Decks oder eine Änderung am Regler gibt alle Steuerungen zurück.</p>
+<h3 id="dashboard-refuse"><a class="anchor" href="#dashboard-refuse" aria-label="Link">#</a>Was ein Regler ablehnt</h3>
+<ul><li>Ein anderes Makro oder einen Regler, der ihn zurückbewegen würde, denn das wäre eine Schleife.</li><li>Eine Steuerung, die schon ein anderer Regler bewegt, oder dieselbe Steuerung zweimal.</li><li>Trigger und das Tempo.</li></ul>
+<p>Eine Steuerung eines Decks, das nicht gezeigt wird, wartet auf ihr Deck. Ein PC, der im Netzwerk einem anderen PC folgt, bewegt keine Steuerungen mit Reglern. Die Regler werden in Presets und im Projekt gespeichert und gelten für alle Decks. Rückgängig lässt sie in Ruhe.</p>
 <h2 id="control-targets"><a class="anchor" href="#control-targets" aria-label="Link">#</a>Steuerziele</h2>
-<p>Ein Steuerziel ist etwas, das von außen bewegt werden kann: ein Regler, ein Schalter oder ein Trigger. Jedes hat einen Namen aus Teilen mit Schrägstrichen, etwa <code>master/level</code> oder <code>layer/2/opacity</code>. MIDI, OSC, die Webseite, die Show-Zeitleiste, die Cue-Liste, die Ereignis-Automatik, die DJ-Show-Automation und das Dashboard bewegen alle dieselben Steuerziele, eine Steuerung mit Steuerziel funktioniert also in allen. Die OSC-Adresse eines Steuerziels ist sein Name mit <code>/nyrex/</code> davor, zum Beispiel <code>/nyrex/layer/2/opacity</code>, und Einstellungen, Steuerung listet sie alle auf, siehe <a href="control.html">Steuerung</a>.</p>
+<p>Ein Steuerziel ist etwas, das von außen bewegt werden kann: ein Regler, ein Schalter oder ein Trigger. Jedes hat einen Namen aus Teilen mit Schrägstrichen, etwa <code>master/level</code> oder <code>layer/2/opacity</code>. MIDI, OSC, die Web-Oberfläche, die Show-Zeitleiste, die Cue-Liste, die Ereignis-Automatik, die DJ-Show-Automation und das Dashboard bewegen alle dieselben Steuerziele.</p>
+<p>Die OSC-Adresse eines Steuerziels ist sein Name mit <code>/nyrex/</code> davor, zum Beispiel <code>/nyrex/layer/2/opacity</code>. Einstellungen, Steuerung listet sie alle auf, siehe <a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>.</p>
 <p>Es gibt drei Arten. Ein <strong>Regler</strong> nimmt einen Wert von 0 bis 1. Ein <strong>Schalter</strong> ist ab der Hälfte an. Ein <strong>Trigger</strong> löst einmal aus und hat keinen Wert.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Familie</th><th scope="col">Namen</th><th scope="col">Art</th></tr></thead><tbody><tr><td>Master</td><td><code>master/level</code>, <code>master/mix</code>, <code>master/bpm</code>, <code>master/hue</code>, <code>master/saturation</code>, <code>master/brightness</code>, <code>master/contrast</code></td><td>Regler</td></tr><tr><td>Master-Schalter</td><td><code>master/blackout</code>, <code>master/feedback-freeze</code></td><td>Schalter</td></tr><tr><td>Master-Trigger</td><td><code>master/tap</code>, <code>master/resync</code>, <code>master/stop</code>, <code>master/feedback-reset</code></td><td>Trigger</td></tr><tr><td>Makros</td><td><code>macro/1</code> bis <code>macro/8</code></td><td>Regler</td></tr><tr><td>Decks und Spalten</td><td><code>deck/1</code> bis <code>deck/16</code>, <code>deck/next</code>, <code>deck/previous</code>, <code>column/1</code> bis <code>column/8</code></td><td>Trigger</td></tr><tr><td>Layer-Regler</td><td><code>layer/1/opacity</code> bis <code>layer/4/opacity</code>, und dasselbe für <code>speed</code>, <code>scale</code>, <code>mix</code>, <code>transition-time</code>, <code>hue</code>, <code>saturation</code>, <code>brightness</code>, <code>contrast</code>, <code>camera-orbit</code>, <code>camera-tilt</code>, <code>camera-fov</code>, <code>world-x</code>, <code>world-y</code>, <code>world-z</code> und <code>world-yaw</code></td><td>Regler</td></tr><tr><td>Layer-Schalter</td><td><code>layer/L/bypass</code>, <code>solo</code>, <code>bus-a</code>, <code>bus-b</code>, <code>autopilot-next</code>, <code>autopilot-previous</code>, <code>autopilot-random</code></td><td>Schalter</td></tr><tr><td>Layer-Trigger</td><td><code>layer/L/clear</code>, <code>layer/L/previous</code>, <code>layer/L/next</code>, <code>layer/L/clip/1</code> bis <code>layer/L/clip/8</code></td><td>Trigger</td></tr><tr><td>Effekte</td><td><code>layer/L/fx/S/enable</code> (Schalter), <code>layer/L/fx/S/opacity</code> und <code>layer/L/fx/S/param/P</code> (Regler), dasselbe unter <code>master/fx/S/</code></td><td>Schalter und Regler</td></tr><tr><td>Mixer</td><td><code>mixer/crossfader</code> (Regler), <code>mixer/to-a</code> und <code>mixer/to-b</code> (Trigger)</td><td>Regler und Trigger</td></tr><tr><td>Clip-Ton</td><td><code>sound/layer/1</code> bis <code>4</code>, <code>sound/group/1</code> und <code>2</code> und <code>sound/master</code>, jeweils mit <code>level</code>, <code>mute</code> und (nicht am Master) <code>solo</code>, dazu die Effekt-Einstellungen, siehe <a href="video.html#clip-sound">Clip-Ton</a></td><td>Regler und Schalter</td></tr></tbody></table></div>
-<p>L ist der Layer von 1 bis 4, S der Effekt-Slot von 1 bis 4 und P der Parameter von 1 bis 4. Ein Regler des Dashboards und eine Spur der Show-Zeitleiste können keinen Trigger bewegen, und keine Spur und keine Regel kann <code>master/bpm</code> bewegen.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Familie</th><th scope="col">Namen</th><th scope="col">Art</th></tr></thead><tbody><tr><td>Master</td><td><code>master/level</code>, <code>master/mix</code>, <code>master/bpm</code>, <code>master/hue</code>, <code>master/saturation</code>, <code>master/brightness</code>, <code>master/contrast</code></td><td>Regler</td></tr><tr><td>Master-Schalter</td><td><code>master/blackout</code>, <code>master/feedback-freeze</code></td><td>Schalter</td></tr><tr><td>Master-Trigger</td><td><code>master/tap</code>, <code>master/resync</code>, <code>master/stop</code>, <code>master/feedback-reset</code></td><td>Trigger</td></tr><tr><td>Makros</td><td><code>macro/1</code> bis <code>macro/64</code></td><td>Regler</td></tr><tr><td>Decks und Spalten</td><td><code>deck/1</code> bis <code>deck/16</code>, <code>deck/next</code>, <code>deck/previous</code>, <code>column/1</code> bis <code>column/32</code>, <code>column/next</code>, <code>column/previous</code>, <code>column/N/stop</code></td><td>Trigger</td></tr><tr><td>Ebenen-Regler</td><td><code>layer/L/opacity</code>, und dasselbe für <code>speed</code>, <code>scale</code>, <code>mix</code>, <code>transition-time</code>, <code>hue</code>, <code>saturation</code>, <code>brightness</code>, <code>contrast</code>, <code>camera-orbit</code>, <code>camera-tilt</code>, <code>camera-fov</code>, <code>world-x</code>, <code>world-y</code>, <code>world-z</code> und <code>world-yaw</code></td><td>Regler</td></tr><tr><td>Ebenen-Schalter</td><td><code>layer/L/bypass</code>, <code>solo</code>, <code>bus-a</code>, <code>bus-b</code>, <code>autopilot-next</code>, <code>autopilot-previous</code>, <code>autopilot-random</code></td><td>Schalter</td></tr><tr><td>Ebenen-Trigger</td><td><code>layer/L/clear</code>, <code>layer/L/previous</code>, <code>layer/L/next</code>, <code>layer/L/clip/1</code> bis <code>layer/L/clip/32</code></td><td>Trigger</td></tr><tr><td>Effekte</td><td><code>layer/L/fx/S/enable</code> (Schalter), <code>layer/L/fx/S/opacity</code> und <code>layer/L/fx/S/param/P</code> (Regler), dasselbe unter <code>master/fx/S/</code></td><td>Schalter und Regler</td></tr><tr><td>Mixer</td><td><code>mixer/crossfader</code> (Regler), <code>mixer/to-a</code> und <code>mixer/to-b</code> (Trigger)</td><td>Regler und Trigger</td></tr><tr><td>Clip-Ton</td><td><code>sound/layer/L</code>, <code>sound/group/G</code> und <code>sound/master</code>, jeweils mit <code>level</code>, <code>mute</code> und (nicht am Master) <code>solo</code>, dazu die Effekt-Einstellungen, siehe <a href="video.html#clip-sound">Clip-Ton</a></td><td>Regler und Schalter</td></tr></tbody></table></div>
+<p>L ist die Ebene von 1 bis 16, G die Gruppe von 1 bis 8, S der Effekt-Slot von 1 bis 32 und P der Parameter von 1 bis 16. Ein Regler des Dashboards und eine Spur der Show-Zeitleiste können keinen Trigger bewegen, und keine Spur und keine Regel kann <code>master/bpm</code> bewegen.</p>
 <h2 id="lfos"><a class="anchor" href="#lfos" aria-label="Link">#</a>LFOs</h2>
-<p>Ein LFO ist eine sich wiederholende Bewegung. NyrexVJ hat vier, mit den Formen Sinus, Dreieck, Sägezahn, Rechteck, Zufall und Weicher Zufall. Der Zyklus reicht von einem Viertel Beat bis 32 Beats, und die Phase legt fest, wo im Zyklus der LFO startet. Weil ein LFO Beats zählt, bewegen Tap, Neu sync, Pause und das Tempo ihn mit, und ein Sweep läuft nie vom Beat weg.</p>
+<p>Ein LFO ist eine Bewegung, die sich wiederholt, wie eine langsame Welle. NyrexVJ hat vier. Sie zählen Beats, also bewegen Tap, Neu sync, Pause und das Tempo sie mit, und ein Sweep läuft nie vom Beat weg. Wähl LFO 1 bis 4 als Quelle eines Slots, um einen zu benutzen.</p>
 <h2 id="lfo-details"><a class="anchor" href="#lfo-details" aria-label="Link">#</a>LFO-Formen und -Raten</h2>
 <p>Die LFOs stehen im Master-Fenster unter Makros und LFOs, was am Anfang zugeklappt ist. Jeder der vier hat eine Form, eine Rate, einen Schieber Phase und einen Balken, der seinen Wert gerade jetzt zeigt. Der Wert läuft immer von 0 bis 1.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Form</th><th scope="col">Ein Zyklus</th></tr></thead><tbody><tr><td>Sinus</td><td>Weich, von 0 hoch auf 1 und zurück auf 0. Er beginnt bei 0</td></tr><tr><td>Dreieck</td><td>Gerade hoch auf 1 und gerade wieder herunter</td></tr><tr><td>Sägezahn</td><td>Gerade hoch von 0 auf 1, dann sofort zurück auf 0</td></tr><tr><td>Rechteck</td><td>1 in der ersten Hälfte des Zyklus, dann 0</td></tr><tr><td>Zufall</td><td>Ein neuer Zufallswert am Anfang jedes Zyklus, gehalten bis zum nächsten</td></tr><tr><td>Weicher Zufall</td><td>Gleitet über den Zyklus von einem Zufallswert zum nächsten</td></tr></tbody></table></div>
-<p>Die Rate ist die Länge eines Zyklus in Beats: 1/4, 1/2, 1, 2, 4 (der Startwert), 8, 16 oder 32 Schläge. Phase von 0 bis 1 verschiebt den Start im Zyklus, 0,25 beginnt also ein Viertel weit drin. Jeder LFO hat seine eigene Zufallsfolge, LFO 1 und LFO 2 kopieren sich also nie. Die Zufallswerte sind durch die Zyklusnummer festgelegt und nicht dem Zufall überlassen, nach Neu sync beginnt die Folge also wieder mit ihrem ersten Wert. Die LFOs mit Form, Rate und Phase werden in einer Zusammenarbeit geteilt.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Form</th><th scope="col">Ein Zyklus</th></tr></thead><tbody><tr><td>Sinus</td><td>Weich, von 0 hoch auf 1 und zurück auf 0. Er beginnt bei 0</td></tr><tr><td>Dreieck</td><td>Gerade hoch auf 1 und gerade wieder herunter</td></tr><tr><td>Sägezahn</td><td>Gerade hoch von 0 auf 1, dann sofort zurück auf 0</td></tr><tr><td>Rechteck</td><td>1 in der ersten Hälfte des Zyklus, dann 0</td></tr><tr><td>Zufall</td><td>Ein neuer Zufallswert am Anfang jedes Zyklus, gehalten bis zum nächsten</td></tr><tr><td>Weicher Zufall</td><td>Gleitet über den Zyklus von einem Zufallswert zum nächsten</td></tr><tr><td>Fallende Rampe</td><td>Beginnt bei 1 und fällt gerade auf 0</td></tr><tr><td>Kurzer Puls</td><td>1 im ersten Achtel des Zyklus, dann 0. Ein kurzer Blitz</td></tr><tr><td>Hüpfen (Bounce)</td><td>Steigt auf 1 und hüpft wie ein Ball, bis er dort zur Ruhe kommt</td></tr><tr><td>Exponentieller Anstieg</td><td>Erst langsam, dann immer schneller hoch auf 1</td></tr><tr><td>Weich ein- und auslaufen (Ease in and out)</td><td>Hoch und runter mit weichen Enden</td></tr><tr><td>Schritte (Steps)</td><td>Dein eigenes Muster aus 4, 8 oder 16 Schritten, eingestellt im kleinen Editor darunter</td></tr></tbody></table></div>
+<p>Die Rate ist die Länge eines Zyklus in Beats: 1/4, 1/2, 1, 2, 4 (der Startwert), 8, 16 oder 32 Schläge. Phase von 0 bis 1 verschiebt den Start im Zyklus, 0,25 beginnt also ein Viertel weit drin.</p>
+<p>Jeder LFO hat seine eigene Zufallsfolge, zwei LFOs kopieren sich also nie. Nach Neu sync beginnt die Folge wieder mit ihrem ersten Wert.</p>
 <h2 id="tempo"><a class="anchor" href="#tempo" aria-label="Link">#</a>Tempo und Beat-Clock</h2>
-<p>In der Transportleiste findest du das BPM-Feld mit den Knöpfen Minus, Plus, /2 und x2, dann Tap und Neu sync, dann Abspielen, Pause und Stopp. Tap setzt das Tempo aus deinen Taps, auch mit der <code>Leertaste</code>. Neu sync startet die Beat-Zählung wieder bei 1, das hilft, wenn das Bild um einen Beat daneben liegt. Abspielen lässt die Clock wieder laufen, Pause friert die Tempo-Clock und alle Clip-Bewegung ein, und Stopp hält an und beginnt die Beat-Zählung wieder bei 1. Das Tempo kann auch vom Audio, von MIDI-Clock, von Timecode, von Pro DJ Link oder von Ableton Link kommen, siehe <a href="sync.html">Show-Sync und Timecode</a>.</p>
+<p>Die Beat-Uhr treibt alles an, was dem Tempo folgt. Ihre Regler sitzen in der Transportleiste:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Regler</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>BPM, <strong>-</strong>, <strong>+</strong>, <strong>/2</strong>, <strong>x2</strong></td><td>Stellen das Tempo von Hand ein</td></tr><tr><td><strong>Tap</strong> oder <code>Leertaste</code></td><td>Stellt das Tempo aus deinen Taps ein</td></tr><tr><td><strong>Neu sync</strong></td><td>Startet die Beat-Zählung wieder bei 1. Hilft, wenn das Bild um einen Beat daneben liegt</td></tr><tr><td><strong>Abspielen</strong></td><td>Lässt die Uhr wieder laufen</td></tr><tr><td><strong>Pause</strong></td><td>Friert die Uhr und alle Clip-Bewegung ein</td></tr><tr><td><strong>Stopp</strong></td><td>Hält an und beginnt die Beat-Zählung wieder bei 1</td></tr></tbody></table></div>
+<p>Das Tempo kann auch vom Audio, von MIDI-Clock, von Timecode, von Pro DJ Link oder von Ableton Link kommen, siehe <a href="sync.html">Show-Sync und Timecode</a>.</p>
 <h2 id="tempo-details"><a class="anchor" href="#tempo-details" aria-label="Link">#</a>Tap, Neu sync und die Tempo-Grenzen</h2>
 <p>Das Tempo liegt immer zwischen 40 und 240 BPM. Das gilt für das BPM-Feld, für die Knöpfe Minus und Plus (ein BPM pro Klick), für /2 und x2 (sie bleiben an den Grenzen stehen) und für jede Sync-Quelle. Meldet eine Quelle ein Tempo außerhalb dieses Bereichs, wird ihrem Tempo nicht gefolgt.</p>
-<p>Tap benutzt deine letzten Taps, höchstens fünf, und nimmt den mittleren Abstand zwischen ihnen. Zwei Taps geben ein erstes Tempo, mehr Taps machen es ruhiger. Eine Pause von mehr als 2 Sekunden beginnt eine neue Reihe. Jeder Tap setzt außerdem die Beat-Zählung auf den nächsten ganzen Beat. Neu sync setzt die Zählung auf den ersten Schlag eines Takts zurück. Neben den Knöpfen zeigt die Leiste zum Beispiel Beat 3/4 (der Schlag im Takt und die Schläge pro Takt), einen Balken pro Schlag des Takts, der sich füllt, während der Beat vergeht, und Phase, die Position im Beat von 0 bis 1. In einem schmalen Fenster verschwinden Teile der Leiste: /2 und x2, Neu sync, der Beat-Zähler und die Felder Übergang erscheinen nur, wenn Platz ist.</p>
+<p>Tap benutzt deine letzten Taps, höchstens fünf, und nimmt den mittleren Abstand zwischen ihnen. Zwei Taps geben ein erstes Tempo, mehr Taps machen es ruhiger. Eine Pause von mehr als 2 Sekunden beginnt eine neue Reihe. Jeder Tap setzt außerdem die Beat-Zählung auf den nächsten ganzen Beat.</p>
+<p>Neben den Knöpfen zeigt die Leiste zum Beispiel Beat 3/4 (der Schlag im Takt und die Schläge pro Takt) und Phase, die Position im Beat von 0 bis 1. In einem schmalen Fenster verschwinden Teile der Leiste.</p>
 <h2 id="beat-grid"><a class="anchor" href="#beat-grid" aria-label="Link">#</a>Das Beat-Raster</h2>
 <p>Das Beat-Raster steht im Trigger-Fenster unter Beat-Raster.</p>
-<ul><li>Schläge pro Takt, von 2 bis 8, legt fest, wie lang ein Takt ist.</li><li>Verschieben mit den Knöpfen für früher und später bewegt das Raster um eine Sechzehntel-Note eines Beats. Nutze sie, wenn dein Beat leicht neben der Musik liegt.</li><li>Auf Schlag einrasten richtet das Raster am nächsten Beat aus, ohne die Zählung zu ändern.</li><li>Takt beginnt hier macht den nächsten Beat zum ersten Beat eines Takts.</li></ul>
+<ul><li>Schläge pro Takt, von 2 bis 8, legt fest, wie lang ein Takt ist.</li><li>Verschieben mit den Knöpfen für früher und später bewegt das Raster um eine Sechzehntel-Note eines Beats. Nutz sie, wenn dein Beat leicht neben der Musik liegt.</li><li>Auf Schlag einrasten richtet das Raster am nächsten Beat aus, ohne die Zählung zu ändern.</li><li>Takt beginnt hier macht den nächsten Beat zum ersten Beat eines Takts.</li></ul>
 <aside class="note tip"><strong class="note-label">Tipp</strong><p>Wenn die Visuals an der falschen Stelle des Takts treffen, drück Takt beginnt hier genau auf der Eins deiner Musik.</p></aside>
 <h2 id="trigger-more"><a class="anchor" href="#trigger-more" aria-label="Link">#</a>Mehr im Trigger-Fenster</h2>
-<p>Schläge pro Takt gehört zum Projekt und wird in einer Zusammenarbeit geteilt. Quantisierung unter Clip-Start hält einen Clip, eine Spalte oder ein Deck bis zum nächsten Beat, Takt, zu 2 Takten oder zu 4 Takten zurück, und Aus startet sofort, siehe <a href="clip-grid.html#quantize">Auf den Takt starten</a>. Solange eine Audioquelle an ist, zeigt ein Bereich Tempo die Option BPM mit Audio synchronisieren und das erkannte Tempo. Woher das Tempo kommen kann, steht in <a href="audio.html#beat-sources">Woher das Tempo kommt</a>.</p>
+<p>Schläge pro Takt gehört zum Projekt und wird in einer Zusammenarbeit geteilt. Quantisierung unter Clip-Start hält einen Clip, eine Spalte oder ein Deck bis zum Beat zurück, siehe <a href="clip-grid.html#quantize">Auf den Takt starten</a>. Solange eine Audioquelle an ist, zeigt ein Bereich Tempo die Option BPM mit Audio synchronisieren und das erkannte Tempo. Alle Quellen für das Tempo stehen unter <a href="audio.html#beat-sources">Woher das Tempo kommt</a>.</p>
 <h2 id="event-rules"><a class="anchor" href="#event-rules" aria-label="Link">#</a>Regeln, die auf Ereignisse reagieren</h2>
-<p>Eine Quelle folgt die ganze Zeit einem Wert. Eine Regel wartet erst auf ein Ereignis und bewegt dann eine Steuerung. Die Ereignis-Automatik (Zeitleiste, Ereignis-Automatik...) beobachtet Ereignisse wie jeden Beat, jeden Takt, einen Regler, der sich ändert, einen Beat aus dem Audio oder einen verlorenen Timecode und bewegt dann eine Steuerung, nach einer Verzögerung, einer Bedingung, einem Gate oder einem Zähler. Sie bewegt dieselben Steuerziele wie das Dashboard und die Show-Zeitleiste, siehe <a href="modulation.html#control-targets">Steuerziele</a>. Die Regeln sind aus, bis du den Modus auf Probelauf oder Live stellst. Die Nodes, die Grenzen und wer gewinnt stehen in <a href="timeline.html#timeline-events">Ereignis-Automatik</a>.</p>
-<p>Nimm eine Quelle in einem Slot, wenn ein Wert einem Signal folgen soll, etwa ein Layer, der mit dem Bass atmet. Nimm eine Regel, wenn zu einem Zeitpunkt etwas passieren soll, etwa das nächste Deck in jedem vierten Takt.</p>
-<nav class="pager" aria-label="Pager"><a class="prev" href="audio.html"><small>Zurück</small><span>Audio und Musik</span></a><a class="next" href="video.html"><small>Weiter</small><span>Video- und Bild-Clips</span></a></nav>
+<p>Eine Quelle folgt die ganze Zeit einem Wert. Eine Regel wartet erst auf ein Ereignis und bewegt dann eine Steuerung.</p>
+<ul><li>Nimm eine Quelle in einem Slot, wenn ein Wert einem Signal folgen soll, etwa eine Ebene, die mit dem Bass atmet.</li><li>Nimm eine Regel, wenn zu einem Zeitpunkt etwas passieren soll, etwa das nächste Deck in jedem vierten Takt.</li></ul>
+<p>Die Ereignis-Automatik (Zeitleiste, Ereignis-Automatik...) beobachtet Ereignisse wie jeden Beat, jeden Takt, einen Regler, der sich ändert, einen Beat aus dem Audio oder einen verlorenen Timecode. Dann bewegt sie eine Steuerung, nach einer Verzögerung, einer Bedingung, einem Gate oder einem Zähler. Die Regeln sind aus, bis du den Modus auf Probelauf oder Live stellst. Mehr steht unter <a href="timeline.html#timeline-events">Ereignis-Automatik</a>.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="one-program-sound.html"><small>Zurück</small><span>Nur den Ton eines Programms</span></a><a class="next" href="effects.html"><small>Weiter</small><span>Effekte</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

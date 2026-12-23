@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The command line - NyrexVJ Manual</title>
-<meta name="description" content="NyrexVJ can be started with options, from a terminal or from a shortcut that has them after the program name. A few are useful in daily work, for example to start a show...">
+<meta name="description" content="You can start NyrexVJ with options, from a terminal or from a shortcut. Most people never need this.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/cli.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/cli.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -68,47 +59,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -116,28 +127,50 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html" aria-current="page">The command line</a>
-<ul><li><a href="#cli-how">How options work</a></li><li><a href="#cli-common">Start options</a></li><li><a href="#cli-windows">Windows and views</a></li><li><a href="#cli-packs">Packages and ResoPort</a></li><li><a href="#cli-selftests">Self tests</a></li><li><a href="#cli-tests">Tests and measurements</a></li><li><a href="#cli-bench">Benchmarks</a></li><li><a href="#cli-soak">Long runs</a></li></ul>
+<ul><li><a href="#cli-daily">Useful in daily work</a></li><li><a href="#cli-how">How options work</a></li><li><a href="#cli-common">Start options</a></li><li><a href="#cli-windows">Windows and views</a></li><li><a href="#cli-packs">Packages and ResoPort</a></li><li><a href="#cli-selftests">Self tests</a></li><li><a href="#cli-tests">Tests and measurements</a></li><li><a href="#cli-bench">Benchmarks</a></li><li><a href="#cli-soak">Long runs</a></li></ul>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -180,47 +203,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -228,37 +271,64 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html" aria-current="page">The command line</a>
-<ul><li><a href="#cli-how">How options work</a></li><li><a href="#cli-common">Start options</a></li><li><a href="#cli-windows">Windows and views</a></li><li><a href="#cli-packs">Packages and ResoPort</a></li><li><a href="#cli-selftests">Self tests</a></li><li><a href="#cli-tests">Tests and measurements</a></li><li><a href="#cli-bench">Benchmarks</a></li><li><a href="#cli-soak">Long runs</a></li></ul>
+<ul><li><a href="#cli-daily">Useful in daily work</a></li><li><a href="#cli-how">How options work</a></li><li><a href="#cli-common">Start options</a></li><li><a href="#cli-windows">Windows and views</a></li><li><a href="#cli-packs">Packages and ResoPort</a></li><li><a href="#cli-selftests">Self tests</a></li><li><a href="#cli-tests">Tests and measurements</a></li><li><a href="#cli-bench">Benchmarks</a></li><li><a href="#cli-soak">Long runs</a></li></ul>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Reference and help</p>
+<p class="crumb"><a href="index.html">Manual</a> / Reference</p>
 <h1>The command line</h1>
-<p class="meta">Chapter 45 of 47 &middot; 18 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#cli-how">How options work</a><a href="#cli-common">Start options</a><a href="#cli-windows">Windows and views</a><a href="#cli-packs">Packages and ResoPort</a><a href="#cli-selftests">Self tests</a><a href="#cli-tests">Tests and measurements</a><a href="#cli-bench">Benchmarks</a><a href="#cli-soak">Long runs</a></nav>
-<p>NyrexVJ can be started with options, from a terminal or from a shortcut that has them after the program name. A few are useful in daily work, for example to start a show in a fixed state. Most run self tests, measurements and screenshots. This chapter lists every option the program knows, in groups.</p>
+<p class="meta">Chapter 58 of 60 &middot; 19 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#cli-daily">Useful in daily work</a><a href="#cli-how">How options work</a><a href="#cli-common">Start options</a><a href="#cli-windows">Windows and views</a><a href="#cli-packs">Packages and ResoPort</a><a href="#cli-selftests">Self tests</a><a href="#cli-tests">Tests and measurements</a><a href="#cli-bench">Benchmarks</a><a href="#cli-soak">Long runs</a></nav>
+<p>You can start NyrexVJ with options, from a terminal or from a shortcut. Most people never need this. It is useful when a shortcut on the desktop should open your show in a fixed state, or when NyrexVJ does not start properly. The second half of the chapter is for people who test and develop NyrexVJ.</p>
+<p>Related: <a href="files.html">Files and the data folder</a>, <a href="troubleshooting.html">Troubleshooting and FAQ</a>, <a href="event-checklists.html">Checklists: before and during the event</a></p>
+<h2 id="cli-daily"><a class="anchor" href="#cli-daily" aria-label="Link">#</a>Useful in daily work</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">You want to</th><th scope="col">Options</th></tr></thead><tbody><tr><td>Start with the output window open and a venue loaded</td><td><code>--output --venue "Club"</code></td></tr><tr><td>Start with a preset</td><td><code>--preset "Starfield"</code></td></tr><tr><td>Start without the last session, because it makes trouble</td><td><code>--fresh</code></td></tr><tr><td>Get the windows back in order</td><td><code>--reset-layout</code></td></tr><tr><td>Start without plugins, because one makes trouble</td><td><code>--no-plugins</code></td></tr><tr><td>Skip the update check at an event</td><td><code>--no-update-check</code></td></tr></tbody></table></div>
+<p>On Windows make a shortcut: right click <code>NyrexVJ.exe</code>, Show more options, Create shortcut. Then right click the shortcut, Properties, and write the options behind the name in the field Target:</p>
+<pre><code>"C:\NyrexVJ\NyrexVJ.exe" --output --venue "Club" --no-update-check</code></pre>
 <h2 id="cli-how"><a class="anchor" href="#cli-how" aria-label="Link">#</a>How options work</h2>
 <p>Write the options after the program name, separated by spaces. An option with a value takes the next word, so put a name with spaces in quotes. A few options have an optional value, for example <code>--manual</code> or <code>--creator</code>. They take the next word only when it does not start with a minus sign.</p>
 <p>An option the program does not know is ignored, and so is an option that needs a value but stands last on the line. The one exception is <code>--library-kind</code>: a wrong value stops the start with a line in the log and exit code 2. A file name without an option is opened as a ResoPort archive, see <a href="presets.html#resoport">ResoPort</a>.</p>
@@ -266,15 +336,16 @@
 <div class="tablewrap"><table><thead><tr><th scope="col">Variable</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>NYREXVJ_DATA_DIR</code></td><td>Use this folder as the data folder, see <a href="files.html#data-where">Where it is</a>. Use it for every test run, so your own settings stay untouched</td></tr><tr><td><code>NYREXVJ_FFMPEG_DIR</code></td><td>Look for the FFmpeg libraries in this folder first</td></tr><tr><td><code>NYREXVJ_NO_FFMPEG</code></td><td>Set it to any value to run as if FFmpeg were not installed</td></tr><tr><td><code>NYREXVJ_NDI_LIB</code></td><td>Path of the NDI runtime library to load instead of the installed one</td></tr><tr><td><code>NYREXVJ_PULSE_LIB</code>, <code>NYREXVJ_ALSA_LIB</code>, <code>NYREXVJ_CURL_LIB</code></td><td>Linux: name or path of the PulseAudio, ALSA or libcurl library to load instead of the standard one</td></tr><tr><td><code>NYREXVJ_UITEST_SHOTS</code></td><td>With <code>--interface-uitest</code>: a folder where the screenshots of the run are kept</td></tr><tr><td><code>NYREXVJ_REQUIRE_VIDEO</code></td><td>With <code>--color-selftest</code> and <code>--flow-selftest</code>: fail instead of skipping the video checks when FFmpeg is missing</td></tr></tbody></table></div>
 <h2 id="cli-common"><a class="anchor" href="#cli-common" aria-label="Link">#</a>Start options</h2>
 <p>These options change how the show starts. Most apply for this run only.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>--preset NAME</code></td><td>Load a factory or user preset on start. A name that is not found is written to the log</td></tr><tr><td><code>--fresh</code></td><td>Ignore the saved session and start with the default show</td></tr><tr><td><code>--decks A,B,C</code></td><td>Fill decks 1, 2, 3 and so on (up to 16) with these factory looks. The first one also fills the layers and the master. A name that is not found is skipped and written to the log</td></tr><tr><td><code>--clip NAME</code></td><td>Start with an empty deck that plays only this clip</td></tr><tr><td><code>--effect NAME</code></td><td>Put this effect into the first master effect slot</td></tr><tr><td><code>--column N</code></td><td>Trigger column N (1 to 8) after the start</td></tr><tr><td><code>--transition NAME</code></td><td>Transition type for deck changes. A transition file of your own is given as <code>Transition: &lt;file name without extension&gt;</code></td></tr><tr><td><code>--transition-seconds S</code></td><td>Length of that transition in seconds</td></tr><tr><td><code>--resolution IDX</code></td><td>Picture resolution by its place in the list of Settings, Output, Quality: 0 is 960 x 540, 1 is 1280 x 720, 2 is 1920 x 1080, 3 is 2560 x 1440, 4 is 3840 x 2160</td></tr><tr><td><code>--quality 0\|1\|2\|3</code></td><td>Layer resolution for this run: 0 Full quality, 1 Balanced, 2 Performance, 3 Automatic</td></tr><tr><td><code>--lang CODE</code></td><td>Start in this language: en, de, es, fr, it, pt, nl, ja, pl, ru, tr, sv, cs, da, ko, zh or the code of a language file</td></tr><tr><td><code>--audio-demo</code></td><td>Use the demo audio signal</td></tr><tr><td><code>--osc-port N</code></td><td>Listen for OSC on port N even if OSC is switched off in the settings</td></tr><tr><td><code>--ndi NAME</code></td><td>Start the NDI sender with this name</td></tr><tr><td><code>--venue NAME\|PATH</code></td><td>Load a saved venue setup on start, by its name from the venues folder or by the path of a venue file</td></tr><tr><td><code>--no-update-check</code></td><td>Skip the update check. It also keeps Open the output window on start from taking effect, so use <code>--output</code> for that</td></tr><tr><td><code>--no-plugins</code></td><td>Switch plugins off for this run</td></tr><tr><td><code>--welcome</code> and <code>--no-welcome</code></td><td>Force or skip the welcome screen</td></tr><tr><td><code>--gpu-particles [0\|1]</code></td><td>Switch the experimental GPU particles on (no value or 1) or off (0). The setting is kept like any change in Settings</td></tr><tr><td><code>--reset-layout</code></td><td>Set the saved window layout aside as <code>layout_v9.ini.bad</code> and build the default layout, for a window that can no longer be used</td></tr><tr><td><code>--reset-interface</code></td><td>Like <code>--reset-layout</code>, and also set the shortcuts file aside and reset interface size, display scale, contrast, keyboard navigation and the remembered window size and position</td></tr><tr><td><code>--check-shaders</code></td><td>Compile every shader and exit with code 1 if one fails</td></tr><tr><td><code>--crash-test</code></td><td>Crash on purpose one second after the start, to try the crash recovery. Never use it in a show</td></tr><tr><td><code>--after-crash</code></td><td>Set by NyrexVJ itself when it starts again after a crash: it waits, loads the last autosave and says so</td></tr><tr><td><code>--restart-delay S</code></td><td>With <code>--after-crash</code>: wait S seconds (0 to 120) before the window opens</td></tr><tr><td><code>--restart-count N</code></td><td>With <code>--after-crash</code>: the number of restarts in a row; from 5 on there is no further automatic restart</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>--preset NAME</code></td><td>Load a factory look or one of your presets on start. A name that is not found is written to the log</td></tr><tr><td><code>--fresh</code></td><td>Ignore the saved session and start with the default show</td></tr><tr><td><code>--decks A,B,C</code></td><td>Fill decks 1, 2, 3 and so on (up to 16) with these factory looks. The first one also fills the layers and the master. A name that is not found is skipped and written to the log</td></tr><tr><td><code>--clip NAME</code></td><td>Start with an empty deck that plays only this clip</td></tr><tr><td><code>--effect NAME</code></td><td>Put this effect into the first master effect slot</td></tr><tr><td><code>--column N</code></td><td>Trigger column N (1 to 32) after the start</td></tr><tr><td><code>--transition NAME</code></td><td>Transition type for deck changes. A transition file of your own is given as <code>Transition: &lt;file name without extension&gt;</code></td></tr><tr><td><code>--transition-seconds S</code></td><td>Length of that transition in seconds</td></tr><tr><td><code>--resolution IDX</code></td><td>Picture resolution by its place in the list of Settings, Output, Quality: 0 is 960 x 540, 1 is 1280 x 720, 2 is 1920 x 1080, 3 is 2560 x 1440, 4 is 3840 x 2160</td></tr><tr><td><code>--quality 0\|1\|2\|3</code></td><td>Layer resolution for this run: 0 Full quality, 1 Balanced, 2 Performance, 3 Automatic</td></tr><tr><td><code>--lang CODE</code></td><td>Start in this language, for example <code>de</code>. The codes are in <a href="languages.html">Languages</a></td></tr><tr><td><code>--audio-demo</code></td><td>Use the demo audio signal</td></tr><tr><td><code>--osc-port N</code></td><td>Listen for OSC on port N even if OSC is switched off in the settings</td></tr><tr><td><code>--ndi NAME</code></td><td>Start the NDI sender with this name</td></tr><tr><td><code>--venue NAME\|PATH</code></td><td>Load a saved venue setup on start, by its name from the venues folder or by the path of a venue file</td></tr><tr><td><code>--no-update-check</code></td><td>Skip the update check. It also keeps Open the output window on start from taking effect, so use <code>--output</code> for that</td></tr><tr><td><code>--no-plugins</code></td><td>Switch plugins off for this run</td></tr><tr><td><code>--welcome</code> and <code>--no-welcome</code></td><td>Force or skip the welcome screen</td></tr><tr><td><code>--gpu-particles [0\|1]</code></td><td>Switch the experimental GPU particles on (no value or 1) or off (0). The setting is kept like any change in Settings</td></tr><tr><td><code>--reset-layout</code></td><td>Set the saved window layout aside as <code>layout_v9.ini.bad</code> and build the default layout, for a window that can no longer be used</td></tr><tr><td><code>--reset-interface</code></td><td>Like <code>--reset-layout</code>, and also set the shortcuts file aside and reset interface size, display scale, contrast, keyboard navigation and the remembered window size and position</td></tr><tr><td><code>--check-shaders</code></td><td>Compile every shader and exit with code 1 if one fails</td></tr><tr><td><code>--crash-test</code></td><td>Crash on purpose one second after the start, to try the crash recovery. Never use it in a show</td></tr><tr><td><code>--after-crash</code></td><td>Set by NyrexVJ itself when it starts again after a crash: it waits, loads the last autosave and says so</td></tr><tr><td><code>--restart-delay S</code></td><td>With <code>--after-crash</code>: wait S seconds (0 to 120) before the window opens</td></tr><tr><td><code>--restart-count N</code></td><td>With <code>--after-crash</code>: the number of restarts in a row; from 5 on there is no further automatic restart</td></tr></tbody></table></div>
 <aside class="note note"><strong class="note-label">Note</strong><p><code>--no-prewarm</code>, <code>--video-mode</code>, <code>--no-hap-direct</code> and <code>--no-gpu-convert</code> are not start options. The program reads them only in the benchmarks and self tests (see <a href="cli.html#cli-tests">Tests and measurements</a>), where they change the video path for the run. In a normal start they do nothing.</p></aside>
 <h2 id="cli-windows"><a class="anchor" href="#cli-windows" aria-label="Link">#</a>Windows and views</h2>
 <p>These options open a window or a page on start. They are handy for screenshots and for finding a layout again.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>--output</code></td><td>Open the output windows on start</td></tr><tr><td><code>--output-pattern</code></td><td>Show the test pattern on all outputs</td></tr><tr><td><code>--select-output N</code></td><td>Show the tab of output N (1 to 4) in the Output settings</td></tr><tr><td><code>--settings IDX</code></td><td>Open Settings on page IDX, counted from 0 in the order of the page list: 0 General, 1 Appearance, 2 Audio, 3 Output, 4 Recording, 5 Control, 6 Stage, 7 Sync, 8 Updates, 9 Shortcuts, 10 Performance, 11 Plugins, 12 About</td></tr><tr><td><code>--tab IDX</code></td><td>Bring a tab or window to the front: 0 Presets, 1 Library, 2 the Audio window, 3 the Master window, 4 the Status window</td></tr><tr><td><code>--trigger-tab</code></td><td>Bring the Trigger window to the front</td></tr><tr><td><code>--select-layer N</code></td><td>Select layer N (1 to 4)</td></tr><tr><td><code>--library-mode N</code></td><td>Start with the library on page N: 0 Clips, 1 Effects, 2 Assets</td></tr><tr><td><code>--library-kind N</code></td><td>Start with the clip list of the library on kind N, from 0 (All) to 11 (Routing). Another value, a text or no number is refused with a line in the log and exit code 2, and no window opens</td></tr><tr><td><code>--manual [ID]</code></td><td>Open this manual on start, at the chapter ID or at <code>ID/section-id</code> if you give one, for example <code>--manual outputs</code></td></tr><tr><td><code>--timeline</code></td><td>Open the show timeline window on start</td></tr><tr><td><code>--show-packages [0\|1]</code></td><td>Open the Show package window on start, on the Export tab (0, the default) or the Import tab (1)</td></tr><tr><td><code>--community-packages [0\|1\|2]</code></td><td>Open the Community packages window on start, on the Installed tab (0, the default), the Install tab (1) or the Create tab (2)</td></tr><tr><td><code>--generators [0\|1]</code></td><td>Open the Text and particles window on start, on the Text tab (0, the default) or the Particles tab (1)</td></tr><tr><td><code>--generator-select NAME</code></td><td>With <code>--generators</code>, open that built-in particle clip or saved file</td></tr><tr><td><code>--chains [0..4]</code></td><td>Open the Effect chains window on start for layer 1 to 4 (0 to 3) or the master (4). <code>--chain-select NAME</code> selects a chain in it</td></tr><tr><td><code>--creator [NAME]</code></td><td>Open the Clip Creator on start, with the built-in scene of that name if you give one</td></tr><tr><td><code>--node-editor [NAME]</code></td><td>Open the node effect editor on start, with the effect NAME if you give one</td></tr><tr><td><code>--shader-editor [FILE]</code></td><td>Open the shader editor on start, with a file of the shaders folder if you give one, otherwise with a template</td></tr><tr><td><code>--routing-demo</code></td><td>Build a small example with route clips and open the Video routing window, for screenshots</td></tr><tr><td><code>--demo-update STATE</code></td><td>Show the update card as <code>available</code>, <code>downloading</code>, <code>ready</code> or <code>later</code>, without a real update</td></tr><tr><td><code>--spout-test-pattern</code></td><td>Offer a fake Spout sender called Test Pattern, to try the Spout input without Windows</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>--output</code></td><td>Open the output windows on start</td></tr><tr><td><code>--output-pattern</code></td><td>Show the test pattern on all outputs</td></tr><tr><td><code>--select-output N</code></td><td>Show the tab of output N (1 to 4) in the Output settings</td></tr><tr><td><code>--settings IDX</code></td><td>Open Settings on page IDX, counted from 0 in the order of the page list: 0 General, 1 Appearance, 2 Audio, 3 Output, 4 Recording, 5 Control, 6 Stage, 7 Sync, 8 Updates, 9 Shortcuts, 10 Performance, 11 Plugins, 12 About, 13 Problem report</td></tr><tr><td><code>--tab IDX</code></td><td>Bring a tab or window to the front: 0 Presets, 1 Library, 2 the Audio window, 3 the Master window, 4 the Status window</td></tr><tr><td><code>--trigger-tab</code></td><td>Bring the Trigger window to the front</td></tr><tr><td><code>--select-layer N</code></td><td>Select layer N (1 to 16)</td></tr><tr><td><code>--library-mode N</code></td><td>Start with the library on page N: 0 Clips, 1 Effects, 2 Assets</td></tr><tr><td><code>--library-kind N</code></td><td>Start with the clip list of the library on kind N, from 0 (All) to 11 (Routing). Another value, a text or no number is refused with a line in the log and exit code 2, and no window opens</td></tr><tr><td><code>--manual [ID]</code></td><td>Open this manual on start, at the chapter ID or at <code>ID/section-id</code> if you give one, for example <code>--manual outputs</code></td></tr><tr><td><code>--timeline</code></td><td>Open the show timeline window on start</td></tr><tr><td><code>--show-packages [0\|1]</code></td><td>Open the Show package window on start, on the Export tab (0, the default) or the Import tab (1)</td></tr><tr><td><code>--community-packages [0\|1\|2]</code></td><td>Open the Community packages window on start, on the Installed tab (0, the default), the Install tab (1) or the Create tab (2)</td></tr><tr><td><code>--generators [0\|1]</code></td><td>Open the Text and particles window on start, on the Text tab (0, the default) or the Particles tab (1)</td></tr><tr><td><code>--generator-select NAME</code></td><td>With <code>--generators</code>, open that built-in particle clip or saved file</td></tr><tr><td><code>--chains [0..4]</code></td><td>Open the Effect chains window on start for layer 1 to 4 (0 to 3) or the master (4). <code>--chain-select NAME</code> selects a chain in it</td></tr><tr><td><code>--creator [NAME]</code></td><td>Open the Clip Creator on start, with the built-in scene of that name if you give one</td></tr><tr><td><code>--node-editor [NAME]</code></td><td>Open the node effect editor on start, with the effect NAME if you give one</td></tr><tr><td><code>--shader-editor [FILE]</code></td><td>Open the shader editor on start, with a file of the shaders folder if you give one, otherwise with a template</td></tr><tr><td><code>--routing-demo</code></td><td>Build a small example with route clips and open the Video routing window, for screenshots</td></tr><tr><td><code>--demo-update STATE</code></td><td>Show the update card as <code>available</code>, <code>downloading</code>, <code>ready</code> or <code>later</code>, without a real update</td></tr><tr><td><code>--spout-test-pattern</code></td><td>Offer a fake Spout sender called Test Pattern, to try the Spout input without Windows</td></tr></tbody></table></div>
 <h2 id="cli-packs"><a class="anchor" href="#cli-packs" aria-label="Link">#</a>Packages and ResoPort</h2>
 <p>These commands work on files, start no window and exit when they are done. Community packages are described in <a href="presets.html#community-packages">Community packages</a>, ResoPort in <a href="presets.html#resoport">ResoPort</a>.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>--pack-build FOLDER FILE</code></td><td>Build a community package from a folder and exit. <code>--pack-overwrite</code> replaces an existing file</td></tr><tr><td><code>--pack-info FILE</code></td><td>Show what a community package holds and whether it could be installed, and exit</td></tr><tr><td><code>--pack-install FILE</code></td><td>Install a community package and exit. <code>--pack-accept-plugin</code>, <code>--pack-allow-downgrade</code>, <code>--pack-keep-mine</code> and <code>--pack-replace</code> give the consent or the choice they name where it is needed</td></tr><tr><td><code>--pack-remove ID</code></td><td>Remove an installed community package and exit</td></tr><tr><td><code>--pack-file FILE</code></td><td>Open the Community packages window on its Install tab with this file</td></tr><tr><td><code>--resoport-inspect FILE</code></td><td>List the entries of a ResoPort archive without importing anything and exit. Exit code 0: listed, 1: the file cannot be read, 2: read but not listed</td></tr><tr><td><code>--resoport-check FILE</code></td><td>Read a ResoPort file, build the same preview as the import window, write the report as JSON and text to the folder <code>resoport-reports</code> of the data folder and exit. It imports nothing. Exit code 0: report written, 1: file or report failed</td></tr><tr><td><code>--resoport-media FOLDER</code></td><td>With <code>--resoport-check</code>: another folder to search for the media. You can give it several times</td></tr><tr><td><code>--resoport-out FOLDER</code></td><td>With <code>--resoport-check</code>: write the report to this folder instead</td></tr></tbody></table></div>
 <h2 id="cli-selftests"><a class="anchor" href="#cli-selftests" aria-label="Link">#</a>Self tests</h2>
+<p>From here on the chapter is for testing. None of these options belongs in a show.</p>
 <p>A self test runs a part of the program in the real engine, writes what it found to the log and exits with code 0 when all went well and with code 1 when something failed. Most take <code>--bench-out FILE.json</code> for a written result. Several need a window system, so on a computer without a screen use a virtual display. Tests that write files use a temporary data folder, or ask you to set <code>NYREXVJ_DATA_DIR</code>. They were run on software OpenGL. They prove the logic of the program, not the speed or the drivers of a real graphics card.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Effect</th></tr></thead><tbody><tr><td><code>--record-selftest</code></td><td>Send a test picture through the real recording and check what reaches the encoder</td></tr><tr><td><code>--api-selftest</code></td><td>Test the web interface and the REST API through the real engine</td></tr><tr><td><code>--plugin-selftest FOLDER</code></td><td>Load the plugin in FOLDER through the real engine and check a modulation source and an image source. <code>--plugin-isolated</code> runs the plugin in a process of its own and, on Linux, stops that process from outside during the test to check that the plugin comes back</td></tr><tr><td><code>--live-selftest</code></td><td>Play a test source through the live path</td></tr><tr><td><code>--stream-selftest SPEC</code></td><td>Receive a network stream through the real engine and check the first picture, a stop and return of the sender and the release afterwards. SPEC is an address, optionally after <code>low@</code>, <code>balanced@</code> or <code>smooth@</code>; <code>reject@ADDRESS</code> expects the stream to be refused. It needs a sender, see <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/STREAMS.md" target="_blank" rel="noopener noreferrer">docs/STREAMS.md</a></td></tr><tr><td><code>--stream-out-selftest SPEC</code></td><td>Send the output as a network stream and check the picture at a receiver, for example <code>"balanced@srt://127.0.0.1:9000\|seconds=6"</code>. It needs a receiver, see <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/STREAM_OUTPUT.md" target="_blank" rel="noopener noreferrer">docs/STREAM_OUTPUT.md</a></td></tr><tr><td><code>--shader-selftest [FRAMES]</code></td><td>Draw the Shader 2.0 and ISF test shaders through the real engine. With FRAMES it also times a few shaders</td></tr><tr><td><code>--gpu-particle-selftest [FRAMES]</code></td><td>Check the GPU particles against a processor reference. With FRAMES it adds a benchmark of 16,384 to 1,048,576 particles at 1080p and 4K</td></tr><tr><td><code>--gpu-diag-selftest [FRAMES]</code></td><td>Check the memory budget, the pressure steps and the upload counter with eight large images that it imports and removes again. With FRAMES it compares the frame time with the budget off and on</td></tr><tr><td><code>--mix-selftest [FRAMES]</code></td><td>Check the mixer: bus A and B, fader curves, half transparent layers, add and subtract and the layer transitions</td></tr><tr><td><code>--transform-selftest [FRAMES]</code></td><td>Check clip and layer transforms (position, scale, rotation, anchor) with pixel checks</td></tr><tr><td><code>--transport-selftest</code></td><td>Check the clip transport with a free beat clock: next clip, play head, scheduler and launch quantize</td></tr><tr><td><code>--perf-selftest</code></td><td>Check that feedback trails fade the same at different frame rates. A check that cannot run on your renderer is reported as not run</td></tr><tr><td><code>--output-selftest</code></td><td>Draw a test picture through the real output window (slices, masks, colour, black level, warp, NDI per output against a fake library when <code>NYREXVJ_NDI_LIB</code> points to it) and check the pixels</td></tr><tr><td><code>--color-selftest [FOLDER]</code></td><td>Check the colour paths: window depth, the colour stage with a LUT, HDR tone mapping against a computer model and the HDR test clips of FOLDER (default <code>tests/data</code>). The video checks are skipped without FFmpeg unless <code>NYREXVJ_REQUIRE_VIDEO</code> is set</td></tr><tr><td><code>--flow-selftest [FOLDER]</code></td><td>Check optical flow through the real player with the four <code>test_flow_*.mp4</code> clips of FOLDER (default <code>tests/data</code>). It needs FFmpeg</td></tr><tr><td><code>--person-selftest</code></td><td>Check person detection with computer-made camera pictures. It needs no camera and no files</td></tr><tr><td><code>--video-selftest FOLDER</code></td><td>Play every video of FOLDER through the graphics card path and through the processor path and compare the pictures. Use <code>--video-mode</code>, <code>--no-hap-direct</code>, <code>--no-gpu-convert</code> and <code>--no-prewarm</code> to change the path</td></tr><tr><td><code>--scene-selftest FOLDER</code></td><td>Draw the test models of FOLDER and the built-in scenes through the real renderer and check the pixels</td></tr><tr><td><code>--generator-selftest</code>, <code>--shader-editor-selftest [FRAMES]</code>, <code>--routing-selftest [FRAMES]</code></td><td>Check text and particle clips, the shader editor or video routing and exit, with a number of frames after it for a benchmark and <code>--bench-out FILE.json</code> for the result</td></tr><tr><td><code>--shader-editor-uitest</code></td><td>Drive the shader editor with real key and mouse events and exit with code 0 or 1</td></tr><tr><td><code>--interface-uitest</code></td><td>Drive the interface with real key and mouse events (workspaces, shortcuts, sizes, high contrast, keyboard navigation, window sizes up to 3440x1440) and exit with code 0 or 1. Use <code>NYREXVJ_DATA_DIR</code>. It fails when two items of one window share an ID</td></tr><tr><td><code>--id-audit</code></td><td>Count interface items whose ID occurs twice in one window and frame, write the result to the log when the program ends and exit with code 1 if there is one. It needs a build with the interface library hooks on, which is the default</td></tr><tr><td><code>--netsync-selftest</code></td><td>Check the network sync in both roles with a lossy relay. It replaces the key file for the run and puts it back, so use <code>NYREXVJ_DATA_DIR</code></td></tr><tr><td><code>--netsync-report FILE</code>, <code>--failover-report FILE</code>, <code>--failover-takeover-at N</code></td><td>Test helpers: write a JSON report of the network sync or of hot standby (the second one about twice a second and when the program ends), or ask for a takeover by hand N seconds after the start and confirm it 0.7 seconds later</td></tr><tr><td><code>--failover-selftest</code></td><td>Check hot standby with a simulated primary. It uses a temporary data folder</td></tr><tr><td><code>--pixelmap-selftest</code></td><td>Check the pixel mapper, including a live run against a UDP receiver (Art-Net header, universes, colours, colour order, blackout). It uses a temporary data folder</td></tr><tr><td><code>--stagesim-selftest</code></td><td>Check the stage simulator, including projectors that add up, edge blending, an LED wall fed by the pixel mapper and time and video memory at three sizes. It uses a temporary data folder</td></tr><tr><td><code>--stagetool-selftest</code></td><td>Check the VRChat stage toolkit with fake Art-Net nodes and a simulated VRChat over the loopback. It uses a temporary data folder</td></tr><tr><td><code>--djshow-selftest</code></td><td>Check the DJ show with a simulated MIDI clock. It keeps its show file in a temporary folder and leaves your own sets alone</td></tr><tr><td><code>--offline-selftest</code></td><td>Check the offline render (identical frames for the same show, a cancelled job, a write error, 1080p and 4K, memory over several jobs). It writes to a temporary folder and leaves your own queue alone</td></tr><tr><td><code>--collab-selftest</code></td><td>Check the live collaboration with a real TCP port (host, editor, viewer, a wrong invitation, an outage, timed round trips). It uses a temporary invitations file and leaves your own settings alone</td></tr><tr><td><code>--modal-selftest</code></td><td>Check that the engine and the interface keep running when the system takes the program's loop away, as Windows does while you drag the window or keep a menu open. It runs for six seconds unless <code>--run-seconds</code> says otherwise</td></tr></tbody></table></div>
 <h2 id="cli-tests"><a class="anchor" href="#cli-tests" aria-label="Link">#</a>Tests and measurements</h2>
@@ -294,17 +365,17 @@
 <p>With a SCENARIO the soak measures four layers instead of changing looks. The scenarios are <code>baseline</code> (four layers, no effect), <code>layer-transition</code> (all four layers change clip every 2 seconds with a fade of 1 second), <code>effects</code>, <code>effect-blend</code>, <code>feedback</code> and <code>feedback-time</code>. The SIZE is <code>540</code>, <code>720</code>, <code>1080</code>, <code>1440</code>, <code>2160</code> or <code>4k</code>, or a width and height. The report then gives the work time and the graphics time of a frame as P50, P95 and P99.</p>
 <p>The result goes to <code>--bench-out</code>. The soak itself does not fail because frames were slow, since that depends on the machine. Whether a run passes is judged by scripts/release_gate.py. The picture watch and its numbers are explained in <a href="performance.html#perf-watch">Output and memory watch</a> and in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/LIVE_RELIABILITY.md" target="_blank" rel="noopener noreferrer">docs/LIVE_RELIABILITY.md</a>.</p>
 <aside class="note warning"><strong class="note-label">Warning</strong><p><code>--soak-fault</code> and <code>--crash-test</code> break things on purpose. Use them only on a computer that is not running a show.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="troubleshooting.html"><small>Previous</small><span>Troubleshooting and FAQ</span></a><a class="next" href="languages.html"><small>Next</small><span>Languages</span></a></nav>
+<nav class="pager" aria-label="Pager"><a class="prev" href="files.html"><small>Previous</small><span>Files and the data folder</span></a><a class="next" href="versions.html"><small>Next</small><span>What came with which version</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

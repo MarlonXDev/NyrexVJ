@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Die Show-Zeitleiste - NyrexVJ-Handbuch</title>
-<meta name="description" content="Die Show-Zeitleiste ist ein optionales Fenster, das Regler und Schalter entlang einer Zeitachse automatisiert. Du blendest einen Layer oder den Master-Pegel über einen...">
+<meta name="description" content="Die Show-Zeitleiste spielt eine vorbereitete Show auf einer Zeitachse ab.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,56 +19,45 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/timeline.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/timeline.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -76,68 +65,112 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
 <li><a href="timeline.html" aria-current="page">Die Show-Zeitleiste</a>
-<ul><li><a href="#timeline-what">Wofür sie da ist</a></li><li><a href="#timeline-on">Einschalten</a></li><li><a href="#timeline-window">Das Fenster</a></li><li><a href="#timeline-keys">Maus und Tasten</a></li><li><a href="#timeline-lanes">Spuren und Keyframes</a></li><li><a href="#timeline-lane-rules">Was eine Spur kann</a></li><li><a href="#timeline-position">Position, Schleife und Handeingriffe</a></li><li><a href="#timeline-time">Woher die Position kommt</a></li><li><a href="#timeline-cues">Cues auf der Zeitleiste</a></li><li><a href="#timeline-hand-moves">Handeingriffe und wer gewinnt</a></li><li><a href="#timeline-undo">Rückgängig und Wiederherstellen</a></li><li><a href="#timeline-save">Speichern</a></li><li><a href="#timeline-limits">Grenzen, Kosten und was nicht ausprobiert wurde</a></li><li><a href="#show-notes">Show-Notizen</a></li><li><a href="#clip-clock">Clip-Uhr</a></li><li><a href="#timeline-events">Ereignis-Automatik</a></li><li><a href="#timeline-dj-show">DJ-Show-Automation</a></li></ul>
+<ul><li><a href="#timeline-what">Wofür sie da ist</a></li><li><a href="#timeline-on">Einschalten</a></li><li><a href="#timeline-window">Das Fenster</a></li><li><a href="#timeline-tracks">Spuren und Blöcke</a></li><li><a href="#timeline-keys">Maus und Tasten</a></li><li><a href="#timeline-lanes">Regler-Spuren und Keyframes</a></li><li><a href="#timeline-lane-rules">Was eine Regler-Spur kann</a></li><li><a href="#timeline-position">Position, Schleife und Handeingriffe</a></li><li><a href="#timeline-time">Woher die Position kommt</a></li><li><a href="#timeline-cues">Cues auf der Zeitleiste</a></li><li><a href="#timeline-hand-moves">Handeingriffe und wer gewinnt</a></li><li><a href="#timeline-undo">Rückgängig und Wiederherstellen</a></li><li><a href="#timeline-save">Speichern</a></li><li><a href="#timeline-limits">Grenzen, Kosten und was nicht ausprobiert wurde</a></li><li><a href="#show-notes">Show-Notizen</a></li><li><a href="#clip-clock">Clip-Uhr</a></li><li><a href="#timeline-events">Ereignis-Automatik</a></li><li><a href="#timeline-dj-show">DJ-Show-Automation</a></li></ul>
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,42 +178,30 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -188,154 +209,243 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
 <li><a href="timeline.html" aria-current="page">Die Show-Zeitleiste</a>
-<ul><li><a href="#timeline-what">Wofür sie da ist</a></li><li><a href="#timeline-on">Einschalten</a></li><li><a href="#timeline-window">Das Fenster</a></li><li><a href="#timeline-keys">Maus und Tasten</a></li><li><a href="#timeline-lanes">Spuren und Keyframes</a></li><li><a href="#timeline-lane-rules">Was eine Spur kann</a></li><li><a href="#timeline-position">Position, Schleife und Handeingriffe</a></li><li><a href="#timeline-time">Woher die Position kommt</a></li><li><a href="#timeline-cues">Cues auf der Zeitleiste</a></li><li><a href="#timeline-hand-moves">Handeingriffe und wer gewinnt</a></li><li><a href="#timeline-undo">Rückgängig und Wiederherstellen</a></li><li><a href="#timeline-save">Speichern</a></li><li><a href="#timeline-limits">Grenzen, Kosten und was nicht ausprobiert wurde</a></li><li><a href="#show-notes">Show-Notizen</a></li><li><a href="#clip-clock">Clip-Uhr</a></li><li><a href="#timeline-events">Ereignis-Automatik</a></li><li><a href="#timeline-dj-show">DJ-Show-Automation</a></li></ul>
+<ul><li><a href="#timeline-what">Wofür sie da ist</a></li><li><a href="#timeline-on">Einschalten</a></li><li><a href="#timeline-window">Das Fenster</a></li><li><a href="#timeline-tracks">Spuren und Blöcke</a></li><li><a href="#timeline-keys">Maus und Tasten</a></li><li><a href="#timeline-lanes">Regler-Spuren und Keyframes</a></li><li><a href="#timeline-lane-rules">Was eine Regler-Spur kann</a></li><li><a href="#timeline-position">Position, Schleife und Handeingriffe</a></li><li><a href="#timeline-time">Woher die Position kommt</a></li><li><a href="#timeline-cues">Cues auf der Zeitleiste</a></li><li><a href="#timeline-hand-moves">Handeingriffe und wer gewinnt</a></li><li><a href="#timeline-undo">Rückgängig und Wiederherstellen</a></li><li><a href="#timeline-save">Speichern</a></li><li><a href="#timeline-limits">Grenzen, Kosten und was nicht ausprobiert wurde</a></li><li><a href="#show-notes">Show-Notizen</a></li><li><a href="#clip-clock">Clip-Uhr</a></li><li><a href="#timeline-events">Ereignis-Automatik</a></li><li><a href="#timeline-dj-show">DJ-Show-Automation</a></li></ul>
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Live-Steuerung und Shows</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / DJs und Events</p>
 <h1>Die Show-Zeitleiste</h1>
-<p class="meta">Kapitel 35 von 47 &middot; 23 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#timeline-what">Wofür sie da ist</a><a href="#timeline-on">Einschalten</a><a href="#timeline-window">Das Fenster</a><a href="#timeline-keys">Maus und Tasten</a><a href="#timeline-lanes">Spuren und Keyframes</a><a href="#timeline-lane-rules">Was eine Spur kann</a><a href="#timeline-position">Position, Schleife und Handeingriffe</a><a href="#timeline-time">Woher die Position kommt</a><a href="#timeline-cues">Cues auf der Zeitleiste</a><a href="#timeline-hand-moves">Handeingriffe und wer gewinnt</a><a href="#timeline-undo">Rückgängig und Wiederherstellen</a><a href="#timeline-save">Speichern</a><a href="#timeline-limits">Grenzen, Kosten und was nicht ausprobiert wurde</a><a href="#show-notes">Show-Notizen</a><a href="#clip-clock">Clip-Uhr</a><a href="#timeline-events">Ereignis-Automatik</a><a href="#timeline-dj-show">DJ-Show-Automation</a></nav>
+<p class="meta">Kapitel 39 von 60 &middot; 22 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#timeline-what">Wofür sie da ist</a><a href="#timeline-on">Einschalten</a><a href="#timeline-window">Das Fenster</a><a href="#timeline-tracks">Spuren und Blöcke</a><a href="#timeline-keys">Maus und Tasten</a><a href="#timeline-lanes">Regler-Spuren und Keyframes</a><a href="#timeline-lane-rules">Was eine Regler-Spur kann</a><a href="#timeline-position">Position, Schleife und Handeingriffe</a><a href="#timeline-time">Woher die Position kommt</a><a href="#timeline-cues">Cues auf der Zeitleiste</a><a href="#timeline-hand-moves">Handeingriffe und wer gewinnt</a><a href="#timeline-undo">Rückgängig und Wiederherstellen</a><a href="#timeline-save">Speichern</a><a href="#timeline-limits">Grenzen, Kosten und was nicht ausprobiert wurde</a><a href="#show-notes">Show-Notizen</a><a href="#clip-clock">Clip-Uhr</a><a href="#timeline-events">Ereignis-Automatik</a><a href="#timeline-dj-show">DJ-Show-Automation</a></nav>
+<p>Die Show-Zeitleiste spielt eine vorbereitete Show auf einer Zeitachse ab. Du legst Clips, Ton, Effekte und Spalten auf Spuren wie im Videoschnitt, bewegst Regler mit Keyframes und löst Cues an einer festen Stelle aus. Sie ist aus, bis du sie einschaltest, und du kannst sie nur für ein Intro nehmen oder für den ganzen Abend.</p>
+<p>Dazu passen: <a href="sync.html">Show-Sync und Timecode</a>, <a href="several-djs.html">Ein Abend mit mehreren DJs</a>, <a href="modulation.html">Makros, LFOs und das Beat-Raster</a>, <a href="build-a-show.html">Show bauen und speichern</a>, <a href="show-tools.html">Mehr Kontrolle für große Shows</a></p>
 <h2 id="timeline-what"><a class="anchor" href="#timeline-what" aria-label="Link">#</a>Wofür sie da ist</h2>
-<p>Die Show-Zeitleiste ist ein optionales Fenster, das Regler und Schalter entlang einer Zeitachse automatisiert. Du blendest einen Layer oder den Master-Pegel über einen Song aus, ohne einen Regler anzufassen, oder du fährst eine vorbereitete Show gegen einen Timecode. Sie zeigt die Cue-Liste aus Einstellungen, Sync auf demselben Lineal. Sie ist standardmäßig aus.</p>
-<h2 id="timeline-on"><a class="anchor" href="#timeline-on" aria-label="Link">#</a>Einschalten</h2>
-<p>Das Menü Zeitleiste hat Zeitleiste ausführen, ein Häkchen, das die Zeitleiste einschaltet (das Fenster hat dasselbe Häkchen in seiner Werkzeugleiste), und Fenster der Show-Zeitleiste anzeigen, was sie öffnet. Solange sie nicht an ist, wird nichts geschrieben und die Zeitleiste löst keine Cues aus, du kannst aber das Fenster öffnen und Spuren vorbereiten. Das Häkchen wird gemerkt, ein Programm, das damit geschlossen wurde, startet also wieder mit eingeschalteter Zeitleiste.</p>
-<p>Zeitleiste platzieren dockt das Fenster unten oder rechts an oder lässt es als frei schwebendes Fenster stehen. Der Platz wird mit der Anordnung gespeichert, und Fensteranordnung zurücksetzen nimmt die Zeitleiste wieder aus der Anordnung. Unter der Linie im Menü stehen Zeitleiste abspielen (es heißt Zeitleiste pausieren, solange sie läuft), Zeitleiste stoppen und Handeingriffe freigeben. Sie bleiben grau, bis Zeitleiste ausführen an ist, und Handeingriffe freigeben bleibt grau, solange keine Spur von Hand bewegt wurde. Dasselbe Menü öffnet auch Dashboard..., Clip-Ton..., Medienverwaltung..., Ereignis-Automatik... und DJ-Show-Automation..., die in ihren eigenen Kapiteln und weiter unten beschrieben sind.</p>
-<h2 id="timeline-window"><a class="anchor" href="#timeline-window" aria-label="Link">#</a>Das Fenster</h2>
-<p>Von oben nach unten hat das Fenster diese Teile:</p>
-<ol><li><strong>Werkzeugleiste, erste Zeile.</strong> Das Häkchen Zeitleiste ausführen, Abspielen oder Pause, Stopp, die Position in Minuten, Sekunden und Millisekunden und der Zustand: Gestoppt, Läuft, Pausiert, Folgt dem Timecode, Warte auf Timecode, Timecode verloren, Position wird gehalten oder Timecode verloren, läuft weiter. Abspielen und Stopp sind grau, solange die Zeitleiste aus ist, solange ein Timecode die Position bestimmt und wenn die Positionsquelle Nur Timecode ist. Ein Knopf Handeingriffe freigeben mit einer Zahl in Klammern erscheint, sobald eine Spur von Hand bewegt wurde.</li><li><strong>Werkzeugleiste, zweite Zeile.</strong> Rückgängig, Wiederherstellen, Spur hinzufügen (grau bei 32 Spuren), Cue hinzufügen (setzt einen Cue an die Abspielposition und fragt, was er tut; grau bei 512 Cues), das Häkchen Schleife, Einstellungen, Mitlaufen (die Ansicht läuft mit der Abspielposition mit) und Einpassen.</li><li><strong>Lineal.</strong> Klick oder zieh darauf, um die Abspielposition zu bewegen. Umschalt und Ziehen markiert die Schleife. Ein Rechtsklick bietet Schleifenanfang hier setzen, Schleifenende hier setzen, Schleife entfernen und Abspielposition hierher setzen. Schaltest du Schleife ein, obwohl kein Bereich markiert ist, entsteht einer von 8 Sekunden ab der Abspielposition.</li><li><strong>Cue-Spur.</strong> Eine Raute pro Cue der Cue-Liste. Zieh eine Raute, um den Cue zu verschieben. Doppelklick auf eine leere Stelle, oder Rechtsklick darauf und Cue hier hinzufügen, und eine Auswahl fragt, was der Cue tut. Ein Rechtsklick auf eine Raute bietet Diesen Cue jetzt auslösen und Cue löschen.</li><li><strong>Spuren.</strong> Eine Zeile pro automatisierter Steuerung. Links stehen ein Häkchen, das die Spur stummschaltet, der Name der Steuerung, ein Status und ein X, das die Spur entfernt. Der Status ist Folgt, Stumm, Von Hand bewegt (mit einem Knopf Freigeben), Wartet oder Nicht verfügbar, und Wert oder Ein / Aus, solange die Zeitleiste aus ist. Rechts steht die Kurve mit einem Griff pro Keyframe.</li><li><strong>Bearbeitungsleiste und Zähler.</strong> Zeit, Wert und Form des gewählten Keyframes oder Zeit und Aktion des gewählten Cues, mit einem Knopf zum Löschen. Darunter eine Bildlaufleiste für die Zeit. Die Zähler Sprünge, Cues übersprungen, Cues ausgelöst, Schleifendurchläufe, Quellenwechsel, Timecode verloren, Handeingriffe und Schreibvorgänge sind versteckt, bis Zähler anzeigen im Einstellungen-Popup des Fensters angehakt ist.</li></ol>
-<h2 id="timeline-keys"><a class="anchor" href="#timeline-keys" aria-label="Link">#</a>Maus und Tasten</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du tust</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Doppelklick auf eine Spur</td><td>Setzt einen Keyframe an dieser Zeit und diesem Wert. Er ist Linear.</td></tr><tr><td>Einen Keyframe ziehen</td><td>Verschiebt ihn in Zeit und Wert, Zeiten werden auf Millisekunden gerundet. Umschalt behält den Wert, Strg behält die Zeit.</td></tr><tr><td>Rechtsklick auf einen Keyframe</td><td>Linear, Weich, Halten oder Keyframe löschen</td></tr><tr><td>Rechtsklick auf eine Spur</td><td>Keyframe hier hinzufügen oder Keyframe an der Abspielposition hinzufügen, was den Wert nimmt, den die Steuerung gerade hat, und nur geht, solange die Zeitleiste an ist</td></tr><tr><td>Strg und Mausrad</td><td>Zoomt um den Mauszeiger</td></tr><tr><td>Umschalt und Mausrad oder Ziehen mit der mittleren Taste</td><td>Scrollt die Zeit</td></tr><tr><td>Mausrad</td><td>Scrollt die Spuren nach oben und unten</td></tr><tr><td>Entf oder Rücktaste</td><td>Löscht den gewählten Keyframe oder Cue</td></tr><tr><td>Leertaste</td><td>Abspielen oder Pause</td></tr><tr><td>Pos1</td><td>Stopp und zurück zum Anfang</td></tr><tr><td>Strg+Z</td><td>Rückgängig</td></tr><tr><td>Strg+Y oder Strg+Umschalt+Z</td><td>Wiederherstellen</td></tr></tbody></table></div>
-<p>Die Tasten gelten, solange das Fenster der Zeitleiste den Fokus hat und kein Textfeld bearbeitet wird. Leertaste und Pos1 brauchen außerdem Zeitleiste ausführen. Anderswo ist die Leertaste weiter Tap-Tempo, und Strg+Z und Strg+Y machen weiter die Komposition rückgängig. Rückgängig, Wiederherstellen, Abspielen oder pausieren, Stoppen und die beiden Löschtasten lassen sich unter Einstellungen, Tastenkürzel ändern, und der Hinweis unten im Fenster nennt die Abspieltaste, die gerade gilt. Strg+Umschalt+Z macht immer wieder, was rückgängig war, und lässt sich nicht ändern.</p>
-<h2 id="timeline-lanes"><a class="anchor" href="#timeline-lanes" aria-label="Link">#</a>Spuren und Keyframes</h2>
-<p>Füge mit Spur hinzufügen eine Spur für einen beliebigen Regler oder Schalter hinzu. Doppelklick auf eine Spur setzt einen Keyframe, zieh ihn, um ihn in Zeit und Wert zu verschieben, und klick mit rechts darauf, um Halten, Linear oder Weich zu wählen. Ein quadratischer Griff ist ein Halten, ein Kreis ist weich und eine Raute ist linear. Umschalt beim Ziehen behält den Wert, und Strg behält die Zeit. Das Häkchen an einer Spur schaltet sie stumm, und das X entfernt sie.</p>
-<p>Clips, Spalten und Decks sind Trigger und gehören auf die Cue-Spur, nicht auf eine Spur mit Kurve. Die Regler von Shader-Clips lassen sich noch nicht automatisieren.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Du willst</th><th scope="col">Nimm</th></tr></thead><tbody><tr><td>Die Show mit einem Countdown oder Intro öffnen, ohne eine Zelle zu belegen</td><td>Eine Clip-Spur und eine Tonspur, siehe <a href="timeline.html#timeline-tracks">Spuren und Blöcke</a></td></tr><tr><td>Eine Ebene oder den Master über einen ganzen Song blenden</td><td>Eine Regler-Spur mit Keyframes, siehe <a href="timeline.html#timeline-lanes">Regler-Spuren und Keyframes</a></td></tr><tr><td>Einen Clip, eine Spalte oder ein Preset auf die Sekunde genau starten</td><td>Einen Cue, siehe <a href="timeline.html#timeline-cues">Cues auf der Zeitleiste</a></td></tr><tr><td>Alles nach dem Timecode von DJ oder Lichtpult fahren</td><td>Die Positionsquelle, siehe <a href="timeline.html#timeline-time">Woher die Position kommt</a></td></tr><tr><td>Auf etwas reagieren, das passiert, statt auf eine Zeit</td><td>Die <a href="timeline.html#timeline-events">Ereignis-Automatik</a></td></tr><tr><td>Jedem Song eines DJ-Sets eigene Looks geben</td><td>Die <a href="timeline.html#timeline-dj-show">DJ-Show-Automation</a></td></tr></tbody></table></div>
 <figure class="shot"><a href="../../assets/manual/de/timeline.webp"><img src="../../assets/manual/de/timeline.webp" width="1184" height="562" loading="lazy" alt="Die Show-Zeitleiste mit drei Spuren, Keyframes und Cues"></a><figcaption>Die Show-Zeitleiste mit drei Spuren, Keyframes und Cues</figcaption></figure>
-<h2 id="timeline-lane-rules"><a class="anchor" href="#timeline-lane-rules" aria-label="Link">#</a>Was eine Spur kann</h2>
-<p>Eine Spur hat eine Steuerung als Ziel: jede Steuerung der Seite Steuerung, die einen Wert hat, etwa die Deckkraft eines Layers, den Master-Pegel, eine Effekt-Einstellung, ein Makro, einen Farbregler oder einen Schalter wie Blackout. Die Liste ist die aus <a href="modulation.html#control-targets">Steuerziele</a>. Es gelten diese Regeln:</p>
-<ul><li><strong>Eine Spur pro Steuerung.</strong> Die Auswahl sagt Dieser Regler hat schon eine Spur, und eine zweite Spur wird abgelehnt.</li><li><strong>Trigger sind Cues, keine Spuren.</strong> Clips, Spalten, Decks und Presets haben keinen Wert, dem man folgen könnte, sie gehören also auf die Cue-Spur.</li><li><strong>Das Tempo kann keine Spur sein</strong>, weil die Beat-Clock und ihre Quellen es besitzen.</li><li><strong>Schalter</strong> kippen am Keyframe, egal welche Form er hat, und gelten ab der Hälfte als an.</li><li><strong>Formen.</strong> Halten behält den Wert bis zum nächsten Keyframe, Linear geht geradeaus und Weich läuft sanft an und aus. Die Form gehört zu dem Keyframe, an dem sie beginnt, und gilt bis zum nächsten.</li><li><strong>Grenzen.</strong> 32 Spuren, 2048 Keyframes pro Spur, 16.384 Keyframes insgesamt und Zeiten von 0 bis 86.400 Sekunden (24 Stunden).</li></ul>
-<p>Eine Spur schreibt über denselben Weg wie OSC, MIDI, die Cue-Liste und die Webseite, hat also keinen eigenen Weg zu einem Regler und kann alles bewegen, was jene bewegen können. Eine Spur, deren Steuerung es in diesem Programm nicht gibt, etwa aus einer Datei einer neueren Version, bleibt erhalten und zeigt Nicht verfügbar. Für sie wird nichts geschrieben.</p>
+<h2 id="timeline-on"><a class="anchor" href="#timeline-on" aria-label="Link">#</a>Einschalten</h2>
+<ol><li>Wähl Zeitleiste, Fenster der Show-Zeitleiste anzeigen.</li><li>Bereite Spuren, Keyframes und Cues vor. Das geht auch, solange die Zeitleiste aus ist. Eine orange Zeile im Fenster erinnert dich daran, dass noch nichts läuft.</li><li>Setz das Häkchen Zeitleiste ausführen, im Fenster oder im Menü Zeitleiste.</li><li>Drück Abspielen oder die Leertaste. Der Zustand neben der Uhr wechselt auf Läuft.</li></ol>
+<p>Das Häkchen bleibt gespeichert. Hast du das Programm mit eingeschalteter Zeitleiste geschlossen, ist sie beim nächsten Start wieder an.</p>
+<p>Zeitleiste, Zeitleiste platzieren dockt das Fenster unten oder rechts an oder lässt es frei schweben. Der Platz wird mit der Fensteranordnung gespeichert, und Ansicht, Fensteranordnung zurücksetzen nimmt es wieder heraus. Im Menü stehen außerdem Zeitleiste abspielen, Zeitleiste stoppen und Handeingriffe freigeben. Sie bleiben grau, bis Zeitleiste ausführen an ist.</p>
+<h2 id="timeline-window"><a class="anchor" href="#timeline-window" aria-label="Link">#</a>Das Fenster</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Teil</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Transport</td><td>Zum Anfang, Abspielen oder Pause, Stopp und ein Knopf ans Ende des letzten Blocks. Daneben stehen die Position und der Zustand, zum Beispiel Läuft, Folgt dem Timecode oder Timecode verloren, Position wird gehalten.</td></tr><tr><td>Handeingriffe freigeben</td><td>Erscheint mit einer Zahl, sobald du einen Regler bewegt hast, den eine Spur steuert. Der Knopf gibt ihn an die Zeitleiste zurück.</td></tr><tr><td>Showlänge</td><td>Wie lang die Show ist, mit 10 min, 30 min, 1 h, 2 h und An die Blöcke anpassen. Der Bereich nach dem Ende ist schattiert. Schiebst du einen Block über das Ende, wird die Show länger.</td></tr><tr><td>Zoom, Einpassen</td><td>Näher heran, weiter weg oder die ganze Show zeigen.</td></tr><tr><td>Einrasten</td><td>Blöcke rasten am Raster, an der Abspielposition und an anderen Blöcken ein. Mit Alt beim Ziehen machst du das Gegenteil.</td></tr><tr><td>Mitlaufen</td><td>Die Ansicht läuft mit der Abspielposition mit.</td></tr><tr><td>Trennlinie</td><td>Teilt die gewählten Blöcke an der Abspielposition.</td></tr><tr><td>Spur hinzufügen, Cue hinzufügen</td><td>Der erste Knopf Spur hinzufügen macht eine Spur mit Blöcken, der zweite eine Spur für einen Regler. Cue hinzufügen setzt einen Cue an die Abspielposition.</td></tr><tr><td>Schleife</td><td>Wiederholt den Bereich, den du auf dem Lineal markiert hast.</td></tr><tr><td>Bibliothek, Inspektor</td><td>Blenden die Listen links und die Werte rechts ein und aus. Die Linien zwischen den Teilen lassen sich ziehen.</td></tr><tr><td>Einstellungen</td><td>Öffnet die Einstellungen der Zeitleiste in einem eigenen Fenster: Aussehen, Spurhöhe, Spurfarben, Einrasten, Positionsquelle, Handeingriffe und die Zähler.</td></tr><tr><td>Rückgängig, Wiederherstellen</td><td>Gelten nur für die Zeitleiste.</td></tr></tbody></table></div>
+<p>Abspielen und Stopp sind grau, solange ein Timecode die Position bestimmt und solange die Zeitleiste aus ist.</p>
+<p>Unter der Werkzeugleiste liegen das Lineal, die Cue-Zeile, die Spuren mit Blöcken und darunter die Regler-Spuren. Mit der Leiste ganz unten scrollst du die Zeit.</p>
+<h2 id="timeline-tracks"><a class="anchor" href="#timeline-tracks" aria-label="Link">#</a>Spuren und Blöcke</h2>
+<h3 id="timeline-first-track"><a class="anchor" href="#timeline-first-track" aria-label="Link">#</a>Die erste Spur bauen</h3>
+<ol><li>Klick auf Spur hinzufügen und wähl Clip-Spur, Tonspur, Effekt-Spur oder Spalten-Spur.</li><li>Öffne in der Bibliothek den passenden Reiter: Clips, Ton, Effekte oder Spalten.</li><li>Zieh einen Eintrag auf die Spur. Mit einem Doppelklick landet er an der Abspielposition. Gibt es noch keine passende Spur, wird eine angelegt.</li><li>Zieh den Block an seinen Platz. An der linken oder rechten Kante änderst du seine Länge.</li><li>Bei einem Effekt-Block ziehst du die kleinen Griffe an den oberen Ecken für Einblenden und Ausblenden. Andere Blöcke haben keine Blende.</li><li>Klick einen Block an, dann zeigt der Inspektor alle seine Werte.</li></ol>
+<p>Tut der Block nichts, hilft <a href="timeline.html#timeline-trouble">Was schiefgehen kann</a>.</p>
+<h3 id="timeline-blocks"><a class="anchor" href="#timeline-blocks" aria-label="Link">#</a>Was die Blöcke machen</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Spur</th><th scope="col">Was ein Block macht</th></tr></thead><tbody><tr><td>Clip-Spur</td><td>Spielt einen Clip der Bibliothek auf der Ebene seiner Spur, solange die Abspielposition im Block steht. Er belegt keine Zelle im Raster: Er nutzt eine freie Spalte außerhalb des sichtbaren Rasters und gibt sie am Ende wieder frei. Startest du mitten im Block, beginnt der Clip an der passenden Stelle.</td></tr><tr><td>Tonspur</td><td>Spielt den Ton eines Clips aus der Bibliothek und zeigt seine Wellenform.</td></tr><tr><td>Effekt-Spur</td><td>Legt einen Effekt in einen freien Platz einer Ebene oder des Masters, solange der Block dauert. Ebene 0 ist der Master.</td></tr><tr><td>Spalten-Spur</td><td>Startet eine Spalte des Decks, wenn der Block beginnt.</td></tr></tbody></table></div>
+<p>Ein Clip- oder Tonblock bekommt die Länge der Datei. Blöcke auf einer Spur überlappen sich nie. Clips und Effekte, die ein Block eingesetzt hat, werden nicht mit der Show gespeichert und sind kein Schritt im Rückgängig-Verlauf.</p>
+<h3 id="timeline-block-edit"><a class="anchor" href="#timeline-block-edit" aria-label="Link">#</a>Blöcke bearbeiten</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Das machst du</th><th scope="col">Das passiert</th></tr></thead><tbody><tr><td>Umschalt oder Strg und Klick</td><td>Nimmt einen Block zur Auswahl dazu oder wieder heraus</td></tr><tr><td>Auf einer leeren Stelle einen Rahmen ziehen</td><td>Wählt alle Blöcke darin</td></tr><tr><td>Einen gewählten Block ziehen</td><td>Bewegt alle gewählten Blöcke, auch auf eine andere Spur derselben Art</td></tr><tr><td>Doppelklick auf eine leere Stelle einer Spur</td><td>Setzt dort einen Block, du wählst, was er spielt</td></tr><tr><td>Rechtsklick auf einen Block</td><td>Name, Farbe oder Spurfarbe verwenden, Am Abspielkopf teilen, Dahinter duplizieren, Kopieren, Abspielposition an den Anfang des Blocks, Block löschen</td></tr><tr><td>Rechtsklick auf eine leere Stelle</td><td>Hier einen Block hinzufügen, Hier einfügen, Abspielposition hierher setzen</td></tr><tr><td>Ersetzen... im Inspektor</td><td>Setzt einen anderen Clip, Effekt oder eine andere Spalte in den Block und behält seinen Platz</td></tr></tbody></table></div>
+<p>Am Kopf einer Spur schaltet das Auge die Spur aus, das Schloss hält ihre Blöcke fest und das X löscht sie. Ein Doppelklick auf den Namen benennt sie um. Der Rechtsklick hat mehr:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Eintrag</th><th scope="col">Was er tut</th></tr></thead><tbody><tr><td>Ebene (0 = Master), Farbe</td><td>Wo die Blöcke der Spur spielen und welche Farbe sie haben</td></tr><tr><td>Allen Blöcken die Spurfarbe geben</td><td>Nimmt einzelne Farben zurück</td></tr><tr><td>Block am Abspielkopf hinzufügen</td><td>Du wählst, was er spielt</td></tr><tr><td>Alle Blöcke dieser Spur wählen</td><td>Um die ganze Spur zu bewegen oder zu kopieren</td></tr><tr><td>Spur nach oben, Spur nach unten, Spur verdoppeln, Spur löschen</td><td>Ändert die Reihenfolge und die Zahl der Spuren</td></tr></tbody></table></div>
+<h3 id="timeline-look"><a class="anchor" href="#timeline-look" aria-label="Link">#</a>Wie die Blöcke aussehen</h3>
+<p>Einstellungen in der Werkzeugleiste öffnet die Einstellungen der Zeitleiste:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Was sie tut</th></tr></thead><tbody><tr><td>Spurhöhe</td><td>Klein, Mittel oder Groß</td></tr><tr><td>Überblendungen auf den Blöcken anzeigen, Länge auf den Blöcken anzeigen</td><td>Zeichnet die Blenden und die Länge</td></tr><tr><td>Streifen in den Blöcken, Eine Vorschau in den Blöcken zeigen</td><td>Leichter zu unterscheiden, oder ein kleines Bild des Clips</td></tr><tr><td>Zähler anzeigen</td><td>Eine Zeile unten im Fenster: Sprünge, ausgelöste und übersprungene Cues</td></tr><tr><td>Blöcke am Raster, an der Abspielposition und an anderen Blöcken einrasten lassen</td><td>Dasselbe wie Einrasten in der Werkzeugleiste</td></tr><tr><td>Mit der Abspielposition mitscrollen</td><td>Dasselbe wie Mitlaufen</td></tr><tr><td>Spurfarben</td><td>Eine Farbe für jede Spur</td></tr></tbody></table></div>
+<p>Eine Zeitleiste fasst bis zu 16 Spuren mit je 512 Blöcken.</p>
+<h3 id="timeline-trouble"><a class="anchor" href="#timeline-trouble" aria-label="Link">#</a>Was schiefgehen kann</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Das hilft</th></tr></thead><tbody><tr><td>Es bewegt sich gar nichts</td><td>Setz das Häkchen Zeitleiste ausführen und drück dann Abspielen.</td></tr><tr><td>Ein Clip-Block bleibt dunkel</td><td>Die Ebene braucht eine freie Spalte außerhalb des sichtbaren Rasters. Mach das Raster kleiner oder nimm eine andere Ebene.</td></tr><tr><td>Ein Effekt-Block tut nichts</td><td>Die Ebene oder der Master braucht einen freien Effektplatz.</td></tr><tr><td>Ein Tonblock zeigt Tondatei fehlt</td><td>Leg die Datei wieder in den Medien-Ordner.</td></tr><tr><td>Eine Regler-Spur zeigt Von Hand bewegt</td><td>Drück Freigeben an der Spur.</td></tr><tr><td>Cues lösen nicht aus</td><td>Setz das Häkchen Cues ausführen unter Einstellungen, Sync.</td></tr></tbody></table></div>
+<h2 id="timeline-keys"><a class="anchor" href="#timeline-keys" aria-label="Link">#</a>Maus und Tasten</h2>
+<p>Die Tasten gelten, solange das Fenster der Zeitleiste den Fokus hat und du nichts eintippst. Überall sonst bleibt die Leertaste Tap-Tempo, und Strg+Z und Strg+Y gelten für die Komposition. Alle Tasten lassen sich unter Einstellungen, Tastenkürzel ändern, nur Strg+Umschalt+Z und Esc sind fest. Ist nichts gewählt, zeigt der Inspektor die Tasten, die gerade gelten.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Taste</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Leertaste</td><td>Abspielen oder Pause</td></tr><tr><td>Pos1</td><td>Stopp und zurück zum Anfang</td></tr><tr><td>Ende</td><td>Ans Ende des letzten Blocks</td></tr><tr><td>Links, Rechts</td><td>Abspielposition 1 Sekunde zurück oder vor</td></tr><tr><td>Umschalt+Links, Umschalt+Rechts</td><td>Abspielposition 10 Sekunden zurück oder vor</td></tr><tr><td>Hoch, Runter</td><td>Abspielposition zur vorigen oder nächsten Kante eines Blocks</td></tr><tr><td>Strg+K</td><td>Gewählte Blöcke an der Abspielposition teilen</td></tr><tr><td>Strg+A</td><td>Alle Blöcke wählen</td></tr><tr><td>Strg+C, Strg+X, Strg+V</td><td>Kopieren, ausschneiden und an der Abspielposition einfügen</td></tr><tr><td>Strg+D</td><td>Gewählte Blöcke dahinter duplizieren</td></tr><tr><td>Entf oder Rücktaste</td><td>Gewählte Blöcke, den Keyframe oder den Cue löschen</td></tr><tr><td>Komma, Punkt</td><td>Gewählte Blöcke einen Rasterschritt nach links oder rechts</td></tr><tr><td>M</td><td>Cue an der Abspielposition setzen</td></tr><tr><td>N</td><td>Einrasten an oder aus</td></tr><tr><td>Gleich, Minus, F</td><td>Näher heran, weiter weg, die ganze Show zeigen</td></tr><tr><td>Strg+Z</td><td>Rückgängig</td></tr><tr><td>Strg+Y oder Strg+Umschalt+Z</td><td>Wiederherstellen</td></tr><tr><td>Esc</td><td>Auswahl aufheben</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Maus</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Klick oder Ziehen auf dem Lineal</td><td>Bewegt die Abspielposition</td></tr><tr><td>Umschalt und Ziehen auf dem Lineal</td><td>Markiert die Schleife</td></tr><tr><td>Rechtsklick auf das Lineal</td><td>Schleifenanfang hier setzen, Schleifenende hier setzen, Schleife entfernen, Abspielposition hierher setzen, Show hier enden lassen</td></tr><tr><td>Mausrad</td><td>Scrollt die Zeit</td></tr><tr><td>Umschalt und Mausrad oder das Rad über den Spurnamen</td><td>Scrollt die Spuren</td></tr><tr><td>Strg und Mausrad</td><td>Zoomt um den Mauszeiger</td></tr><tr><td>Mit der rechten oder mittleren Taste ziehen</td><td>Verschiebt die Ansicht</td></tr></tbody></table></div>
+<h2 id="timeline-lanes"><a class="anchor" href="#timeline-lanes" aria-label="Link">#</a>Regler-Spuren und Keyframes</h2>
+<p>Eine Regler-Spur bewegt einen Regler über die Zeit. Sie ist eine Kurve mit Keyframes.</p>
+<ol><li>Klick auf den zweiten Knopf Spur hinzufügen und such den Regler aus, zum Beispiel die Deckkraft von Ebene 2. Das Suchfeld filtert die Liste.</li><li>Doppelklick auf die Spur, wo die Bewegung beginnen soll. Das setzt einen Keyframe mit dieser Zeit und diesem Wert.</li><li>Setz einen zweiten Keyframe, wo sie enden soll.</li><li>Zieh einen Keyframe, um ihn zu verschieben. Umschalt behält den Wert, Strg behält die Zeit.</li><li>Rechtsklick auf einen Keyframe wählt Linear, Weich oder Halten.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Form</th><th scope="col">Griff</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td>Linear</td><td>Raute</td><td>Geht geradeaus zum nächsten Keyframe</td></tr><tr><td>Weich</td><td>Kreis</td><td>Läuft sanft an und aus</td></tr><tr><td>Halten</td><td>Quadrat</td><td>Behält den Wert bis zum nächsten Keyframe</td></tr></tbody></table></div>
+<p>Die Form gehört zu dem Keyframe, an dem sie beginnt, und gilt bis zum nächsten. Der Rechtsklick auf einen Keyframe hat auch Keyframe löschen. Der Rechtsklick auf die Spur hat Keyframe hier hinzufügen und Keyframe an der Abspielposition hinzufügen. Er nimmt den Wert, den der Regler gerade hat, und geht nur, solange die Zeitleiste an ist.</p>
+<h2 id="timeline-lane-rules"><a class="anchor" href="#timeline-lane-rules" aria-label="Link">#</a>Was eine Regler-Spur kann</h2>
+<p>Eine Regler-Spur kann alles bewegen, was auf der Seite Steuerung einen Wert hat: die Deckkraft einer Ebene, den Master-Pegel, einen Effektwert, ein Makro, einen Farbregler oder einen Schalter wie Blackout. Es ist dieselbe Liste wie unter <a href="modulation.html#control-targets">Steuerziele</a>.</p>
+<ul><li><strong>Eine Spur pro Regler.</strong> Hat ein Regler schon eine Spur, ist er in der Liste grau.</li><li><strong>Auslöser sind Cues.</strong> Clips, Spalten, Decks und Presets haben keinen Wert, dem man folgen kann. Sie gehören in die Cue-Zeile.</li><li><strong>Das Tempo bekommt keine Spur</strong>, weil es der Beat-Clock und ihren Quellen gehört.</li><li><strong>Schalter</strong> kippen genau am Keyframe, egal welche Form er hat. Ab der Hälfte gelten sie als an.</li><li><strong>Shader-Clips:</strong> Ihre eigenen Regler gehen noch nicht. Die Regler eines ISF-Filters gehen.</li></ul>
+<p>Das Häkchen links schaltet die Spur stumm, das X entfernt sie. Der Status sagt dir, was los ist:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Status</th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td>Folgt</td><td>Die Zeitleiste schreibt den Regler</td></tr><tr><td>Stumm</td><td>Die Spur ist ausgeschaltet</td></tr><tr><td>Von Hand bewegt</td><td>Du hast übernommen, mit Freigeben gibst du ihn zurück</td></tr><tr><td>Wartet</td><td>Gerade gibt es nichts zu schreiben</td></tr><tr><td>Nicht verfügbar</td><td>Dieses Programm kennt den Regler nicht. Die Spur bleibt, geschrieben wird nichts</td></tr></tbody></table></div>
+<p>Grenzen: 32 Regler-Spuren, 2048 Keyframes pro Spur, 16.384 Keyframes insgesamt und Zeiten bis 24 Stunden.</p>
 <h2 id="timeline-position"><a class="anchor" href="#timeline-position" aria-label="Link">#</a>Position, Schleife und Handeingriffe</h2>
-<p>Die Position folgt einem Timecode, wenn es einen gibt, und läuft sonst mit den Knöpfen Abspielen, Pause und Stopp des Fensters. Klick oder zieh auf dem Lineal, um den Abspielkopf zu bewegen, und Umschalt und Ziehen auf dem Lineal markiert eine Schleife. Bewegst du einen gesteuerten Regler von Hand, lässt die Zeitleiste ihn los, bis zum nächsten Keyframe-Abschnitt oder bis du ihn freigibst. Handeingriffe freigeben gibt alle Regler an die Zeitleiste zurück.</p>
-<p>Strg und das Mausrad zoomen um den Mauszeiger, Umschalt und das Rad scrollen. Einpassen zoomt so, dass jeder Keyframe und jeder Cue sichtbar ist. Rückgängig und Wiederherstellen gelten für die Zeitleiste, solange sie den Fokus hat.</p>
+<ul><li><strong>Position:</strong> Klick auf das Lineal, um die Abspielposition zu bewegen. Mit einem Timecode folgt sie stattdessen dem Timecode.</li><li><strong>Schleife:</strong> Halt Umschalt und zieh auf dem Lineal, dann setz das Häkchen Schleife. Ohne markierten Bereich macht Schleife einen von 8 Sekunden ab der Abspielposition. Genaue Zeiten stehen in den Einstellungen der Zeitleiste unter Schleifenanfang (s) und Schleifenende (s). Die kürzeste Schleife dauert 0,05 Sekunden.</li><li><strong>Handeingriffe:</strong> Bewegst du einen Regler selbst, lässt die Zeitleiste ihn los. Handeingriffe freigeben gibt alles zurück.</li></ul>
+<p>Eine Schleife wiederholt sich nur, solange die Zeitleiste mit ihrem eigenen Transport läuft, nie mit einem Timecode. Cues in der Schleife lösen bei jedem Durchlauf aus.</p>
 <h2 id="timeline-time"><a class="anchor" href="#timeline-time" aria-label="Link">#</a>Woher die Position kommt</h2>
-<p>Die Position kommt immer von einer Stelle, nie von zweien. Mit einem Timecode (LTC oder MTC, siehe <a href="sync.html#timecode">Timecode</a>) ist die Position die Timecode-Zeit, und Abspielen und Stopp werden ignoriert. Ohne einen hat die Zeitleiste ihren eigenen Transport: Abspielen, Pause, Stopp und das Bewegen der Abspielposition. Er läuft auf der Zeit der Beat-Clock und steht still, solange das Programm pausiert ist, es gibt also keine zweite Uhr. Das Einstellungen-Popup des Fensters hat die Positionsquelle:</p>
-<ul><li><strong>Automatisch</strong> (die Anfangseinstellung) folgt einem Timecode, wenn es einen gibt, und nutzt ihren eigenen Transport, wenn nicht.</li><li><strong>Nur Timecode</strong> wartet auf einen Timecode und zeigt Warte auf Timecode, bis einer kommt.</li><li><strong>Nur eigener Transport</strong> ignoriert einen Timecode.</li></ul>
-<p>Geht der Timecode verloren, entscheidet Wenn der Timecode verloren geht, was passiert. Position halten (die Anfangseinstellung) behält die Position, wo sie war, und wartet. Auf dem eigenen Transport weiterlaufen macht von dort aus weiter. Kommt ein Timecode zurück, springt die Position zu ihm.</p>
-<p>Eine Änderung von mehr als einer halben Sekunde zwischen zwei Bildern, vorwärts oder rückwärts, ist ein Sprung: ein Suchen, ein Schleifenumbruch oder ein Timecode-Sprung. Die Cues zwischen der alten und der neuen Position werden nicht ausgelöst und unter Cues übersprungen gezählt, ein Herumspringen löst also keinen Schwall von Cues aus. Spuren überspringen nichts. Sie nehmen sofort den Wert der neuen Position an.</p>
-<p>Der Schleifenbereich muss mindestens 0,05 Sekunden lang sein, und die Felder Schleifenanfang (s) und Schleifenende (s) im Einstellungen-Popup legen ihn mit Zahlen fest. Er wiederholt sich nur auf dem eigenen Transport der Zeitleiste, nie auf einem Timecode, und Cues darin lösen bei jedem Durchlauf aus. Ein Cue genau auf der Position, bei der Abspielen startet, löst einmal aus. Nach einem Stopp oder einem Suchen sind die Cues an der Startposition wieder scharf.</p>
+<p>Die Position kommt immer nur von einer Stelle. In den Einstellungen der Zeitleiste entscheidet das die Positionsquelle:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Auswahl</th><th scope="col">Was passiert</th></tr></thead><tbody><tr><td>Automatisch</td><td>Folgt einem Timecode, wenn einer da ist, sonst Abspielen und Stopp. So ist es am Anfang eingestellt.</td></tr><tr><td>Nur Timecode</td><td>Wartet auf einen Timecode und zeigt so lange Warte auf Timecode.</td></tr><tr><td>Nur eigener Transport</td><td>Ignoriert einen Timecode.</td></tr></tbody></table></div>
+<p>Timecode heißt LTC, MTC oder Netzwerk, siehe <a href="sync.html#timecode">Timecode</a>. Solange er läuft, tun Abspielen und Stopp nichts.</p>
+<p>Was bei einer Lücke passiert, legst du mit Wenn der Timecode verloren geht fest. Position halten bleibt stehen und wartet, so ist es am Anfang eingestellt. Auf dem eigenen Transport weiterlaufen macht von dort aus weiter. Kommt der Timecode zurück, springt die Position zu ihm.</p>
+<p>Ändert sich die Position zwischen zwei Bildern um mehr als eine halbe Sekunde, gilt das als Sprung. Die Cues dazwischen werden übersprungen und nicht alle auf einmal ausgelöst. Regler-Spuren überspringen nichts: Sie nehmen sofort den Wert der neuen Position.</p>
+<p>Eine eigene Uhr hat die Zeitleiste nicht. Ohne Timecode läuft sie auf der Beat-Clock und steht still, solange das Programm pausiert.</p>
 <h2 id="timeline-cues"><a class="anchor" href="#timeline-cues" aria-label="Link">#</a>Cues auf der Zeitleiste</h2>
-<p>Die Cue-Spur zeichnet und bearbeitet die normale Cue-Liste aus Einstellungen, Sync, siehe <a href="sync.html#cues">Die Cue-Liste</a>. Es gibt keine zweite Liste und keine zweite Engine. Solange ein Timecode läuft, löst der Cue-Ablauf des Sync-Systems die Cues aus, wie bisher. Solange der eigene Transport der Zeitleiste läuft, löst die Zeitleiste sie aus. Nie beide für denselben Moment. Cues lösen nur aus, solange Cues ausführen unter Einstellungen, Sync angehakt ist, und das Fenster sagt es, wenn nicht. Ein PC, der in der Netzwerk-Synchronisation einem anderen folgt, pausiert die Zeitleiste und ihre Cues.</p>
+<p>Die Cue-Zeile zeigt und bearbeitet die normale Cue-Liste aus Einstellungen, Sync, siehe <a href="sync.html#cues">Die Cue-Liste</a>. Es gibt nur diese eine Liste.</p>
+<ul><li><strong>Hinzufügen:</strong> M oder Cue hinzufügen setzt einen Cue an die Abspielposition, ein Doppelklick auf eine leere Stelle der Cue-Zeile setzt ihn dort. Danach wählst du, was der Cue auslöst.</li><li><strong>Verschieben:</strong> Zieh die Raute.</li><li><strong>Testen oder löschen:</strong> Rechtsklick auf die Raute, Diesen Cue jetzt auslösen oder Cue löschen.</li></ul>
+<p>Cues lösen nur aus, solange Cues ausführen unter Einstellungen, Sync angehakt ist. Ist es aus, steht das in den Einstellungen der Zeitleiste. In die Liste passen bis zu 512 Cues.</p>
+<p>Mit einem Timecode löst das Sync-System die Cues aus, mit dem eigenen Transport die Zeitleiste. Nie beide. Ein PC, der im Netzwerk-Sync einem anderen PC folgt, pausiert seine Zeitleiste und seine Cues.</p>
 <h2 id="timeline-hand-moves"><a class="anchor" href="#timeline-hand-moves" aria-label="Link">#</a>Handeingriffe und wer gewinnt</h2>
-<p>Bewegst du einen gesteuerten Regler selbst, während die Zeitleiste läuft, mit der Maus, MIDI, OSC oder der Webseite, merkt die Zeitleiste es, wenn der Wert, den sie zurückliest, mehr als 0,004 von dem abweicht, den sie geschrieben hat. Sie lässt diese Spur los, die dann Von Hand bewegt zeigt. Das Ausklapp-Menü Wie lange ein Handeingriff gilt im Einstellungen-Popup hat zwei Möglichkeiten:</p>
-<ul><li><strong>Bis zum nächsten Keyframe-Segment</strong> (die Anfangseinstellung): Die Spur übernimmt wieder, wenn die Abspielposition in ein anderes Segment kommt oder nach einem Suchen.</li><li><strong>Bis ich ihn freigebe:</strong> Die Spur bleibt deine, bis du Freigeben an der Spur oder Handeingriffe freigeben in der Werkzeugleiste oder im Menü drückst.</li></ul>
-<p>Schreiben mehrere Dinge in einem Bild dieselbe Steuerung, gewinnt, was du von Hand bewegst. Danach kommen die Schreibvorgänge in dieser Reihenfolge, und der spätere gewinnt: die Zeitleiste, dann die Ereignisregeln, dann die DJ-Show. Eine Regel überspringt eine Steuerung, solange eine nicht stummgeschaltete Spur sie hält, und das bleibt nach Stopp wahr, solange die Zeitleiste an ist. Auch die Regeln und die DJ-Show lassen eine Steuerung in Ruhe, die du von Hand bewegt hast, bis du sie zurückgibst (die DJ-Show nimmt sie auch wieder, wenn der nächste Song startet). Deine Handbewegung wird nie als Keyframe aufgenommen.</p>
+<p>Deine Hand gewinnt immer, egal ob mit Maus, MIDI, OSC oder Webseite. Die Spur zeigt Von Hand bewegt und schreibt nicht mehr. Wie lange ein Handeingriff gilt in den Einstellungen der Zeitleiste hat zwei Möglichkeiten:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Auswahl</th><th scope="col">Wann die Spur wieder übernimmt</th></tr></thead><tbody><tr><td>Bis zum nächsten Keyframe-Segment</td><td>Wenn die Abspielposition den nächsten Keyframe erreicht oder nach einem Sprung. So ist es am Anfang eingestellt.</td></tr><tr><td>Bis ich ihn freigebe</td><td>Erst wenn du Freigeben an der Spur oder Handeingriffe freigeben drückst.</td></tr></tbody></table></div>
+<p>Schreiben mehrere Dinge im selben Bild auf einen Regler, gilt diese Reihenfolge: deine Hand, dann die DJ-Show, dann die Ereignisregeln, dann die Zeitleiste. Eine Ausnahme gibt es: Eine Regel lässt einen Regler in Ruhe, solange ihn eine Spur hält, die nicht stumm ist, auch nach Stopp.</p>
+<p>Deine Handbewegung wird nie als Keyframe aufgezeichnet.</p>
 <h2 id="timeline-undo"><a class="anchor" href="#timeline-undo" aria-label="Link">#</a>Rückgängig und Wiederherstellen</h2>
-<p>Änderungen an Spuren, Keyframes und Cues sind ein Verlauf mit 64 Schritten, höchstens 8 MiB, mit eigenen Knöpfen Rückgängig und Wiederherstellen. Zwei Dinge sind gut zu wissen:</p>
-<ul><li>Ein Rückgängig der Zeitleiste stellt die Cue-Liste so her, wie sie bei diesem Schritt war. Cue-Änderungen in der Tabelle unter Einstellungen, Sync sind keine Schritte dieses Verlaufs, aber ein Rückgängig der Zeitleiste kann über sie zurückgehen.</li><li>Ein Wert, den eine Spur in einen Layer oder einen Effekt schreibt, ist kein Schritt im Rückgängig-Verlauf der Komposition. Bei Effekt-Einstellungen lässt Rückgängig außerdem einen Wert in Ruhe, den eine Spur seither bewegt hat.</li></ul>
+<p>Änderungen an Spuren, Keyframes und Cues haben einen eigenen Verlauf mit bis zu 64 Schritten. Zwei Dinge solltest du wissen:</p>
+<ul><li>Ein Rückgängig in der Zeitleiste stellt auch die Cue-Liste auf diesen Schritt zurück. Was du zwischendurch in der Tabelle unter Einstellungen, Sync geändert hast, kann dabei verloren gehen.</li><li>Was eine Spur in eine Ebene oder einen Effekt schreibt, ist kein Schritt im normalen Rückgängig. Strg+Z außerhalb der Zeitleiste lässt so einen Wert in Ruhe.</li></ul>
 <h2 id="timeline-save"><a class="anchor" href="#timeline-save" aria-label="Link">#</a>Speichern</h2>
-<p>Spuren und die Schleife werden in <code>timeline.json</code> im Datenordner gespeichert, getrennt von Presets und von <code>cues.json</code>. Einstellungen des Fensters, etwa was passiert, wenn der Timecode verloren geht, liegen in seinem Einstellungen-Popup und in <code>settings.json</code> als <code>timelineEnabled</code>, <code>timelineSource</code>, <code>timelineLost</code> und <code>timelineOverride</code>. Einzelheiten, Grenzen und was nicht getestet wurde stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TIMELINE.md" target="_blank" rel="noopener noreferrer">docs/TIMELINE.md</a> des Projekts.</p>
-<p>Das Speichern wartet eine halbe Sekunde nach der letzten Änderung, schreibt <code>timeline.json.tmp</code> und benennt es um, ein Absturz lässt also die alte Datei heil. Das Programm speichert auch beim Schließen. Eine Datei, die nicht gelesen werden kann, oder eine mit einer Version über 1 von einem neueren Programm wird nach <code>timeline.json.damaged</code> kopiert, das Protokoll sagt es, und die Zeitleiste startet leer. Das Lesen ist streng: höchstens 4 MiB, 32 Spuren, 2048 und 16.384 Keyframes, Zeiten von 0 bis 86.400 Sekunden, Werte auf 0 bis 1 begrenzt, und eine zweite Spur für dieselbe Steuerung und Einträge des falschen Typs werden übersprungen. Presets tragen die Zeitleiste nicht, ein Look zu laden ändert also keine Spuren. Ein Show-Paket kann sie tragen, wenn du Zeitleiste mitpacken anhakst, und der Import ersetzt deine nur mit Auch meine Zeitleiste ersetzen, nach dem nächsten Start. Siehe <a href="presets.html#show-packages">Show-Pakete</a>.</p>
+<p>Du musst nichts speichern. Spuren und Schleife landen eine halbe Sekunde nach der letzten Änderung in <code>timeline.json</code> im Datenordner und noch einmal beim Schließen. Stürzt das Programm mitten im Schreiben ab, bleibt die alte Datei heil.</p>
+<ul><li><strong>Presets enthalten die Zeitleiste nicht.</strong> Lädst du einen Look, ändern sich deine Spuren nicht.</li><li><strong>Ein Show-Paket kann sie enthalten.</strong> Setz beim Packen das Häkchen Zeitleiste mitpacken. Beim Import wird deine eigene Zeitleiste nur mit Auch meine Zeitleiste ersetzen ausgetauscht, nach dem nächsten Start. Siehe <a href="presets.html#show-packages">Show-Pakete</a>.</li><li><strong>Eine kaputte Datei</strong> bleibt als <code>timeline.json.damaged</code> liegen. Das Protokoll sagt es, und die Zeitleiste startet leer.</li></ul>
+<p>Das Format und die Namen der Einstellungen stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TIMELINE.md" target="_blank" rel="noopener noreferrer">docs/TIMELINE.md</a> des Projekts.</p>
 <h2 id="timeline-limits"><a class="anchor" href="#timeline-limits" aria-label="Link">#</a>Grenzen, Kosten und was nicht ausprobiert wurde</h2>
-<p>Bei ausgeschalteter Zeitleiste kostet sie eine Prüfung eines Merkers pro Bild. Die größte Zeitleiste (32 Spuren mit je 512 Keyframes, 64 Cues, läuft) brauchte auf dem Build-Rechner mit einem Ersatz für das Programm 5,6 bis 6,2 Mikrosekunden pro Bild. Das echte Lesen und Schreiben über das Steuerungssystem wurde nicht einzeln gemessen.</p>
-<p>Nicht gebaut und wartet auf die Entscheidung des Maintainers: Steuerungen für die Zeitleiste selbst (Abspielen, Pause, Stopp und Suchen per OSC, MIDI oder Webseite), benannte Zeitleisten-Dateien und der Export einer einzelnen Zeitleiste, Handbewegungen in Spuren aufnehmen, Keyframes in Beats statt in Sekunden und das Automatisieren der Regler eines Shader-Clips, die noch keine Steuerungs-ID haben. Die vier Regler eines ISF-Filters lassen sich automatisieren.</p>
-<p>Nicht ausprobiert: eine echte Grafikkarte (jeder Lauf nutzte den Software-Renderer), Windows zur Laufzeit, echte LTC- oder MTC-Quellen, eine DAW, ein Timecode-Generator, VRChat oder ein Projektor und eine Show über Stunden mit laufender Zeitleiste. Das Fenster wurde mit Skript-Eingaben auf einem Software-Renderer bedient (Abspielen, Pause und Stopp, Keyframes setzen und ziehen, Rückgängig und Wiederherstellen, Löschen, einen Cue verschieben, die Auswahlen, die Rechtsklick-Menüs, Zoom und das Markieren der Schleife), aber nicht von Hand auf einem echten Bildschirm. Das Einstellungen-Popup, die Freigeben-Knöpfe, die Zähler, die Bildlaufleiste und das Verschieben der Ansicht wurden gar nicht bedient. Die Tasten wurden durch Lesen des Codes und mit Tabellentests geprüft und nicht durch Drücken, mit einer anderen Tastaturbelegung oder unter Windows.</p>
+<p>Ausgeschaltet kostet die Zeitleiste nichts, was du messen könntest. Die größte Belegung (32 Regler-Spuren mit je 512 Keyframes) brauchte auf dem Build-Rechner etwa 6 Mikrosekunden pro Bild.</p>
+<p>Das gibt es noch nicht: Abspielen, Stopp und Springen per MIDI, OSC oder Webseite, mehrere Zeitleisten mit Namen, Handbewegungen als Keyframes aufnehmen und Keyframes in Beats statt in Sekunden.</p>
+<p>Nicht von den Entwicklern ausprobiert: eine Show über mehrere Stunden, echte LTC- und MTC-Quellen, echte Soundkarten für die Wellenform und eine DAW als Quelle. Lass deine Show vor dem Abend einmal ganz durchlaufen.</p>
 <h2 id="show-notes"><a class="anchor" href="#show-notes" aria-label="Link">#</a>Show-Notizen</h2>
-<p>Zeitleiste, Show-Notizen... öffnet ein Textfenster für die Komposition. Schreib den Ablauf auf, die Namen der DJs, Cues für das Lichtpult oder alles, was du nicht vergessen darfst. Die Notizen werden mit der Komposition gespeichert und kommen beim Laden zurück, sie reisen also mit einem Show-Paket.</p>
+<p>Zeitleiste, Show-Notizen... öffnet ein Textfenster für die Komposition. Schreib den Ablauf auf, die Namen der DJs, Cues für das Lichtpult oder alles, was du nicht vergessen darfst. Die Notizen werden mit der Komposition gespeichert und wandern deshalb auch in einem Show-Paket mit.</p>
 <p>Das Fenster zählt die Zeichen, und Leeren macht es leer. Eine Notiz darf bis zu 64 KiB lang sein, das ist weit mehr als ein paar Seiten Text.</p>
 <h2 id="clip-clock"><a class="anchor" href="#clip-clock" aria-label="Link">#</a>Clip-Uhr</h2>
-<p>Zeitleiste, Clip-Uhr... öffnet eine große Uhr für einen Layer, die man während einer Show auch aus der Entfernung lesen kann. Sie zeigt den Namen des Clips, die gespielte Zeit in großen Ziffern und einen Balken für die ganze Länge. Darunter stehen die Länge des Clips und die Uhrzeit.</p>
-<ul><li>Die Liste oben wählt den Layer: Ausgewählte Ebene folgt dem Layer, den du in der Leiste ausgewählt hast, oder wähl Ebene 1 bis 4, um einen festzuhalten.</li><li>Restzeit zeigt stattdessen die verbleibende Zeit, mit einem Minus. In den letzten 10 Sekunden werden die Ziffern rot.</li><li>Ein Clip ohne feste Länge, etwa ein Shader oder eine Kamera, zeigt die Zeit seit seinem Start.</li><li>Die Uhr folgt den In- und Out-Punkten und dem Tempo des Clips, auch wenn er rückwärts spielt.</li></ul>
+<p>Zeitleiste, Clip-Uhr... öffnet eine große Uhr für eine Ebene, die du auch aus der Entfernung lesen kannst. Sie zeigt den Namen des Clips, die Zeit in großen Ziffern, einen Balken für die ganze Länge, die Länge des Clips und die Uhrzeit.</p>
+<ul><li>Die Liste oben wählt die Ebene. Ausgewählte Ebene folgt der Ebene, die du ausgewählt hast.</li><li>Restzeit zeigt stattdessen, wie viel noch übrig ist, mit einem Minus. In den letzten 10 Sekunden werden die Ziffern rot.</li><li>Ein Clip ohne feste Länge, etwa ein Shader oder eine Kamera, zeigt die Zeit seit seinem Start.</li><li>Die Uhr beachtet In- und Out-Punkt und das Tempo des Clips, auch rückwärts.</li></ul>
 <h2 id="timeline-events"><a class="anchor" href="#timeline-events" aria-label="Link">#</a>Ereignis-Automatik</h2>
-<p>Mit der Ereignis-Automatik reagieren Regeln auf etwas, das passiert, und bewegen dann eine Steuerung. Wenn der Kick ein Makro über die Hälfte drückt, schaltest du zwei Beats später einen Layer aus. Bei jedem vierten Takt löst du den Trigger für das nächste Deck aus. Wenn der Timecode verloren geht, setzt du den Master-Pegel auf einen sicheren Wert. Die Regeln bewegen dieselben Steuerungen wie MIDI, OSC, die Webseite und die Show-Zeitleiste, sie können also alles bewegen, was jene bewegen können. Sie sind aus, bis du sie einschaltest, und eine Show, die sie nicht benutzt, ist dieselbe Show wie vorher.</p>
-<p>Du öffnest sie mit Zeitleiste, Ereignis-Automatik.... Das Fenster hat den Modus, den Status mit seinen Zählern, die Regeln und ein Protokoll.</p>
-<p><strong>Modus.</strong> Das Ausklapp-Menü Regeln ausführen hat drei Möglichkeiten. Aus tut nichts. Probelauf folgt den Regeln und listet nur auf, was sie täten, und es wird nichts bewegt. Live bewegt die Steuerungen. Probiere eine neue Regel zuerst im Probelauf aus und schau dir die Zähler und das Protokoll an. Der Modus wird gemerkt, ein Programm, das in Live geschlossen wurde, startet also wieder in Live.</p>
-<p><strong>Die Regeln sind eine Kette aus Nodes.</strong> Node hinzufügen... fügt einen hinzu, Diesen Node entfernen nimmt einen weg, und jeder Node hat einen oder zwei Eingänge, die die Nodes davor nennen. Das Ausklapp-Menü für den Eingang bietet nur Nodes an, die keine Schleife ergeben. Ein Node ist einer von diesen:</p>
-<ul><li><strong>Ereignis</strong> beginnt eine Kette. Eine Steuerung ändert sich (wähle die Steuerung; die Quelle kann Jeder, Von Hand oder Aus der Zeitleiste sein), jeder Beat, jeder Takt, ein Beat aus dem Audio, ein Zeitsprung, Timecode gefunden, Timecode verloren oder die Regeln starten. Kürzester Abstand (Sekunden) fasst Ereignisse zusammen, die schneller kommen, und der neueste Wert bleibt; ein Controller, der Hunderte Werte pro Sekunde schickt, ergibt also nur wenige Ereignisse.</li><li><strong>Vergleichen</strong> gibt ein Ereignis weiter, wenn sein Wert größer als, mindestens, kleiner als, höchstens, gleich oder ungleich einer Zahl ist.</li><li><strong>Bedingung</strong> verknüpft zwei Schalter mit und, oder, genau einer, oder dreht einen Schalter um (nicht). Sie löst aus, wenn sich ihr Ergebnis ändert.</li><li><strong>Verzögerung</strong> gibt ein Ereignis später weiter, nach einigen Sekunden oder Beats. Beats folgen dem Tempo und stehen still, solange die Uhr pausiert; Sekunden laufen weiter. Ein Zeitsprung verwirft wartende Ereignisse.</li><li><strong>Gate</strong> lässt Ereignisse nur durch, solange ein Schalter an ist, oder nur, solange er aus ist.</li><li><strong>Zustand</strong> merkt sich etwas: Ein Speicher bleibt an, bis er zurückgesetzt wird, ein Umschalter kippt bei jedem Ereignis, und ein Zähler löst bei jedem n-ten Ereignis aus (2 bis 64). Zurücksetzen ist optional.</li><li><strong>Aktion</strong> bewegt eine Steuerung: Wert setzen, Wert weitergeben oder Umschalten bei einem Schalter, und bei einem Trigger löst sie ihn aus. Läuft sagt, ob sie bei Ereignissen mit einem Wert ab einer Hälfte, bei den übrigen oder immer läuft. Eine Regel darf das Tempo nicht bewegen.</li></ul>
-<p><strong>Wer gewinnt.</strong> Was du von Hand bewegst, gewinnt, dann die Show-Zeitleiste, dann die Regeln. Eine Regel schreibt nicht auf eine Steuerung, solange eine Spur der Zeitleiste sie hält (Von der Zeitleiste blockiert), und wenn du eine Steuerung bewegst, die eine Regel bewegt hat, bleibt die Regel davon weg (Von Handbewegung blockiert), bis du Steuerungen zurückgeben drückst. Eine Regel, die den Wert schreiben würde, den eine Steuerung schon hat, tut nichts (Schon auf dem Wert). Was eine Regel selbst schreibt, löst nie ein Ereignis aus, eine Regel startet sich also nicht direkt selbst.</p>
-<p><strong>Grenzen und der Stopp.</strong> Ein Graph hat bis zu 64 Nodes und Ketten bis zu 16 Nodes tief. Pro Bild ändern sich höchstens 16 Steuerungen, höchstens 256 verzögerte Ereignisse warten, und Ereignisse passieren eine Grenze von 400 pro Sekunde. Was wegen einer Grenze verworfen wird, wird unter Wegen Limits verworfen gezählt. Hält das zwei Sekunden an, stoppen die Regeln: Der Zustand zeigt Gestoppt: zu viele Ereignisse, eine Zeile in der Protokolldatei sagt es, es wird nichts mehr geschrieben, und das Fenster bietet Neu starten an. Sieh ins Protokoll, beseitige die Ursache (oft zwei Regeln, die sich gegenseitig füttern) und starte sie neu. Eine Regel mit einer Schleife, einem fehlenden Eingang oder einer Steuerung, die es nicht gibt, läuft nicht, und die Fehlerliste nennt den Node.</p>
-<p><strong>Die Debug-Ansicht.</strong> Der Status zeigt den Zustand, die Zähler, wie viele Verzögerungen warten und wie viele Steuerungen deiner Hand überlassen sind. Unter jedem Node zeigt die Tabelle den letzten Wert, wie lange das her ist und wie oft er ausgelöst hat. Das Protokoll listet die letzten Ereignisse, Aktionen und Verwürfe; Protokoll leeren leert es.</p>
-<p><strong>Netzwerk-Sync und Zeitleiste.</strong> Ein PC, der einem anderen PC folgt, pausiert seine eigenen Regeln und startet sie wieder, wenn der Sync endet, genau wie bei der Zeitleiste. Ein Sprung des Timecodes oder der Beat-Uhr leert die Verzögerungen und löst die Zeitsprung-Ereignisse einmal aus.</p>
-<p><strong>Speichern.</strong> Die Regeln werden in <code>events.json</code> im Datenordner gespeichert, wenn du sie änderst. Eine Datei, die nicht gelesen werden kann, bleibt als <code>events.json.damaged</code> erhalten, und das Programm startet ohne Regeln. Die Regeln gehören nicht zu Presets oder Show-Paketen. Einzelheiten, die Grenzen, die Messungen und was nicht getestet wurde stehen in docs/adr/0066 des Projekts.</p>
-<p>Das Ereignis-Fenster hat eine Liste und eine Zeichenfläche für dieselben Regeln. Die Zeichenfläche zeigt die Nodes mit ihren Verbindungen, mit Suche, Kommentaren, Rahmenauswahl, Kopieren, Ausschneiden, Einfügen, Nodes anordnen und Alles anzeigen, und markiert einen Node rot oder gelb, wenn die Prüfung des Graphen ein Problem findet. Das Anordnen der Nodes startet einen laufenden Graphen nicht neu.</p>
+<p>Mit der Ereignis-Automatik reagieren Regeln auf etwas, das passiert, und bewegen dann einen Regler. Zwei Beispiele: Wenn der Kick ein Makro über die Hälfte drückt, geht zwei Beats später eine Ebene aus. Wenn der Timecode verloren geht, springt der Master-Pegel auf einen sicheren Wert. Die Regeln erreichen dasselbe wie MIDI, OSC und die Zeitleiste. Sie sind aus, bis du sie einschaltest.</p>
+<h3 id="events-first"><a class="anchor" href="#events-first" aria-label="Link">#</a>Deine erste Regel</h3>
+<p>Diese Regel startet bei jedem Takt die nächste Spalte.</p>
+<ol><li>Wähl Zeitleiste, Ereignis-Automatik....</li><li>Stell Regeln ausführen auf Probelauf. Jetzt wird nichts bewegt, das Fenster schreibt nur auf, was passieren würde.</li><li>Klick auf Node hinzufügen... und wähl Ereignis. Stell es auf Jeder Takt.</li><li>Füg eine Aktion hinzu. Wähl den ersten Knoten als Eingang und als Steuerung Nächste Spalte.</li><li>Schau ins Protokoll. Bei jedem Takt sollte eine Zeile für die Aktion kommen.</li><li>Stell Regeln ausführen auf Live.</li></ol>
+<p>Der Modus bleibt gespeichert. Hast du das Programm in Live geschlossen, startet es wieder in Live.</p>
+<h3 id="events-nodes"><a class="anchor" href="#events-nodes" aria-label="Link">#</a>Die Knoten</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knoten</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Ereignis</td><td>Beginnt eine Kette: Eine Steuerung ändert sich, jeder Beat, jeder Takt, ein Beat aus dem Audio, ein Zeitsprung, Timecode gefunden oder verloren oder die Regeln starten. Bei einer Steuerung wählst du, ob Jeder, Von Hand oder Aus der Zeitleiste zählt. Kürzester Abstand (Sekunden) fasst schnellere Ereignisse zusammen und behält den neuesten Wert.</td></tr><tr><td>Vergleichen</td><td>Gibt ein Ereignis weiter, wenn sein Wert größer, kleiner, mindestens, höchstens, gleich oder ungleich einer Zahl ist.</td></tr><tr><td>Bedingung</td><td>Verknüpft zwei Schalter. Ergebnis ist an, wenn Beide sind an, Mindestens einer ist an, Genau einer ist an oder Der Schalter ist aus. Sie löst aus, wenn sich ihr Ergebnis ändert.</td></tr><tr><td>Verzögerung</td><td>Gibt ein Ereignis später weiter, nach Sekunden oder Beats. Beats stehen still, solange die Uhr pausiert. Ein Zeitsprung verwirft wartende Ereignisse.</td></tr><tr><td>Gate</td><td>Lässt Ereignisse nur durch, solange ein Schalter an ist. Ereignisse durchlassen, solange der Schalter aus ist dreht das um.</td></tr><tr><td>Zustand</td><td>Merkt sich etwas: Ein Speicher bleibt an, bis er zurückgesetzt wird, ein Umschalter kippt bei jedem Ereignis, ein Zähler löst bei jedem n-ten Ereignis aus (2 bis 64).</td></tr><tr><td>Aktion</td><td>Bewegt eine Steuerung: Wert setzen, Wert weitergeben oder Umschalten. Einen Auslöser löst sie aus. Webadresse aufrufen schickt eine GET-Anfrage, zum Beispiel an eine Lampe in deiner Hausautomation.</td></tr></tbody></table></div>
+<p>Eine Aktion läuft wahlweise bei Ereignissen mit einem Wert ab der Hälfte, bei den übrigen oder immer. Das Tempo darf eine Regel nicht bewegen.</p>
+<p>Das Fenster zeigt dieselben Regeln als Liste und als Zeichenfläche. Die Zeichenfläche hat Suche, Kommentare, Rahmenauswahl, Kopieren und Einfügen, Nodes anordnen und Alles anzeigen. Ein Knoten mit einem Problem ist rot oder gelb markiert. Debug-Ansicht zählt die Ereignisse jedes Knotens und zeigt den letzten Wert und wie lange er her ist.</p>
+<h3 id="events-wins"><a class="anchor" href="#events-wins" aria-label="Link">#</a>Wer gewinnt</h3>
+<p>Deine Hand gewinnt, dann kommt die Zeitleiste, dann die Regeln. Im Protokoll steht, warum eine Regel nichts getan hat:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Zeile</th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td>Von der Zeitleiste blockiert</td><td>Eine Spur hält den Regler</td></tr><tr><td>Von Handbewegung blockiert</td><td>Du hast den Regler bewegt. Steuerungen zurückgeben überlässt ihn wieder den Regeln</td></tr><tr><td>Schon auf dem Wert</td><td>Der Regler hat den Wert schon</td></tr></tbody></table></div>
+<p>Was eine Regel schreibt, löst nie ein Ereignis aus. Eine Regel kann sich also nicht selbst starten.</p>
+<h3 id="events-limits"><a class="anchor" href="#events-limits" aria-label="Link">#</a>Grenzen und der Stopp</h3>
+<ul><li>Ein Regelwerk hat bis zu 64 Knoten, und Ketten sind bis zu 16 Knoten lang.</li><li>Pro Bild ändern sich höchstens 16 Regler, höchstens 256 verzögerte Ereignisse warten, und 400 Ereignisse pro Sekunde kommen durch.</li><li>Was nicht passt, wird unter Wegen Limits verworfen gezählt. Hält das zwei Sekunden an, stoppen die Regeln mit Gestoppt: zu viele Ereignisse. Such nach zwei Regeln, die sich gegenseitig füttern, und drück dann Neu starten.</li><li>Eine Regel mit einer Schleife, einem fehlenden Eingang oder einem Regler, den es nicht gibt, läuft nicht. Die Liste der Probleme nennt den Knoten.</li></ul>
+<p>Ein PC, der im Netzwerk-Sync einem anderen PC folgt, pausiert seine eigenen Regeln.</p>
+<p>Die Regeln liegen in <code>events.json</code> im Datenordner. Sie gehören nicht zu Presets oder Show-Paketen. Eine kaputte Datei bleibt als <code>events.json.damaged</code> liegen. Einzelheiten stehen in docs/adr/0066 des Projekts.</p>
 <h2 id="timeline-dj-show"><a class="anchor" href="#timeline-dj-show" aria-label="Link">#</a>DJ-Show-Automation</h2>
-<p>Die DJ-Show-Automation folgt einem DJ-Set mit Szenen und Cues. Jedem Song gibst du einen Auslöser, den du selbst wählst, und jeder Song hat ein Cue-Set: eine Liste von Steuerungen, die auf bestimmten Beats bewegt werden, abgespielt auf der Beat-Clock ab dem Start des Songs. Sie bewegt dieselben Steuerungen wie MIDI, OSC, die Webseite, die Show-Zeitleiste und die Ereignisregeln und braucht deshalb keine eigene Engine. Sie ist aus, bis du sie einschaltest, und eine Show, die sie nicht benutzt, ist dieselbe Show wie vorher.</p>
-<p>Du öffnest sie mit Zeitleiste, DJ-Show-Automation.... Das Fenster hat drei Reiter: Live, Sets und Protokoll.</p>
-<p><strong>Sie erkennt keine Titel.</strong> NyrexVJ weiß nicht, welcher Titel läuft. Pro DJ Link liefert nur die Beats und das Tempo, nie einen Titel oder einen Track, und StageLinq (das NyrexVJ nur auflisten kann, siehe Kapitel Sync) und Rekordbox liefern in dieser Version nichts. Ein Song startet, wenn du seinen Knopf drückst, wenn sein Auslöser eintrifft oder wenn der Timecode in seinem Fenster liegt, nie weil ein Tempo ähnlich aussieht. Das Tempo, das du für einen Song eintragen kannst, wird neben dem Live-Tempo als Hinweis gezeigt (passt, passt bei halber oder doppelter Geschwindigkeit, weicht ab) und wählt nie etwas aus.</p>
-<p><strong>Modus.</strong> Show laufen lassen hat drei Möglichkeiten. Aus tut nichts. Probelauf folgt der Show und listet nur auf, was passieren würde, nichts wird bewegt. Live bewegt die Steuerungen. Probiere ein neues Set zuerst im Probelauf und sieh dir den Reiter Live und das Protokoll an. Der Modus und das gewählte Set werden gemerkt, ein in Live geschlossenes Programm startet also wieder in Live.</p>
-<p><strong>Sets und Songs.</strong> Auf dem Reiter Sets legt Neues Set ein Set an. Ein Set enthält bis zu 64 Songs, 32 Cue-Sets und 16 Befehle. Ein Song hat einen Namen, ein Cue-Set, einen optionalen Tempo-Hinweis und bis zu vier Auslöser. Die Prüfungen unter den Editoren nennen jedes Problem: ein Song ohne Auslöser (nur die Knöpfe können ihn starten), zwei Songs mit demselben Auslöser, ein Cue-Set, das es nicht gibt oder das keine Cues hat, ein Cue auf einer Steuerung, die es nicht gibt oder die nicht benutzt werden darf, und ein leeres Timecode-Fenster. Löschen fragt vorher nach. Ein Set lässt sich in eine Datei exportieren und wieder importieren; ein Import wird unter einem freien Namen hinzugefügt und nie eingeschaltet.</p>
-<p><strong>Auslöser.</strong> Ein Auslöser ist eine MIDI-Note, ein Programmwechsel oder ein Controller (ein Controller zählt ab dem Wert 64) auf einem Kanal oder auf jedem Kanal, eine OSC-Adresse (eine Nachricht mit dem Wert 0 tut nichts) oder ein Timecode-Fenster in Sekunden. MIDI- oder OSC-Nachricht lernen wartet auf die nächste Nachricht deines Controllers und trägt den Auslöser ein. Auch ein Befehl ist ein eigener Auslöser, zum Beispiel ein Pedal für den nächsten Song. Lernen geht auch, solange der Modus Aus ist.</p>
-<p><strong>Cue-Sets.</strong> Ein Cue ist ein Beat, eine Steuerung und ein Wert. Cue bei diesem Beat hinzufügen fügt einen hinzu, die Steuerung wählst du aus derselben Liste wie auf der Seite Steuerung. Cues werden in der Reihenfolge ihres Beats abgespielt, gezählt ab dem Start des Songs. Ein Cue auf einem Schalter schaltet ab der Hälfte ein, ein Trigger wird ausgelöst. Ein Cue darf das Tempo nicht bewegen: Tempo, Tap-Tempo und Resync lassen sich nicht wählen, und ein Set, das eines enthält, wird abgelehnt.</p>
-<p><strong>Einen Song starten.</strong> Mit Am nächsten Takt wartet ein Song auf den nächsten Taktstrich der Beat-Clock, und seine Beats zählen von dort an. Ist die Beat-Clock nicht nutzbar (pausiert, verloren, noch am Suchen oder Einrasten) oder dauert das Warten länger als eine Grenze von höchstens 30 Sekunden, startet der Song sofort, und der Zähler Songs ohne Taktstrich gestartet steigt. Mit Sofort startet er in dem Moment, in dem er gewählt wird. Den Song zu wählen, der schon läuft, tut nichts, ein prellendes Pedal startet ihn also nicht neu; dafür gibt es den Befehl Song neu starten. Ein anderer Song, der innerhalb einer halben Sekunde nach der letzten Wahl gewählt wird, wird ignoriert.</p>
-<p><strong>Clips und Spalten genau auf dem Beat starten.</strong> Ein Clip oder eine Spalte, die du von Hand startest, wartet auf den nächsten Beat oder Takt der Start-Quantisierung. Ein Cue soll auf seinem eigenen Beat landen, deshalb startet er den Clip mit dieser Option (am Anfang an) sofort, auf dem Beat. Ist sie aus, folgt ein Cue der Start-Quantisierung wie deine Hand und kann bis zu einen Takt später landen.</p>
-<p><strong>Befehle.</strong> Nächster Song, Vorheriger Song, Song neu starten, Halten (die Show schreibt nichts mehr und überspringt die Cues, die fällig werden), Fortsetzen (die Show schreibt wieder), Handbewegungen zurückgeben, Nur manuell (Songs starten nur über die Knöpfe und Befehle, nicht über Auslöser oder den Timecode) und Wieder automatisch. Jeder lässt sich an eine MIDI-Note, einen Programmwechsel, einen Controller oder eine OSC-Nachricht binden, und jeder hat einen Knopf auf dem Reiter Live.</p>
-<p><strong>Was du von Hand bewegst, gewinnt.</strong> Bewegst du eine Steuerung, die die Show bewegt hat (MIDI, OSC, die Webseite oder die Oberfläche), lässt die Show diese Steuerung in Ruhe und zählt Handbewegung bemerkt. Sie bewegt sie wieder, wenn du Handbewegungen zurückgeben drückst oder wenn der nächste Song startet, außer Handbewegungen über Songs hinweg behalten, bis du sie zurückgibst ist an. Ein Trigger-Cue wird dadurch nie blockiert.</p>
-<p><strong>Wenn die Beat-Clock weg ist.</strong> Geht die Beat-Quelle verloren, die eingerastet war, laufen die Cues eine Zeit lang auf der freien Uhr weiter, die du einstellst: Anhalten, wenn die Clock weg ist (am Anfang 20 Sekunden, 0 bis 300). Danach zeigt der Status Angehalten: die Clock ist weg, nichts wird geschrieben, und die Cues, die fällig werden, werden übersprungen und nie verspätet abgespielt. Ohne die Clock weitermachen übernimmt die freie Uhr. Kommt die Clock zurück, richtet die Show ihre Position neu aus und macht ohne einen Stoß verspäteter Cues weiter. Eine Clock, die zwei Sekunden lang vom DJ-Beat abweicht, zeigt eine Warnung und ändert nichts. Ein PC, der in der Netzwerk-Synchronisation einem anderen folgt, hält die Show an, wie die Zeitleiste und die Ereignisregeln.</p>
-<p><strong>Sprünge.</strong> Springt die Beat-Clock oder springt der DJ weit in einen Titel, sodass in einem Bild mehr als eine halbe Sekunde Musik vergeht, werden die Cues dazwischen übersprungen und unter Nach einem Sprung übersprungene Cues gezählt, und ein Sprung zurück spielt sie ab dort wieder ab. Nichts wird als Stoß abgespielt: Höchstens 16 Cues lösen in einem Bild aus.</p>
-<p><strong>Das Protokoll.</strong> Der Reiter Protokoll zeigt die Zähler und was die Show getan hat, das Neueste zuerst: gewählte und gestartete Songs, ausgeführte Cues, Cues im Probelauf, übersprungene, abgelehnte oder von einer Hand blockierte, Sprünge, die Clock verloren und zurück und die Zeit, die das Fenster zum Zeichnen braucht. Nach dem Schließen des Programms bleibt nichts erhalten.</p>
-<p><strong>Speichern.</strong> Die Sets werden eine halbe Sekunde nach einer Änderung in <code>djshow.json</code> im Datenordner gespeichert und wenn das Programm schließt. Eine Datei, die nicht gelesen werden kann, bleibt als <code>djshow.json.damaged</code> erhalten, und das Programm startet ohne Sets. Die Sets sind nicht Teil von Presets oder Show-Paketen. Die Kommandozeilenprüfung <code>NyrexVJ --djshow-selftest</code> lässt die Show mit der echten Engine und einer simulierten Clock laufen. Einzelheiten, die Grenzen, die Messungen und was nicht getestet wurde stehen in docs/adr/0070 des Projekts.</p>
+<p>Die DJ-Show-Automation folgt einem DJ-Set. Jeder Song bekommt einen Auslöser, den du aussuchst, und ein Cue-Set: eine Liste von Reglern, die sich auf bestimmten Beats bewegen, gezählt ab dem Start des Songs. Sie ist aus, bis du sie einschaltest.</p>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>NyrexVJ erkennt keine Musik. Ein Song startet, weil du seinen Knopf drückst, weil sein Auslöser kommt, weil der Titel des Tracks passt oder weil der Timecode in seinem Fenster liegt. Ein ähnliches Tempo startet nie einen Song, es wird nur als Hinweis gezeigt.</p></aside>
+<h3 id="dj-show-first"><a class="anchor" href="#dj-show-first" aria-label="Link">#</a>Ein Set einrichten</h3>
+<ol><li>Wähl Zeitleiste, DJ-Show-Automation.... Das Fenster hat die Reiter Live, Sets und Protokoll.</li><li>Klick unter Sets auf Neues Set, dann auf Song hinzufügen. Gib einen Namen ein.</li><li>Klick auf Cue-Set hinzufügen. Geh den Song durch und setz mit Cue bei diesem Beat hinzufügen Cues: ein Beat, eine Steuerung und ein Wert.</li><li>Such beim Song das Cue-Set aus.</li><li>Gib dem Song einen Auslöser, siehe Tabelle unten. MIDI- oder OSC-Nachricht lernen wartet auf die nächste Nachricht deines Controllers. OSC-Auslöser hinzufügen, Titel-Auslöser hinzufügen und Timecode-Fenster hinzufügen machen einen, den du eintippst.</li><li>Schau auf die Prüfungen unter den Listen. Sie nennen Songs ohne Auslöser, doppelte Auslöser und Cues auf fehlenden Steuerungen.</li><li>Wähl es unter Live als Aktives Set und stell Show laufen lassen auf Probelauf. Starte die Songs und schau ins Protokoll.</li><li>Stell Show laufen lassen auf Live.</li></ol>
+<p>Der Modus und das Set bleiben gespeichert. Hast du das Programm in Live geschlossen, startet es wieder in Live.</p>
+<h3 id="dj-show-triggers"><a class="anchor" href="#dj-show-triggers" aria-label="Link">#</a>Auslöser für einen Song</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Auslöser</th><th scope="col">So funktioniert er</th></tr></thead><tbody><tr><td>MIDI</td><td>Eine Note, ein Programmwechsel oder ein Controller ab dem Wert 64, auf einem Kanal oder auf jedem Kanal</td></tr><tr><td>OSC</td><td>Eine Adresse, zum Beispiel <code>/show/song1</code>. Eine Nachricht mit dem Wert 0 tut nichts</td></tr><tr><td>Timecode-Fenster</td><td>Von einer Sekunde des Timecodes bis zu einer anderen</td></tr><tr><td>Tracktitel enthält</td><td>Startet, wenn der Titel des laufenden Tracks deinen Text enthält. Groß- und Kleinschreibung ist egal</td></tr><tr><td>Knopf</td><td>Jeder Song hat einen Knopf auf dem Reiter Live</td></tr></tbody></table></div>
+<p>Ein Song hat bis zu vier Auslöser.</p>
+<p>Der Tracktitel kommt aus einer Textdatei oder über OSC. Viele Now-Playing-Tools für DJ-Software schreiben den aktuellen Track in eine Datei. Trag diese Datei unter Tracktitel ein, dann liest NyrexVJ einmal pro Sekunde ihre erste Zeile. Über OSC schickst du den Titel als Text an <code>/nyrexvj/dj/title</code>. Pro DJ Link liefert nur Beats und Tempo, und StageLinq liefert der DJ-Show nichts.</p>
+<h3 id="dj-show-start"><a class="anchor" href="#dj-show-start" aria-label="Link">#</a>Wann ein Song startet</h3>
+<ul><li><strong>Am nächsten Takt:</strong> Der Song wartet auf den nächsten Takt der Beat-Clock und zählt seine Beats von dort. Ist die Clock nicht brauchbar oder würde das Warten länger als 30 Sekunden dauern, startet er sofort.</li><li><strong>Sofort:</strong> Der Song startet in dem Moment, in dem er gewählt wird.</li><li>Der Song, der schon läuft, startet nicht noch einmal. Dafür gibt es den Befehl Song neu starten. Ein zweiter Song innerhalb einer halben Sekunde wird ignoriert, ein prellendes Pedal macht also nichts kaputt.</li><li><strong>Clips und Spalten genau auf dem Beat starten</strong> (am Anfang an) lässt einen Cue auf seinem eigenen Beat landen. Ohne diese Option folgt er der Start-Quantisierung wie deine Hand und kann bis zu einen Takt später kommen.</li></ul>
+<h3 id="dj-show-commands"><a class="anchor" href="#dj-show-commands" aria-label="Link">#</a>Befehle</h3>
+<p>Jeder Befehl hat einen Knopf unter Live. Unter Sets gibt ihm Befehl hinzufügen: Auslöser lernen einen eigenen MIDI- oder OSC-Auslöser, zum Beispiel ein Pedal für den nächsten Song.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Befehl</th><th scope="col">Was er macht</th></tr></thead><tbody><tr><td>Nächster Song, Vorheriger Song, Song neu starten</td><td>Geht durch das Set</td></tr><tr><td>Halten</td><td>Schreibt nichts mehr. Fällige Cues werden übersprungen</td></tr><tr><td>Fortsetzen</td><td>Schreibt wieder</td></tr><tr><td>Handbewegungen zurückgeben</td><td>Die Show darf die Regler wieder bewegen, die du bewegt hast</td></tr><tr><td>Nur manuell</td><td>Songs starten nur über Knöpfe und Befehle</td></tr><tr><td>Wieder automatisch</td><td>Auslöser und Timecode zählen wieder</td></tr></tbody></table></div>
+<h3 id="dj-show-hand"><a class="anchor" href="#dj-show-hand" aria-label="Link">#</a>Deine Hand und die Show</h3>
+<p>Bewegst du einen Regler, den die Show bewegt hat, lässt sie ihn in Ruhe. Sie nimmt ihn wieder, wenn du Handbewegungen zurückgeben drückst oder wenn der nächste Song startet. Willst du ihn länger behalten, setz das Häkchen Handbewegungen über Songs hinweg behalten, bis du sie zurückgibst. Ein Cue, der einen Clip oder eine Spalte startet, wird nie blockiert.</p>
+<h3 id="dj-show-lost"><a class="anchor" href="#dj-show-lost" aria-label="Link">#</a>Wenn die Beat-Clock weg ist</h3>
+<p>Die Cues laufen mit dem letzten Tempo so lange weiter, wie unter Anhalten, wenn die Clock weg ist (s) steht, am Anfang 20 Sekunden. Danach zeigt der Status Angehalten: die Clock ist weg, und fällige Cues werden übersprungen, nie verspätet gespielt. Ohne die Clock weitermachen läuft mit der freien Uhr weiter. Kommt die Clock zurück, findet die Show ihre Stelle wieder, ohne viele Cues auf einmal nachzuholen.</p>
+<p>Springt der DJ weit im Track, werden die Cues dazwischen übersprungen. Ein Sprung zurück spielt sie von dort noch einmal.</p>
+<h3 id="dj-show-limits"><a class="anchor" href="#dj-show-limits" aria-label="Link">#</a>Grenzen und Speichern</h3>
+<p>Es ist Platz für 16 Sets. Ein Set hat bis zu 64 Songs, 32 Cue-Sets mit je 256 Cues und 16 Befehle. Das Tempo darf ein Cue nicht bewegen. Ein Set lässt sich in eine Datei exportieren und wieder importieren. Ein Import bekommt einen freien Namen und wird nie von selbst eingeschaltet.</p>
+<p>Die Sets liegen in <code>djshow.json</code> im Datenordner. Sie gehören nicht zu Presets oder Show-Paketen. Eine kaputte Datei bleibt als <code>djshow.json.damaged</code> liegen. Das Protokoll ist nach dem Schließen wieder leer. Einzelheiten stehen in docs/adr/0070 des Projekts.</p>
 <nav class="pager" aria-label="Pager"><a class="prev" href="sync.html"><small>Zurück</small><span>Show-Sync und Timecode</span></a><a class="next" href="show-tools.html"><small>Weiter</small><span>Mehr Kontrolle für große Shows</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
@@ -343,10 +453,10 @@
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

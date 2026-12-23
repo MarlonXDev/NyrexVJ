@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Ausgänge, Mapping und OBS - NyrexVJ-Handbuch</title>
-<meta name="description" content="Spout gibt das fertige Bild unter Windows ohne Bildschirmaufnahme an OBS weiter. Du richtest es einmal in diesen Schritten ein.">
+<title>Ausgaben, Mapping und OBS - NyrexVJ-Handbuch</title>
+<meta name="description" content="Eine Ausgabe ist ein Fenster mit dem fertigen Bild für einen Projektor, eine LED-Wand oder ein anderes Programm.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,56 +19,45 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/outputs.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/outputs.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -76,40 +65,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html" aria-current="page">Ausgänge, Mapping und OBS</a>
-<ul><li><a href="#obs">Das Bild an OBS schicken</a></li><li><a href="#video-routing">Video-Routing</a></li><li><a href="#output-windows">Ausgabefenster</a></li><li><a href="#minimized">Wenn das Fenster minimiert oder bewegt wird</a></li><li><a href="#test-pattern">Testbild</a></li><li><a href="#driver-reset">Wenn der Grafiktreiber zurückgesetzt wird</a></li><li><a href="#slices">Slices und Bildausschnitt</a></li><li><a href="#slice-layouts">Slice-Layouts</a></li><li><a href="#warp-masks">Ecken, Verzerrung und Masken</a></li><li><a href="#blending">Kantenüberblendung und Farbe</a></li><li><a href="#arrange">Mehrere Projektoren auf einmal</a></li><li><a href="#spatial">3D-Mapping auf Flächen</a></li><li><a href="#spatial-room">Den Raum beschreiben</a></li><li><a href="#spatial-calibrate">Von Hand kalibrieren</a></li><li><a href="#spatial-limits">Gut zu wissen</a></li><li><a href="#venues">Venue-Setups</a></li><li><a href="#ndi-output">NDI pro Ausgang</a></li><li><a href="#frame-lock">Frame-Lock und Verzögerung</a></li><li><a href="#output-network">Das Bild über das Netzwerk senden</a></li><li><a href="#output-backup">Reserve-Ausgang und Ausfallschutz</a></li><li><a href="#output-alpha">Transparenz auf Ausgängen</a></li><li><a href="#outputs-tried">Was nie ausprobiert wurde</a></li></ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html" aria-current="page">Ausgaben, Mapping und OBS</a>
+<ul><li><a href="#obs">Das Bild an OBS schicken</a></li><li><a href="#video-routing">Video-Routing</a></li><li><a href="#output-windows">Ausgabefenster</a></li><li><a href="#minimized">Wenn das Fenster minimiert oder verschoben wird</a></li><li><a href="#test-pattern">Testbild</a></li><li><a href="#driver-reset">Wenn sich der Grafiktreiber zurücksetzt</a></li><li><a href="#slices">Slices und Bildausschnitt</a></li><li><a href="#output-editor">Mehr Werkzeuge im Ausgabe-Editor</a></li><li><a href="#polygon-slices">Polygon-Slices und virtuelle Screens</a></li><li><a href="#slice-layouts">Slice-Layouts</a></li><li><a href="#warp-masks">Ecken, Verzerrung und Masken</a></li><li><a href="#blending">Kantenüberblendung und Farbe</a></li><li><a href="#arrange">Mehrere Projektoren auf einmal</a></li><li><a href="#spatial">3D-Mapping auf Flächen</a></li><li><a href="#dome">Kuppel: ein Fulldome-Bild auf einer Halbkugel</a></li><li><a href="#venues">Venue-Setups</a></li><li><a href="#ndi-output">NDI und Spout pro Ausgabe</a></li><li><a href="#omt">OMT: Video über das Netzwerk ohne NDI</a></li><li><a href="#virtual-webcam">Virtuelle Webcam</a></li><li><a href="#frame-lock">Frame-Lock und Verzögerung</a></li><li><a href="#output-network">Das Bild über das Netzwerk schicken</a></li><li><a href="#output-backup">Ersatz-Ausgabe und Übernahme</a></li><li><a href="#output-alpha">Transparenz auf Ausgaben</a></li><li><a href="#outputs-tried">Was nie ausprobiert wurde</a></li></ul>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -117,27 +128,49 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,42 +178,30 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -188,40 +209,62 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html" aria-current="page">Ausgänge, Mapping und OBS</a>
-<ul><li><a href="#obs">Das Bild an OBS schicken</a></li><li><a href="#video-routing">Video-Routing</a></li><li><a href="#output-windows">Ausgabefenster</a></li><li><a href="#minimized">Wenn das Fenster minimiert oder bewegt wird</a></li><li><a href="#test-pattern">Testbild</a></li><li><a href="#driver-reset">Wenn der Grafiktreiber zurückgesetzt wird</a></li><li><a href="#slices">Slices und Bildausschnitt</a></li><li><a href="#slice-layouts">Slice-Layouts</a></li><li><a href="#warp-masks">Ecken, Verzerrung und Masken</a></li><li><a href="#blending">Kantenüberblendung und Farbe</a></li><li><a href="#arrange">Mehrere Projektoren auf einmal</a></li><li><a href="#spatial">3D-Mapping auf Flächen</a></li><li><a href="#spatial-room">Den Raum beschreiben</a></li><li><a href="#spatial-calibrate">Von Hand kalibrieren</a></li><li><a href="#spatial-limits">Gut zu wissen</a></li><li><a href="#venues">Venue-Setups</a></li><li><a href="#ndi-output">NDI pro Ausgang</a></li><li><a href="#frame-lock">Frame-Lock und Verzögerung</a></li><li><a href="#output-network">Das Bild über das Netzwerk senden</a></li><li><a href="#output-backup">Reserve-Ausgang und Ausfallschutz</a></li><li><a href="#output-alpha">Transparenz auf Ausgängen</a></li><li><a href="#outputs-tried">Was nie ausprobiert wurde</a></li></ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html" aria-current="page">Ausgaben, Mapping und OBS</a>
+<ul><li><a href="#obs">Das Bild an OBS schicken</a></li><li><a href="#video-routing">Video-Routing</a></li><li><a href="#output-windows">Ausgabefenster</a></li><li><a href="#minimized">Wenn das Fenster minimiert oder verschoben wird</a></li><li><a href="#test-pattern">Testbild</a></li><li><a href="#driver-reset">Wenn sich der Grafiktreiber zurücksetzt</a></li><li><a href="#slices">Slices und Bildausschnitt</a></li><li><a href="#output-editor">Mehr Werkzeuge im Ausgabe-Editor</a></li><li><a href="#polygon-slices">Polygon-Slices und virtuelle Screens</a></li><li><a href="#slice-layouts">Slice-Layouts</a></li><li><a href="#warp-masks">Ecken, Verzerrung und Masken</a></li><li><a href="#blending">Kantenüberblendung und Farbe</a></li><li><a href="#arrange">Mehrere Projektoren auf einmal</a></li><li><a href="#spatial">3D-Mapping auf Flächen</a></li><li><a href="#dome">Kuppel: ein Fulldome-Bild auf einer Halbkugel</a></li><li><a href="#venues">Venue-Setups</a></li><li><a href="#ndi-output">NDI und Spout pro Ausgabe</a></li><li><a href="#omt">OMT: Video über das Netzwerk ohne NDI</a></li><li><a href="#virtual-webcam">Virtuelle Webcam</a></li><li><a href="#frame-lock">Frame-Lock und Verzögerung</a></li><li><a href="#output-network">Das Bild über das Netzwerk schicken</a></li><li><a href="#output-backup">Ersatz-Ausgabe und Übernahme</a></li><li><a href="#output-alpha">Transparenz auf Ausgaben</a></li><li><a href="#outputs-tried">Was nie ausprobiert wurde</a></li></ul>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -229,126 +272,200 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Ausgabe und Aufnahme</p>
-<h1>Ausgänge, Mapping und OBS</h1>
-<p class="meta">Kapitel 30 von 47 &middot; 26 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#obs">Das Bild an OBS schicken</a><a href="#video-routing">Video-Routing</a><a href="#output-windows">Ausgabefenster</a><a href="#minimized">Wenn das Fenster minimiert oder bewegt wird</a><a href="#test-pattern">Testbild</a><a href="#driver-reset">Wenn der Grafiktreiber zurückgesetzt wird</a><a href="#slices">Slices und Bildausschnitt</a><a href="#slice-layouts">Slice-Layouts</a><a href="#warp-masks">Ecken, Verzerrung und Masken</a><a href="#blending">Kantenüberblendung und Farbe</a><a href="#arrange">Mehrere Projektoren auf einmal</a><a href="#spatial">3D-Mapping auf Flächen</a><a href="#venues">Venue-Setups</a><a href="#ndi-output">NDI pro Ausgang</a><a href="#frame-lock">Frame-Lock und Verzögerung</a><a href="#output-network">Das Bild über das Netzwerk senden</a><a href="#output-backup">Reserve-Ausgang und Ausfallschutz</a><a href="#output-alpha">Transparenz auf Ausgängen</a><a href="#outputs-tried">Was nie ausprobiert wurde</a></nav>
+<p class="crumb"><a href="index.html">Handbuch</a> / Ausgabe und Streaming</p>
+<h1>Ausgaben, Mapping und OBS</h1>
+<p class="meta">Kapitel 26 von 60 &middot; 22 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#obs">Das Bild an OBS schicken</a><a href="#video-routing">Video-Routing</a><a href="#output-windows">Ausgabefenster</a><a href="#minimized">Wenn das Fenster minimiert oder verschoben wird</a><a href="#test-pattern">Testbild</a><a href="#driver-reset">Wenn sich der Grafiktreiber zurücksetzt</a><a href="#slices">Slices und Bildausschnitt</a><a href="#output-editor">Mehr Werkzeuge im Ausgabe-Editor</a><a href="#polygon-slices">Polygon-Slices und virtuelle Screens</a><a href="#slice-layouts">Slice-Layouts</a><a href="#warp-masks">Ecken, Verzerrung und Masken</a><a href="#blending">Kantenüberblendung und Farbe</a><a href="#arrange">Mehrere Projektoren auf einmal</a><a href="#spatial">3D-Mapping auf Flächen</a><a href="#dome">Kuppel: ein Fulldome-Bild auf einer Halbkugel</a><a href="#venues">Venue-Setups</a><a href="#ndi-output">NDI und Spout pro Ausgabe</a><a href="#omt">OMT: Video über das Netzwerk ohne NDI</a><a href="#virtual-webcam">Virtuelle Webcam</a><a href="#frame-lock">Frame-Lock und Verzögerung</a><a href="#output-network">Das Bild über das Netzwerk schicken</a><a href="#output-backup">Ersatz-Ausgabe und Übernahme</a><a href="#output-alpha">Transparenz auf Ausgaben</a><a href="#outputs-tried">Was nie ausprobiert wurde</a></nav>
+<p>Eine Ausgabe ist ein Fenster mit dem fertigen Bild für einen Projektor, eine LED-Wand oder ein anderes Programm. Dieses Kapitel behandelt die Wege aus NyrexVJ hinaus: OBS, Ausgabefenster, Slices und Mapping für Projektoren, NDI und OMT fürs Netzwerk und was du gegen Verzögerung tust. Dazu passen: <a href="projector-led.html">Projektor oder LED-Wand</a>, <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>, <a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Du willst</th><th scope="col">Dann geh zu</th></tr></thead><tbody><tr><td>In eine VRChat-Welt streamen</td><td><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a></td></tr><tr><td>Das Bild auf einem Projektor oder einer LED-Wand zeigen</td><td><a href="projector-led.html">Projektor oder LED-Wand</a></td></tr><tr><td>Mehrere Bildschirme einer Welt aus einem Bild füllen</td><td><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a></td></tr><tr><td>Alles zu einem einzelnen Teil</td><td>Die Abschnitte hier unten</td></tr></tbody></table></div>
 <h2 id="obs"><a class="anchor" href="#obs" aria-label="Link">#</a>Das Bild an OBS schicken</h2>
-<p>Spout gibt das fertige Bild unter Windows ohne Bildschirmaufnahme an OBS weiter. Du richtest es einmal in diesen Schritten ein.</p>
-<ol><li>Hak in NyrexVJ im Menü Ausgabe oder unter Einstellungen, Ausgabe Per Spout an OBS senden an und wähl einen Sendernamen.</li><li>Installiere in OBS einmalig das obs-spout2-plugin.</li><li>Füge eine Quelle namens Spout2 Capture hinzu und wähl den Sender aus der Liste.</li></ol>
-<p>Spout funktioniert nur unter Windows. Das Ausgabefenster mit einer Fensteraufnahme in OBS bleibt eine Alternative, ebenso NDI. Über NDI senden im Menü Ausgabe schickt das Hauptbild über das Netzwerk an OBS mit NDI-Plugin, Resolume, vMix oder den NDI Studio Monitor.</p>
-<p>Der Sendername ist frei wählbar. Während der Sender startet, steht auf der Seite Sender wird gestartet... und dann Sendet als mit dem Namen. Drück Enter im Namensfeld, um den Sender unter einem neuen Namen neu zu starten. Die Schaltfläche OBS-Spout-Plugin öffnet die Seite des Plugins. Waren Spout oder NDI des Hauptbilds an, als du NyrexVJ geschlossen hast, starten sie beim nächsten Start von selbst wieder. Die Netzwerk-Ausgabe tut das nie.</p>
-<p>Spout und NDI des Hauptbilds tragen die Komposition oder die Ebene, die du unter Video-Routing wählst. Sie tragen nicht, was ein gemapptes Ausgabefenster zeigt, und es gibt kein Spout pro Ausgang. Für das gemappte Bild nimm NDI pro Ausgang. Bisher hat kein Test Spout auf einem echten Windows-Computer laufen lassen.</p>
+<h3 id="obs-spout"><a class="anchor" href="#obs-spout" aria-label="Link">#</a>Unter Windows mit Spout</h3>
+<p>Spout reicht das fertige Bild ohne Bildschirmaufnahme und fast ohne Last an OBS weiter.</p>
+<ol><li>Hak in NyrexVJ im Menü Ausgabe oder unter Einstellungen, Ausgabe Per Spout an OBS senden an und wähl einen Sendernamen. Die Seite sagt dann Sendet als und den Namen.</li><li>Installier in OBS einmal das obs-spout2-plugin. Der Knopf OBS-Spout-Plugin öffnet seine Seite.</li><li>Füg in OBS eine Quelle namens Spout2 Capture hinzu und wähl den Sender aus der Liste.</li></ol>
+<h3 id="obs-other"><a class="anchor" href="#obs-other" aria-label="Link">#</a>Andere Wege</h3>
+<ul><li><strong>NDI.</strong> Über NDI senden im Menü Ausgabe schickt das Hauptbild über das Netzwerk, an OBS mit dem NDI-Plugin, an Resolume, vMix oder NDI Studio Monitor. Das geht auf jedem System und auch von einem Computer zum anderen.</li><li><strong>Fensteraufnahme.</strong> Öffne das Ausgabefenster und nimm es in OBS auf. Das geht immer, kostet aber mehr.</li></ul>
+<p>Spout und NDI des Hauptbilds starten beim nächsten Mal wieder, wenn sie beim Schließen von NyrexVJ an waren. Sie enthalten die Komposition oder die Ebene, die du unter <a href="outputs.html#video-routing">Video-Routing</a> wählst, nicht das Mapping eines Ausgabefensters. Für das gemappte Bild hat jede Ausgabe ihr eigenes Spout (Windows) und NDI, siehe <a href="outputs.html#ndi-output">NDI und Spout pro Ausgabe</a>.</p>
 <h2 id="video-routing"><a class="anchor" href="#video-routing" aria-label="Link">#</a>Video-Routing</h2>
-<p>Ausgabe, Video-Routing öffnet ein Fenster, das zeigt, was als Quelle dienen kann und wer es benutzt. Ein Routing-Clip spielt das Bild einer anderen Ebene, mehrerer Ebenen zusammen oder des Masters in einer eigenen Ebene. Die Routing-Clips findest du in der Bibliothek unter dem Filter Routing, und du legst einen wie jeden anderen Clip in eine Zelle. Ein Routing-Clip ist eine normale Ebene: Ihre Effekte, Deckkraft, Mischmodus und Farbkorrektur wirken auf das weitergeleitete Bild.</p>
-<ul><li>Die Quellen sind Ebene 1 bis 4 (das Bild der Ebene nach ihren Effekten, vor ihrer Deckkraft und ihrem Mischmodus), Ebenen 1-2, 1-3 und 1-4 (die Mischung der ersten Ebenen nach ihrer Deckkraft und ihren Mischmodi) und Master (nach den Master-Effekten, vor Master-Pegel und Farbkorrektur).</li><li>Clips mit dem Namen Route zeigen eine Quelle desselben Bildes: Eine Ebene kann eine Ebene unter sich benutzen, und eine Ebene kann die Mischung der Ebenen unter sich benutzen. Clips mit dem Namen Feedback zeigen das vorherige Bild, können jede Quelle benutzen, sogar das eigene Bild der Ebene, und sind genau ein Bild verzögert.</li><li>Eine Wahl, die eine Schleife ergäbe, wird blockiert: Die Ebene zeichnet nichts, und das Fenster sagt Gesperrt, das wäre eine Schleife. Nimm einen Feedback-Clip, wenn du absichtlich eine Schleife willst.</li><li>Wenn die Quelle nicht läuft (leere Zelle, Bypass, Solo einer anderen Ebene), ist der Routing-Clip transparent, und das Fenster sagt es. Eine Quellebene mit Deckkraft 0 wird trotzdem gezeichnet, solange etwas sie benutzt.</li><li>Unter Bilder, die an andere Programme gehen, haben Spout, NDI und Aufnahme je eine Wahl: Master, eine der Ebenen oder die ersten zwei, drei oder vier Ebenen zusammen. Eine andere Quelle als Master wird als deckende Kopie in der Größe der Komposition gesendet, ohne Master-Effekte, Pegel und Farbkorrektur, und nur solange dieser Sender läuft. Läuft ihre Quelle nicht, sendet der Sender Schwarz. Die Ausgabefenster zeigen immer den Master.</li><li>Das Fenster zeigt jede Quelle mit einer kleinen Live-Vorschau, ihrer Größe, wie viele Ebenen oder Sender sie benutzen, und ihrem Speicher. Kopien entstehen auf der Grafikkarte, nie über den Prozessor, und werden etwa anderthalb Sekunden nach dem letzten Nutzer freigegeben. Der Speicher aller Kopien ist auf 512 MiB begrenzt.</li></ul>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Bei einem Übergang behält das ausgehende Deck seine eigenen Weiterleitungen, während es ausblendet, und Sender folgen dem eingehenden Deck.</p></aside>
-<aside class="note tip"><strong class="note-label">Tipp</strong><p>Um nur den Hintergrund an OBS zu schicken, wähl Ebene 1 für Spout und lass die Ausgabefenster auf dem Master.</p></aside>
-<aside class="note warning"><strong class="note-label">Warnung</strong><p>Video-Routing wurde nur mit einem Software-Renderer getestet. Probier eine Show, die mehrere Ebenen weiterleitet, auf deinem eigenen Rechner und deiner Grafikkarte aus, und beobachte den Grafikspeicher, bevor du dich darauf verlässt.</p></aside>
+<p>Ein Route-Clip spielt das Bild einer anderen Ebene, mehrerer Ebenen zusammen oder des Masters in einer eigenen Ebene. So benutzt du ein Bild zweimal, zum Beispiel groß im Hintergrund und klein mit einem Effekt davor.</p>
+<ol><li>Öffne die Bibliothek, Filter Routing, und leg einen Route-Clip in eine Zelle.</li><li>Spiel ihn wie jeden anderen Clip. Seine Effekte, Deckkraft, Mischmodus und Farbkorrektur wirken auf das geroutete Bild.</li><li>Ausgabe, Video-Routing... zeigt jede Quelle mit einer kleinen Live-Vorschau und wer sie benutzt.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Clip</th><th scope="col">Was er zeigt</th></tr></thead><tbody><tr><td>Route: eine Ebene</td><td>Das Bild der Ebene nach ihren Effekten, vor Deckkraft und Mischmodus</td></tr><tr><td>Route: die ersten Ebenen zusammen</td><td>Die Mischung dieser Ebenen</td></tr><tr><td>Route: Master</td><td>Das Bild nach den Master-Effekten, vor Master-Pegel und Farbkorrektur</td></tr><tr><td>Feedback</td><td>Dieselben Quellen, aber ein Bild später. Eine Ebene kann sogar ihr eigenes Bild benutzen</td></tr></tbody></table></div>
+<ul><li>Eine Wahl, die eine Schleife ergäbe, wird gesperrt. Die Ebene zeichnet nichts, und das Fenster sagt Gesperrt, das wäre eine Schleife. Nimm einen Feedback-Clip, wenn du mit Absicht eine Schleife willst.</li><li>Läuft die Quelle nicht, ist der Route-Clip durchsichtig.</li></ul>
+<h3 id="video-routing-send"><a class="anchor" href="#video-routing-send" aria-label="Link">#</a>Nur eine Ebene an OBS schicken</h3>
+<p>Unter Bilder, die an andere Programme gehen, haben Spout, NDI und Aufnahme je eine Wahl: Master, eine Ebene, die ersten Ebenen zusammen oder Ausgewählte Ebene. Alles außer Master geht ohne Master-Effekte, Pegel und Farbkorrektur hinaus. Die Ausgabefenster zeigen immer den Master. Fügst du Ebenen ein, entfernst oder verschiebst du sie, folgt die Wahl ihrer Ebene.</p>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Soll OBS nur den Hintergrund bekommen, wähl für Spout Ebene 1 und lass die Ausgabefenster auf dem Master.</p></aside>
 <h2 id="output-windows"><a class="anchor" href="#output-windows" aria-label="Link">#</a>Ausgabefenster</h2>
-<p>Einstellungen, Ausgabe hat einen Tab für jeden von bis zu vier Ausgängen. Ausgang 1 ist immer in Benutzung, die Ausgänge 2 bis 4 schaltest du mit Diesen Ausgang verwenden ein. Jeder Ausgang hat sein eigenes Display, Öffnen und Schließen, Vollbild oder Fenster und ein Testbild. Öffnen, Alle öffnen und der Menüeintrag Ausgabe, Ausgabefenster öffnen öffnen immer ein normales Fenster mit Titelleiste und den Knöpfen zum Minimieren, Maximieren und Schließen, ein Stück unterhalb und rechts vom Hauptfenster, auch wenn der Ausgang beim letzten Mal im Vollbild war. Zieh es wie jedes andere Fenster auf einen beliebigen Bildschirm. Die einzige Ausnahme ist das Fenster, das zusammen mit dem Programm aufgeht (Einstellungen, Allgemein, Ausgabefenster beim Start öffnen): Es kommt so zurück, wie es war, also im Vollbild auf seinem Display, wenn es im Vollbild war. Im Hauptfenster schaltet <code>F11</code> alle offenen Ausgänge auf Vollbild, jeden auf dem für ihn gewählten Display, und zurück. In einem Ausgabefenster macht <code>F11</code> genau dieses Fenster auf dem Bildschirm zum Vollbild, auf dem es gerade liegt, du kannst es also vorher auf einen Projektor ziehen. <code>Esc</code> verlässt das Vollbild. Ein Ausgang im Vollbild bleibt vor seinem Bildschirm, wenn du ein anderes Fenster anklickst. Das wurde unter Linux mit einem Fenstermanager ausprobiert und nicht unter Windows. Zwei Ausgänge auf demselben Display bekommen eine Warnung, weil sie übereinander lägen. Alle öffnen und Alle schließen sowie Vollbild und Fenster über den Tabs wirken auf jeden Ausgang. Ein Fenster, das nicht im Vollbild ist, lässt sich frei verschieben und in der Größe ändern und behält seinen Platz, solange NyrexVJ läuft.</p>
-<p>Ein Ausgang merkt sich sein Display nicht nur per Nummer, sondern auch per Name und Größe, und findet es deshalb wieder, wenn sich die Reihenfolge deiner Displays ändert. Verschwindet ein Display, während ein Ausgang darauf im Vollbild läuft (ein Beamer verliert den Strom, ein Kabel fällt heraus), verlässt das Ausgabefenster den Vollbildmodus und wartet in einem Fenster, die Statusleiste zeigt orange Ausgabe-Bildschirm fehlt und eine Meldung erscheint. NyrexVJ schiebt einen Vollbild-Ausgang nie von selbst auf ein anderes Display. Ist das Display wieder da, geht das Fenster dort erneut in den Vollbildmodus. Die Ausgabe-Seite zeigt unter der Display-Liste orange Bildschirm fehlt und behält die Einstellung, ein nur kurz ausgeschaltetes Display ist danach also noch gewählt. Ein Fenster, das nicht im Vollbild sein soll, bleibt unberührt. Zwei Displays desselben Modells haben denselben Namen, deshalb vergleicht NyrexVJ zusätzlich Position, Größe und die gespeicherte Nummer. Ist nur eines der beiden angeschlossen, behält der Ausgang, dessen gespeicherte Position dazu passt, es, und der andere wartet mit Bildschirm fehlt. Passt keines genau, bekommen beide Ausgänge die Warnung Gleicher Bildschirm wie und behalten, was sie sich gemerkt haben. Venue-Setups tragen nur die Display-Nummer. Getestet wurde das, indem das einzige Display eines virtuellen X-Servers aus- und wieder eingeschaltet wurde, nicht durch das Abziehen eines echten Beamers.</p>
-<p>Die Meldungen lauten Ein Ausgabe-Bildschirm wurde getrennt. Das Fenster wartet darauf., Ein Ausgabe-Bildschirm ist wieder verbunden und, wenn zwei Ausgänge auf einem Display landen, Zwei Ausgaben liegen auf derselben Anzeige. Prüfe die Anzeige jeder Ausgabe. Ein Vollbild-Ausgang, der startet, während sein Display nicht angeschlossen ist, zählt ebenfalls als verlorenes Display. Willst du den Ausgang auf einem anderen Display haben, wähl es selbst in der Liste. Nichts davon lief unter Windows.</p>
+<p>Einstellungen, Ausgabe hat einen Reiter für jede von bis zu vier Ausgaben. Ausgabe 1 ist immer in Benutzung, die anderen schaltest du mit Diesen Ausgang verwenden ein.</p>
+<ol><li>Wähl den Bildschirm der Ausgabe.</li><li>Drück Öffnen. Das Fenster öffnet sich als normales Fenster mit Titelleiste. Zieh es dorthin, wo du es haben willst.</li><li>Drück <code>F11</code>. Im Hauptfenster schaltet das alle offenen Ausgaben auf Vollbild, jede auf dem Bildschirm, der für sie gewählt ist. In einem Ausgabefenster geht genau dieses Fenster ins Vollbild, auf dem Bildschirm, auf dem es liegt.</li><li><code>Esc</code> oder <code>F11</code> verlässt das Vollbild.</li></ol>
+<p>Alle öffnen, Alle schließen, Vollbild und Fenster über den Reitern wirken auf jede Ausgabe. Zwei Ausgaben auf demselben Bildschirm bekommen eine Warnung, weil sie übereinander liegen würden. Soll das Fenster zusammen mit dem Programm aufgehen, hak Ausgabefenster beim Start öffnen unter Einstellungen, Allgemein an. Es kommt dann so zurück, wie es war, auch im Vollbild.</p>
 <figure class="shot"><a href="../../assets/manual/de/settings-output.webp"><img src="../../assets/manual/de/settings-output.webp" width="874" height="584" loading="lazy" alt="Die Seite Ausgabe in den Einstellungen"></a><figcaption>Die Seite Ausgabe in den Einstellungen</figcaption></figure>
-<h2 id="minimized"><a class="anchor" href="#minimized" aria-label="Link">#</a>Wenn das Fenster minimiert oder bewegt wird</h2>
-<p>Das Bild bleibt nicht stehen, wenn du das Hauptfenster minimierst. Die Engine und jede Ausgabe (die Ausgabefenster, Spout, NDI, die Aufnahme, der Netzwerk-Sync, MIDI und OSC) laufen weiter; nur die Oberfläche wird nicht gezeichnet, das spart Arbeit. Unter Windows läuft außerdem eine eigene Schleife des Systems, solange du das Fenster ziehst, seine Größe änderst oder ein Menü offen hältst, und die Schleife des Programms steht in dieser Zeit still. Seit 0.78.1 hängt sich NyrexVJ über das Fenster selbst in diese Schleife (ein Zeitgeber des Fensters und die Nachrichten über seine Position) und hält die Engine am Laufen, die Ausgaben gefüttert und die Oberfläche gezeichnet, höchstens alle 4 Millisekunden. Nach jeder solchen Schleife steht im Protokoll (<code>nyrexvj.log</code>) eine Zeile wie <code>Window move or menu loop: 214 frames in 3.40 s, longest gap 31 ms</code>. Der Windows-Teil wurde von den Build-Servern übersetzt, aber noch nicht auf einem echten Windows-PC ausgeführt. Bleibt eine Ausgabe stehen, während du das Fenster bewegst, sag es den Maintainern und hänge diese Zeile an.</p>
+<h3 id="output-window-more"><a class="anchor" href="#output-window-more" aria-label="Link">#</a>Mehr für jede Ausgabe</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Was sie macht</th></tr></thead><tbody><tr><td>Einfrieren</td><td>Hält das Bild dieser Ausgabe, während du etwas änderst</td></tr><tr><td>Helligkeitsgrenze</td><td>Hält jede Farbe dieser Ausgabe unter einem Wert</td></tr><tr><td>Testbild</td><td>Zeigt ein Raster statt des Bildes, siehe <a href="outputs.html#test-pattern">Testbild</a></td></tr><tr><td>Bildrate in den Ausgabefenstern</td><td>Im Menü Ausgabe. Zeigt die Bildrate auf der Ausgabe, gut für einen Test</td></tr><tr><td>Nummer jedes Ausgangs zeigen</td><td>Im Menü Ausgabe oder mit <code>Strg+Umschalt+I</code>. Zeigt auf jedem Bildschirm, welche Ausgabe er ist</td></tr><tr><td>Anzeigeinfo</td><td>Name, Größe und die Bildgrößen, die der Bildschirm anbietet</td></tr></tbody></table></div>
+<p><code>Strg+Umschalt+D</code> schließt alle Ausgaben auf einmal.</p>
+<h3 id="output-display-lost"><a class="anchor" href="#output-display-lost" aria-label="Link">#</a>Wenn ein Bildschirm verschwindet</h3>
+<p>Eine Ausgabe merkt sich ihren Bildschirm über Name, Größe und Nummer, sie findet ihn also wieder, wenn sich die Reihenfolge deiner Bildschirme ändert. Verliert ein Projektor den Strom oder fällt ein Kabel heraus, verlässt die Ausgabe das Vollbild und wartet in einem Fenster. Die Statusleiste zeigt in Orange Ausgabe-Bildschirm fehlt. NyrexVJ schiebt eine Vollbild-Ausgabe nie von selbst auf einen anderen Bildschirm. Ist der Bildschirm zurück, geht das Fenster dort wieder ins Vollbild.</p>
+<p>Zwei Bildschirme desselben Modells heißen gleich. Wird der falsche genommen, bekommen beide die Warnung Gleicher Bildschirm wie, und du wählst in der Liste den richtigen.</p>
+<h2 id="minimized"><a class="anchor" href="#minimized" aria-label="Link">#</a>Wenn das Fenster minimiert oder verschoben wird</h2>
+<p>Das Bild bleibt nicht stehen, wenn du das Hauptfenster minimierst. Die Engine und jede Ausgabe laufen weiter: die Ausgabefenster, Spout, NDI, die Aufnahme, der Netzwerk-Sync, MIDI und OSC. Nur die Oberfläche wird nicht gezeichnet, das spart Arbeit.</p>
+<p>Unter Windows laufen die Ausgaben auch weiter, während du das Fenster ziehst, seine Größe änderst oder ein Menü offen hältst. Danach steht im Protokoll eine Zeile mit der längsten Lücke. Bleibt eine Ausgabe beim Verschieben doch einmal stehen, sag den Maintainern Bescheid und häng diese Zeile an.</p>
 <h2 id="test-pattern"><a class="anchor" href="#test-pattern" aria-label="Link">#</a>Testbild</h2>
-<p>Testbild im Tab eines Ausgangs zeigt statt des Bildes ein Raster mit Diagonalen, einen Kreis, ein Kreuz und einen Verlauf. Es wird mit den Slices, Ecken, der Verzerrung, den Masken und der Überblendung des Ausgangs gezeichnet, aber ohne die Farbe des Ausgangs. Nimm es, um Projektoren auszurichten, bevor die Türen aufgehen. Die Option <code>--output-pattern</code> startet NyrexVJ mit eingeschaltetem Testbild, siehe <a href="cli.html">Die Befehlszeile</a>. Sync-Balken sind ein zweites Testbild, siehe <a href="outputs.html#frame-lock">Frame-Lock und Verzögerung</a>.</p>
-<h2 id="driver-reset"><a class="anchor" href="#driver-reset" aria-label="Link">#</a>Wenn der Grafiktreiber zurückgesetzt wird</h2>
-<p>Unter Einstellungen, Leistung, Grafiktreiber ist die Option Grafiktreiber-Resets erkennen standardmäßig aus und gilt beim nächsten Start. Ist sie an, speichert NyrexVJ die Sitzung und startet sich nach einem Reset des Grafiktreibers selbst neu. Es gibt keine Grenze für Neustarts hintereinander, ein Treiber, der gleich nach jedem Start einen Reset meldet, lässt das Programm also immer wieder neu starten. Siehe <a href="performance.html#perf-memory">Leistung</a>. Ob die Treiber der drei Hersteller die Option mit mehreren Ausgabefenstern annehmen, ist nicht bekannt, und ein echter Reset wurde nie ausgelöst.</p>
+<p>Testbild im Reiter einer Ausgabe zeigt statt des Bildes ein Raster mit Diagonalen, einen Kreis, ein Kreuz und einen Verlauf. Es wird mit den Slices, Ecken, der Verzerrung, den Masken und der Überblendung der Ausgabe gezeichnet, aber ohne die Farbe der Ausgabe. Nimm es, um Projektoren auszurichten, bevor die Türen aufgehen. Die Option <code>--output-pattern</code> startet NyrexVJ mit eingeschaltetem Testbild, siehe <a href="cli.html">Die Befehlszeile</a>. Sync-Balken sind ein zweites Testbild, siehe <a href="outputs.html#frame-lock">Frame-Lock und Verzögerung</a>.</p>
+<h2 id="driver-reset"><a class="anchor" href="#driver-reset" aria-label="Link">#</a>Wenn sich der Grafiktreiber zurücksetzt</h2>
+<p>Einstellungen, Leistung, Grafiktreiber hat die Option Grafiktreiber-Resets erkennen. Sie ist anfangs aus und gilt ab dem nächsten Start. Ist sie an, speichert NyrexVJ nach einem Reset des Grafiktreibers die Sitzung und startet sich selbst neu. Siehe <a href="performance.html#perf-memory">Leistung</a>.</p>
+<aside class="note warning"><strong class="note-label">Warnung</strong><p>Für Neustarts hintereinander gibt es keine Grenze. Meldet ein Treiber direkt nach jedem Start einen Reset, schalt die Option wieder aus. Probier sie zu Hause aus, bevor du dich darauf verlässt.</p></aside>
 <h2 id="slices"><a class="anchor" href="#slices" aria-label="Link">#</a>Slices und Bildausschnitt</h2>
-<p>Ein Ausgang enthält bis zu acht Slices. Ein Slice zeigt einen Teil des Bildes in einem Teil des Ausgangs. Slice hinzufügen, Duplizieren und Entfernen verwalten sie. Der Bildausschnitt legt fest, welchen Teil der Komposition ein Slice zeigt, als Links, Oben, Breite und Höhe in Prozent oder mit den Schaltflächen Ganzes Bild und den vier Hälften. So verteilst du ein Bild auf mehrere Projektoren. Ganzes Fenster füllen streckt es, Horizontal spiegeln und Vertikal spiegeln drehen es für Rückprojektion.</p>
-<p>Slices werden der Reihe nach gezeichnet, spätere über früheren. Wo ein Slice eine Maske hat, scheint der Slice darunter durch. Der erste Slice bestimmt das Fenster: Die schwarzen Balken eines Bildes mit anderem Seitenverhältnis kommen von ihm, und alle Slices teilen diesen Rahmen. Ist Ganzes Fenster füllen aus, behält das Bild seine Proportionen und bekommt schwarze Balken. Ist es an, wird das Bild über das Fenster gestreckt, was für Projektoren richtig ist. Ab dem zweiten Slice hat ein Slice einen Namen und lässt sich mit Diese Slice anzeigen ausblenden. Die Zeichenfläche zeigt die Umrisse und Namen der anderen Slices in Blau. Entfernst du den ersten Slice, wird der zweite zum ersten. Alles für diesen Ausgang zurücksetzen entfernt alle zusätzlichen Slices, die Maske und die Farbe.</p>
+<p>Eine Slice zeigt einen Teil des Bildes in einem Teil der Ausgabe. Du brauchst Slices, wenn eine Ausgabe mehrere Flächen füttert oder wenn sich mehrere Projektoren ein Bild teilen. Eine Ausgabe hat bis zu 16.</p>
+<ol><li>Öffne den Reiter der Ausgabe und drück Slice hinzufügen. Duplizieren und Entfernen stehen daneben.</li><li>Stell den Bildausschnitt ein. Das ist der Teil der Komposition, den die Slice zeigt, als Links, Oben, Breite und Höhe in Prozent oder mit den Knöpfen Ganzes Bild und den vier Hälften.</li><li>Zieh die Slice auf der Zeichenfläche an ihren Platz. Die anderen Slices siehst du dort in Blau.</li><li>Gib ihr einen Namen. Diese Slice anzeigen schaltet sie ein und aus.</li></ol>
+<ul><li><strong>Ganzes Fenster füllen</strong> streckt das Bild über das Fenster. Ist es aus, behält das Bild seine Proportionen und bekommt schwarze Balken.</li><li><strong>Horizontal spiegeln</strong> und Vertikal spiegeln drehen es für Rückprojektion um.</li><li>Spätere Slices werden über frühere gezeichnet. Wo eine Slice eine Maske hat, scheint die darunter durch.</li><li>Die erste Slice bestimmt den Rahmen des Fensters. Entfernst du sie, wird die zweite zur ersten.</li><li><strong>Alles für diesen Ausgang zurücksetzen</strong> entfernt alle zusätzlichen Slices, die Maske und die Farbe.</li></ul>
+<h2 id="output-editor"><a class="anchor" href="#output-editor" aria-label="Link">#</a>Mehr Werkzeuge im Ausgabe-Editor</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Werkzeug</th><th scope="col">Was es macht</th></tr></thead><tbody><tr><td>Rückgängig, Wiederherstellen</td><td>Oben in den Ausgabe-Einstellungen, oder <code>Strg+Z</code> und <code>Strg+Y</code>, solange das Fenster vorne ist. Der Editor hat eine eigene Liste mit 64 Schritten</td></tr><tr><td>Wiederholen (<code>Strg+D</code>)</td><td>Kopiert die Slice neben sich selbst, versetzt um ihre eigene Breite im Bild und auf der Ausgabe. Gut für eine Reihe gleicher Bildschirme</td></tr><tr><td>Auf Ausgang verschieben...</td><td>Verschiebt die Slice samt Mapping auf eine andere Ausgabe</td></tr><tr><td>Mitte, Links/rechts spiegeln, Oben/unten spiegeln</td><td>Setzen die Slice an ihren Platz auf der Ausgabe</td></tr><tr><td>Eingang übernehmen</td><td>Gibt der Slice auf der Ausgabe denselben Platz und dieselbe Größe wie ihrem Bildausschnitt</td></tr><tr><td>Nach links drehen, Nach rechts drehen</td><td>Drehen das Bild der Slice um 90 Grad, für einen hochkant stehenden Bildschirm</td></tr><tr><td>Pfeile</td><td>Ändern die Zeichenreihenfolge</td></tr><tr><td>Slice-Gruppen</td><td>Neue Gruppe mit dem gewählten Slice legt eine Gruppe an. An und Aus schalten alle ihre Slices, Gleiche Farbe gibt ihnen die Farbe der gewählten Slice</td></tr><tr><td>Bild von</td><td>Lässt eine Slice eine Ebene, eine Gruppe, die Vorschau oder das Bild einer anderen Ausgabe zeigen statt der Komposition</td></tr><tr><td>Ganzes Bild, Linke Hälfte, Rechte Hälfte, Obere Hälfte, Untere Hälfte</td><td>Setzen den Bildausschnitt mit einem Klick</td></tr><tr><td>Drehung</td><td>Dreht den Bildausschnitt um seine Mitte, für Bildschirme, die schräg hängen</td></tr><tr><td>Slice-Raster</td><td>Spalten, Zeilen und Slice-Raster erstellen ersetzen alle Slices durch ein Raster gleich großer</td></tr><tr><td>Hilfsbild und LED-Raster</td><td>Ein Foto oder Plan der Bühne unter der Fläche mit einer Deckkraft des Hilfsbilds, und die Ränder der LED-Panels, zum Beispiel 8 quer und 4 nach unten. Beides ist nur im Editor zu sehen</td></tr><tr><td>An anderen Slices einrasten</td><td>Punkte rasten an den Kanten anderer Slices ein. Mit Umschalt setzt du einen Punkt frei</td></tr></tbody></table></div>
+<p>Jedes Zahlenfeld rechnet auch, zum Beispiel <code>1920/3</code>.</p>
+<h2 id="polygon-slices"><a class="anchor" href="#polygon-slices" aria-label="Link">#</a>Polygon-Slices und virtuelle Screens</h2>
+<p><strong>Polygon-Slice</strong> ist eine Slice mit bis zu 32 Punkten. Fang mit Dreieck, Fünfeck, Sechseck, Stern oder Kreis an und zieh die Punkte. Jeder Punkt hat einen Platz im Bild und einen Platz in der Ausgabe. Ausgang wie Eingang setzt alle Punkte dorthin, wo sie im Bild sind, und Zurück zum Rechteck macht wieder eine normale Slice daraus. Verzerrung und Kantenüberblendung gehen bei Polygon-Slices nicht, Weiche Kante schon.</p>
+<p><strong>Virtueller Screen</strong> ist eine Ausgabe ohne Fenster und mit eigener Größe, möglich für die Ausgaben 2 bis 4. Andere Ausgaben nehmen ihr fertiges Bild mit Bild von, Ausgabe N. So baust du ein kompliziertes Bild einmal und benutzt es auf mehreren Ausgaben. Es kann ein Bild später ankommen.</p>
 <h2 id="slice-layouts"><a class="anchor" href="#slice-layouts" aria-label="Link">#</a>Slice-Layouts</h2>
-<p>Ein Slice-Layout ist ein gespeicherter Satz von Bildausschnitten, zum Beispiel links, Mitte und rechts, den du auf jedem Ausgang wieder verwenden kannst. Öffne Einstellungen, Ausgabe, Slice-Layouts. Sieben Layouts sind eingebaut: Ganzes Bild, Links und rechts, Oben und unten, Drei Spalten, Drei Zeilen, Vier Viertel und Mitte und zwei Seiten. Unter der Liste zeigt das Fenster, wie viel vom Bild das Layout abdeckt und wie viel doppelt abgedeckt ist.</p>
-<p>Bildausschnitte verwenden setzt den Bildausschnitt, den Namen und die Sichtbarkeit der Slices des gewählten Ausgangs der Reihe nach und fügt Slices hinzu, wenn das Layout mehr braucht (bis zu acht). Slices nach dem letzten des Layouts bleiben, wie sie sind. Verwenden und andere Slices entfernen entfernt sie samt Verzerrung, Maske und Farbe. Die Ecken, die Verzerrung, die Masken, die Farbe und die Überblendung der Slices, die es schon gibt, werden nicht verändert, und ein Layout stellt keine Kantenüberblendung für sich überlappende Slices ein.</p>
-<p>Slices als Layout speichern merkt sich die Namen und Bildausschnitte der Slices dieses Ausgangs unter einem Namen, den du tippst. Deine eigenen Layouts stehen in <code>slicelayouts.json</code> im Datenordner, sie gehören nicht zu einem Venue-Setup, und ein Venue-Setup speichert weiter die fertigen Slices. Ein Slice zeigt immer ein Rechteck des Bildes. Für eine andere Form nimm die Maske des Slices.</p>
+<p>Ein Slice-Layout ist ein gespeicherter Satz von Bildausschnitten, den du auf jeder Ausgabe wieder benutzen kannst, zum Beispiel links, Mitte und rechts.</p>
+<ol><li>Öffne Einstellungen, Ausgabe, Slice-Layouts.</li><li>Wähl ein Layout. Eingebaut sind Ganzes Bild, Links und rechts, Oben und unten, Drei Spalten, Drei Zeilen, Vier Viertel und Mitte und zwei Seiten.</li><li>Drück Bildausschnitte verwenden. Das setzt Bildausschnitt, Name und Sichtbarkeit der Slices und fügt Slices hinzu, wenn das Layout mehr braucht. Verwenden und andere Slices entfernen nimmt den Rest auch weg.</li></ol>
+<p>Ecken, Verzerrung, Masken, Farbe und Kantenüberblendung der Slices bleiben, wie sie sind. Slices als Layout speichern hebt deine eigene Anordnung unter einem Namen auf.</p>
 <h2 id="warp-masks"><a class="anchor" href="#warp-masks" aria-label="Link">#</a>Ecken, Verzerrung und Masken</h2>
-<p>Die Zeichenfläche zeigt den Ausgang so, wie ihn der Projektor zeichnet. Zieh an den Quadraten an den vier Ecken, um sie zu verschieben, damit ein Projektor, der schräg steht, auf eine Wand passt. Zieh an den runden Punkten, um das Bild zu biegen. Verzerrungspunkte stellt das Raster von 2 x 2 bis 17 x 17 ein. Ecken zurücksetzen und Verzerrung zurücksetzen gehen zurück zum einfachen Rechteck. Die Punkte des Verzerrungsrasters sind mit weichen Kurven verbunden. Verschiebst du einen Punkt um viel mehr als eine Rasterzelle, kann sich das Bild über sich selbst falten, biege also in kleinen Schritten.</p>
-<p>Eine Maske schneidet einen Slice auf eine Form zu, zum Beispiel um einen Pfeiler oder ein Bühnenbild. Sie ist ein Polygon mit 3 bis 32 Punkten, das gekrümmte Kanten haben kann, eine Form, die du frei mit der Maus zeichnest, oder ein Bild wie eine PNG-Datei. Weiche Kante verwischt den Rand, und Invertieren versteckt das Innere statt des Äußeren. Die Maske liegt im Raum des Ausgangs, sie folgt also dem Ausgang und nicht dem Bild. Weiche Kante verwischt um bis zu 25 % der Bildhöhe.</p>
-<ul><li>Polygon: Schalte Maske verwenden ein. Es beginnt mit einem Rechteck, und Rechteck und Ellipse sind Vorlagen. Wähle Maske über der Zeichenfläche, zieh an den grünen Punkten, doppelklicke, um einen Punkt auf der nächsten Kante zu setzen, und rechtsklicke einen Punkt, um ihn zu entfernen. Punkt hinzufügen teilt eine Kante in zwei, und Leeren entfernt die Punkte.</li><li>Gekrümmte Kanten: Kanten glätten macht aus den Ecken Kurven. Jeder Punkt bekommt zwei blaue Griffe, die die Kante biegen. Halte Alt, um einen Griff allein zu bewegen. Gerade Kanten geht zurück zum Polygon.</li><li>Freihand: Drück, zeichne um die Fläche herum und lass los. Der Strich wird auf höchstens 32 Punkte verkleinert und wird zu einer gewöhnlichen Maske, die du bearbeiten kannst. Ein zu kurzer Strich oder eine gerade Linie wird abgelehnt und ändert nichts.</li><li>Maske aus Bild: Tipp den Pfad der Bilddatei und drück Bild verwenden. NyrexVJ kopiert die Datei in seinen Masken-Ordner, du kannst das Original danach verschieben. PNG, JPG, BMP und TGA bis 16 MiB und 8192 Pixel werden gelesen. Ein Bild mit Transparenz nutzt sein Alpha, deckende Teile zeigen den Slice. Ein Bild ohne Transparenz nutzt seine Helligkeit, Weiß zeigt den Slice. Das Bild wird über den ganzen Ausgang gestreckt. Solange es nicht geladen ist oder wenn die Datei fehlt, beschädigt oder zu groß ist, bleibt der Slice versteckt und die Seite sagt, warum. Bild neu laden versucht es sofort noch einmal, und Bild entfernen geht zurück zum Polygon.</li></ul>
-<p>Eine Maske wird einmal zu einer Textur gemacht, wenn sie sich ändert: 1024 x 576 (590 KB Videospeicher) für eine harte Kante und 512 x 288 (147 KB) für eine weiche Kante. Ein Slice ohne Maske hat keine Textur. Das Ziehen von Kurvengriffen, das Zeichnen von Freihand und das Tippen eines Bildpfads wurden in Tests über dieselben Funktionen abgedeckt, aber noch niemand hat sie in einem Fenster durchgeklickt.</p>
+<h3 id="warp-corners"><a class="anchor" href="#warp-corners" aria-label="Link">#</a>Das Bild auf eine Wand anpassen</h3>
+<p>Die Zeichenfläche zeigt die Ausgabe so, wie der Projektor sie zeichnet. Schalt dabei das <a href="outputs.html#test-pattern">Testbild</a> ein.</p>
+<ol><li>Zieh an den Quadraten an den vier Ecken, bis das Bild gerade auf der Wand liegt.</li><li>Bei einer gekrümmten Fläche zieh an den runden Punkten. Verzerrungspunkte stellt das Raster von 2 x 2 bis 17 x 17 ein. Bieg in kleinen Schritten, denn ein Punkt, der zu weit wandert, faltet das Bild über sich selbst.</li><li>Für eine runde Kurve setz das Häkchen bei Bezier-Griffe, klick einen Punkt oder eine Ecke an und zieh an den blauen Griffen, um die Linien durch ihn zu biegen.</li></ol>
+<p>Ecken zurücksetzen und Verzerrung zurücksetzen gehen zurück zum einfachen Rechteck.</p>
+<h3 id="mask-shape"><a class="anchor" href="#mask-shape" aria-label="Link">#</a>Eine Form ausschneiden</h3>
+<p>Eine Maske schneidet eine Slice auf eine Form zu, zum Beispiel um einen Pfeiler oder ein Bühnenbild herum. Sie liegt im Raum der Ausgabe, bleibt also, wo sie ist, wenn das Bild wechselt.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Art</th><th scope="col">So geht es</th></tr></thead><tbody><tr><td>Polygon</td><td>Schalt Maske verwenden ein und wähl Maske über der Zeichenfläche. Rechteck, Ellipse, Dreieck und Sechseck sind gute Anfänge. Zieh an den grünen Punkten, Doppelklick setzt einen dazu, Rechtsklick nimmt einen weg. Bis zu 32 Punkte</td></tr><tr><td>Gekrümmte Kanten</td><td>Kanten glätten macht aus den Ecken Kurven mit je zwei blauen Griffen. Mit Alt bewegst du einen Griff allein. Gerade Kanten geht zurück</td></tr><tr><td>Freihand</td><td>Drück, zeichne um die Fläche herum und lass los. Der Strich wird eine normale Maske, die du bearbeiten kannst</td></tr><tr><td>Bild</td><td>Such mit ... die Bilddatei aus und drück Bild verwenden. PNG, JPG, BMP, TGA und SVG gehen, bis 8192 Pixel. Weiße oder deckende Teile zeigen die Slice</td></tr></tbody></table></div>
+<ul><li><strong>Weiche Kante</strong> verwischt den Rand um bis zu 25 Prozent der Bildhöhe, <strong>Invertieren</strong> versteckt das Innere statt des Äußeren.</li><li><strong>Maske hinzufügen</strong> legt eine weitere Maske für die Slice an. Du bearbeitest immer Maske Nummer 1, und <strong>Nächster</strong> tauscht sie mit der nächsten. Alle Masken schneiden die Slice gemeinsam aus, eine umgekehrte Maske macht also ein Loch. <strong>Diese Maske entfernen</strong> nimmt eine weg.</li><li>NyrexVJ kopiert ein Maskenbild in seinen eigenen Ordner. Fehlt es später, bleibt die Slice versteckt, und die Seite sagt, warum. Bild neu laden versucht es noch einmal.</li></ul>
 <h2 id="blending"><a class="anchor" href="#blending" aria-label="Link">#</a>Kantenüberblendung und Farbe</h2>
-<p>Stell bei Projektoren, die sich überlappen, die Überblendbreite der gemeinsamen Kanten in Prozent des Ausgangs ein. Verlauf und Gamma formen die Blende, sodass die beiden Blenden in der Überlappung die ursprüngliche Helligkeit ergeben. Schwarzwert hebt das Schwarz des Bildes außerhalb der Überblendzonen an, denn zwei überlappende Projektoren addieren ihr Grau, die Überlappung sieht also heller aus als der Rest. Helligkeit dimmt einen Projektor, der heller ist als sein Nachbar.</p>
-<p>Die Überblendbreite stellst du pro Kante ein: Links, Rechts, Oben und Unten. Stell dieselbe Überlappung bei beiden Nachbarn ein. Das voreingestellte Gamma von 2,2 passt zu den meisten Projektoren. Schwarzwert geht von 0 bis 30 %. Er hebt das Schwarz von allem außerhalb der Überblendzonen auf diesen Wert, tut ohne Kantenüberblendung nichts und lässt einen ausgeblendeten Bereich schwarz. Im Rechenmodell ergeben zwei überlappende Projektoren ein Bild. Es wurden nie zwei echte Projektoren überlappt, beurteile die Überblendung und den Schwarzwert also mit dem Auge auf deinen eigenen Projektoren.</p>
-<p>Jeder Slice hat seine eigene Farbkorrektur, und das ganze Ausgangsbild auch: Verstärkung für Rot, Grün und Blau, Sättigung, Kontrast, Gamma und Schwarzanhebung. Damit gleichst du Projektoren unterschiedlichen Alters an.</p>
-<p>Farbe dieses Ausgangs hat diese Bereiche: Verstärkung für Rot, Grün und Blau 0 bis 150 %, Sättigung 0 bis 200 %, Kontrast 25 bis 200 %, Gamma 0,4 bis 2,5 und Schwarzanhebung 0 bis 30 %. Farbe zurücksetzen geht zurück zu den Standardwerten. Farbe dieser Slice wird zuerst angewendet und danach die Farbe des Ausgangs, die beiden addieren sich also. Auf das Testbild wirkt keine von beiden. Anzeige dieses Ausgangs sagt NyrexVJ, welchen Farbraum und welche Übertragungskurve der Bildschirm oder Projektor erwartet, siehe <a href="color.html#color-display">Die Anzeige eines Ausgangs</a>. Das Bild von NyrexVJ bleibt 8 Bit SDR; ein Ausgabefenster kann ein PQ- oder HLG-Signal schreiben und 10 Bit anfordern.</p>
+<h3 id="blending-edges"><a class="anchor" href="#blending-edges" aria-label="Link">#</a>Zwei Projektoren, ein Bild</h3>
+<p>Wo sich zwei Projektoren überlappen, leuchten beide. Die Kantenüberblendung blendet dort jeden von ihnen aus, dann sieht die Überlappung aus wie der Rest.</p>
+<ol><li>Lass die beiden Bilder überlappen, etwa 10 bis 20 Prozent. <a href="outputs.html#arrange">Ausgänge anordnen</a> richtet das für dich ein.</li><li>Stell bei beiden Nachbarn dieselbe Breite ein, an der Kante, die sie teilen: Links, Rechts, Oben oder Unten.</li><li>Schau dir ein graues Bild an. Ist die Überlappung heller oder dunkler als der Rest, ändere Verlauf und Gamma. 2,2 passt zu den meisten Projektoren. Luminanz und Gamma R/G/B sind für die Feinarbeit.</li><li>Heb den Schwarzwert, wenn ein schwarzes Bild in der Überlappung heller aussieht als daneben.</li></ol>
+<p>Weiche Kante blendet das Bild zum Umriss einer Slice jeder Form aus, auch bei Polygonen und Kreisen.</p>
+<h3 id="blending-colour"><a class="anchor" href="#blending-colour" aria-label="Link">#</a>Die Farben angleichen</h3>
+<p>Jede Slice hat ihre eigene Farbkorrektur, und die ganze Ausgabe auch. Damit gleichst du Projektoren unterschiedlichen Alters an.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Regler</th><th scope="col">Bereich</th></tr></thead><tbody><tr><td>Verstärkung für Rot, Grün und Blau</td><td>0 bis 150 %</td></tr><tr><td>Sättigung</td><td>0 bis 200 %</td></tr><tr><td>Kontrast</td><td>25 bis 200 %</td></tr><tr><td>Gamma</td><td>0,4 bis 2,5</td></tr><tr><td>Schwarzanhebung</td><td>0 bis 30 %</td></tr></tbody></table></div>
+<p>Farbe dieser Slice wirkt zuerst, dann Farbe dieses Ausgangs, die beiden addieren sich also. Auf dem Testbild siehst du keine von beiden. Farbe zurücksetzen geht zurück. Anzeige dieses Ausgangs sagt NyrexVJ, was der Projektor erwartet, siehe <a href="color.html#color-display">Die Anzeige einer Ausgabe</a>.</p>
 <h2 id="arrange"><a class="anchor" href="#arrange" aria-label="Link">#</a>Mehrere Projektoren auf einmal</h2>
-<p>Ausgänge anordnen richtet ein Raster aus überlappenden Projektoren mit einem Klick ein. Gib die Zahl der Spalten und Zeilen und die Überlappung in Prozent des ganzen Bildes ein. NyrexVJ richtet dann die Bildausschnitte und die Kantenüberblendung für dieses Raster ein. Feinjustiere danach. Ausgänge anordnen schaltet die nötigen Ausgänge ein und ersetzt ihren Bildausschnitt und ihre Kantenüberblendung. Die Ecken, die Verzerrung, die Helligkeit, die Maske und der Schwarzwert, die du vorher gemacht hast, bleiben erhalten, ebenso zusätzliche Slices und die Farbe. Du bekommst bis zu vier Ausgänge, zum Beispiel 2 x 2, 4 x 1 oder 3 x 1.</p>
+<p>Ausgänge anordnen richtet ein Raster aus überlappenden Projektoren mit einem Klick ein.</p>
+<ol><li>Trag die Zahl der Spalten und Zeilen ein, zum Beispiel 2 x 1, 3 x 1 oder 2 x 2. Bis zu vier Ausgaben sind möglich.</li><li>Trag die Überlappung in Prozent des ganzen Bildes ein.</li><li>Drück Ausgänge anordnen. NyrexVJ schaltet die Ausgaben ein und setzt ihre Bildausschnitte und die Kantenüberblendung.</li><li>Richte die Ecken aus, dann die Farben.</li></ol>
+<p>Ecken, Verzerrung, Helligkeit, Masken, Schwarzwert und Farben, die du vorher eingestellt hast, bleiben.</p>
 <h2 id="spatial"><a class="anchor" href="#spatial" aria-label="Link">#</a>3D-Mapping auf Flächen</h2>
-<p>Ecken und Verzerrung passen ein Bild auf einen flachen Bildschirm an. 3D-Mapping ist für einen Raum mit echten Dingen darin, etwa einer Wand, einem Pfeiler oder einem Quader: Du sagst NyrexVJ, wo der Projektor steht und wo die Flächen sind, und das Bild wird mit der richtigen Perspektive darauf gezeichnet. Es ist aus, bis du es einschaltest, es gilt pro Slice, und die anderen Slices und Ausgänge bleiben flach, ein Venue kann also beides mischen.</p>
-<p>Öffne Einstellungen, Ausgabe, wähle den Ausgang und such den Block 3D-Mapping. Hake 3D-Mapping für diese Slice verwenden an. NyrexVJ beginnt mit einem Projektor und einer Wand davor. Solange es an ist, werden die Ecken und die Verzerrung dieses Slice nicht benutzt; die Maske, die Kantenüberblendung und die Farbe gelten weiter.</p>
+<p>Ecken und Verzerrung passen ein Bild auf einen flachen Bildschirm an. 3D-Mapping ist für einen Raum mit echten Dingen darin, etwa einer Wand, einem Pfeiler oder einem Quader: Du sagst NyrexVJ, wo der Projektor steht und wo die Flächen sind, und das Bild wird mit der richtigen Perspektive darauf gezeichnet. Es ist aus, bis du es einschaltest, es gilt pro Slice, und die anderen Slices und Ausgaben bleiben flach, ein Venue kann also beides mischen.</p>
+<p>Öffne Einstellungen, Ausgabe, wähl die Ausgabe und such den Block 3D-Mapping. Hak 3D-Mapping für diese Slice verwenden an. NyrexVJ beginnt mit einem Projektor und einer Wand davor. Solange es an ist, werden die Ecken und die Verzerrung dieser Slice nicht benutzt; die Maske, die Kantenüberblendung und die Farbe gelten weiter.</p>
 <h3 id="spatial-room"><a class="anchor" href="#spatial-room" aria-label="Link">#</a>Den Raum beschreiben</h3>
-<p>Jede Position ist in Metern: X nach rechts, Y nach oben und Z zum Publikum. Ein Projektor oder Betrachter mit allen Winkeln auf null blickt entlang minus Z. Positives Gieren dreht ihn nach links, positives Nicken blickt nach oben und positives Rollen hebt seine rechte Seite. Der Block zeigt diese Zeile über den Reglern.</p>
-<p>Der Projektor hat eine Position, seine Winkel, ein Sichtfeld (den vertikalen Öffnungswinkel des Objektivs) oder das Projektionsverhältnis aus seinem Datenblatt, das ist dieselbe Einstellung, ein Seitenverhältnis, das zum Ausgang passt, eine Lens-Shift für Projektoren, die nach oben werfen, und einen Abstand Nah und fern. Auf die Projektionsflächen ausrichten dreht ihn zur Mitte der Flächen.</p>
-<p>Projektionsflächen sind die echten Dinge, die der Projektor beleuchtet. Wand hinzufügen und Quader hinzufügen geben dir einen Anfang, und du kannst bis zu 16 Flächen hinzufügen, duplizieren und entfernen. Jede besteht aus vier Ecken in Metern, in dieser Reihenfolge von vorn gesehen: oben links, oben rechts, unten rechts, unten links. Die Vorderseite ist die Seite, auf der der Projektor stehen muss; die Rückseite wird nicht gezeichnet, solange Beide Seiten nicht angehakt ist. Der Bildausschnitt ist der Teil des Bildes, den diese Fläche zeigt, von 0 bis 1, und Ganzes Bild zeigen setzt ihn zurück. Unterteilungen machen die Fläche nur feiner; eine ebene braucht sehr wenige.</p>
-<p>Die beiden Auswahlknöpfe unter dem Haken bestimmen, was die Flächen zeigen. Bild auf den Projektionsflächen gibt jeder Fläche ihren eigenen Ausschnitt des Bildes. Bild aus Sicht eines Betrachters stellt eine virtuelle Kamera in den Raum, den Betrachter, und jede Fläche zeigt, was dieser Betrachter dort sehen würde. Das nutzt du für erzwungene Perspektive, bei der ein Bild nur von einem Punkt aus richtig aussieht.</p>
+<p>Jede Position ist in Metern: X nach rechts, Y nach oben, Z zum Publikum. Stehen alle Winkel auf null, blickt ein Projektor entlang minus Z, also vom Publikum weg. Positives Gieren dreht ihn nach links, positives Nicken nach oben, positives Rollen hebt seine rechte Seite. Der Block zeigt das über den Reglern.</p>
+<p>Trag zuerst den Projektor ein:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Wert</th><th scope="col">Was er bedeutet</th></tr></thead><tbody><tr><td>Position, Winkel</td><td>Wo der Projektor steht und wohin er zeigt. Auf die Projektionsflächen ausrichten dreht ihn zur Mitte der Flächen</td></tr><tr><td>Sichtfeld, Projektionsverhältnis</td><td>Wie weit das Objektiv öffnet. Beides ist dieselbe Einstellung, das Verhältnis steht im Datenblatt</td></tr><tr><td>Seitenverhältnis</td><td>Muss zur Ausgabe passen</td></tr><tr><td>Lens-Shift</td><td>Für Projektoren, die nach oben werfen</td></tr><tr><td>Nah und fern</td><td>Zwischen diesen beiden Abständen werden die Flächen gezeichnet</td></tr></tbody></table></div>
+<p>Dann füg die Projektionsflächen hinzu, also die echten Dinge, die der Projektor beleuchtet. Wand hinzufügen und Quader hinzufügen geben dir einen Anfang, und bis zu 16 Flächen passen hinein.</p>
+<ul><li>Eine Fläche hat vier Ecken in Metern. Von vorn gesehen ist die Reihenfolge oben links, oben rechts, unten rechts, unten links.</li><li>Die Vorderseite muss zum Projektor zeigen. Die Rückseite wird nur mit Beide Seiten gezeichnet.</li><li>Bildausschnitt ist der Teil des Bildes auf dieser Fläche, von 0 bis 1. Ganzes Bild zeigen setzt ihn zurück.</li><li>Unterteilungen machen die Fläche feiner. Eine ebene braucht sehr wenige.</li></ul>
+<p>Zwei Auswahlknöpfe unter dem Haken bestimmen, was die Flächen zeigen:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Wahl</th><th scope="col">Was du bekommst</th></tr></thead><tbody><tr><td>Bild auf den Projektionsflächen</td><td>Jede Fläche zeigt ihren eigenen Ausschnitt des Bildes</td></tr><tr><td>Bild aus Sicht eines Betrachters</td><td>Eine virtuelle Kamera steht im Raum, der Betrachter. Jede Fläche zeigt, was er dort sehen würde. Nimm das für erzwungene Perspektive, bei der ein Bild nur von einem Punkt aus richtig aussieht</td></tr></tbody></table></div>
 <h3 id="spatial-calibrate"><a class="anchor" href="#spatial-calibrate" aria-label="Link">#</a>Von Hand kalibrieren</h3>
 <p>Die Kalibrierung findet aus Punkten, die du kennst, heraus, wo der Projektor wirklich steht. Du brauchst ein Maßband und etwas Geduld.</p>
-<ol><li>Such Punkte aus, die du im Raum wiederfindest, etwa Ecken und Markierungen auf den Flächen, und miss sie in denselben Koordinaten wie die Flächen. Vier Punkte sind das Minimum, und sie dürfen nicht auf einer Linie liegen; verteile sie über die Flächen und nimm mehr für ein besseres Ergebnis.</li><li>Füge sie unter Kalibrierung mit Punkt hinzufügen oder Ecken der gewählten Projektionsfläche hinzufügen ein. Gib die Position unter Ort im Raum ein.</li><li>Hake Punkte auf der Ausgabe anzeigen an und schalte das Testbild ein. Jeder Punkt zeigt ein grünes Kreuz, wo das Licht landen soll, und ein oranges X, wo ihn die aktuelle Lage des Projektors hinsetzt.</li><li>Verschiebe für jeden Punkt das grüne Kreuz, mit der Maus oder mit den Pfeiltasten (ein Pixel bei 1920 Breite, zehn mit Umschalt), bis das Licht auf der echten Markierung landet. Kreuz dorthin setzen, wo die Lage den Punkt hinsetzt zeigt dir, was die Lage gerade sagt.</li><li>Drück Lage des Projektors berechnen. Das Ergebnis zeigt den mittleren und den größten Fehler in Pixeln bei 1920 Breite, und die Liste zeigt den Fehler jedes Punktes. Ein Punkt mit großem Fehler ist meist falsch gemessen oder das Kreuz sitzt auf der falschen Markierung.</li><li>Wenn die Zahlen gut aussehen, drück Auf den Projektor anwenden. Rückgängig bringt die alte Lage zurück. Ein Ergebnis, das nicht passt, wird gemeldet und ändert nichts.</li></ol>
+<ol><li>Such Punkte aus, die du im Raum wiederfindest, etwa Ecken und Markierungen auf den Flächen, und miss sie in denselben Koordinaten wie die Flächen. Vier Punkte sind das Minimum, und sie dürfen nicht auf einer Linie liegen. Verteil sie über die Flächen und nimm mehr für ein besseres Ergebnis.</li><li>Füg sie unter Kalibrierung mit Punkt hinzufügen oder Ecken der gewählten Projektionsfläche hinzufügen ein. Gib die Position unter Ort im Raum ein.</li><li>Hak Punkte auf der Ausgabe anzeigen an und schalt das Testbild ein. Jeder Punkt zeigt ein grünes Kreuz, wo das Licht landen soll, und ein oranges X, wo ihn die aktuelle Lage des Projektors hinsetzt.</li><li>Verschieb für jeden Punkt das grüne Kreuz, mit der Maus oder mit den Pfeiltasten (ein Pixel bei 1920 Breite, zehn mit Umschalt), bis das Licht auf der echten Markierung landet. Kreuz dorthin setzen, wo die Lage den Punkt hinsetzt zeigt dir, was die Lage gerade sagt.</li><li>Drück Lage des Projektors berechnen. Das Ergebnis zeigt den mittleren und den größten Fehler in Pixeln bei 1920 Breite, und die Liste zeigt den Fehler jedes Punktes. Ein Punkt mit großem Fehler ist meist falsch gemessen oder das Kreuz sitzt auf der falschen Markierung.</li><li>Wenn die Zahlen gut aussehen, drück Auf den Projektor anwenden. Rückgängig bringt die alte Lage zurück. Ein Ergebnis, das nicht passt, wird gemeldet und ändert nichts.</li></ol>
 <p>Lass Sichtfeld mitberechnen aus, wenn du das Objektiv kennst; mit der Option brauchst du sechs Punkte, und die Lage wird unruhiger.</p>
 <aside class="note tip"><strong class="note-label">Tipp</strong><p>Schau auf die Zeile unter dem Titel des Blocks. Sie zählt die Dreiecke, die gezeichnet werden, die abgewandt sind, die hinter dem Projektor liegen, die an der Nahebene abgeschnitten werden und die außerhalb des Bildes liegen. Daran siehst du schnell, warum eine Fläche dunkel bleibt.</p></aside>
 <h3 id="spatial-limits"><a class="anchor" href="#spatial-limits" aria-label="Link">#</a>Gut zu wissen</h3>
-<p>Die Flächen werden mit einem Tiefenpuffer gezeichnet, ein Pfeiler vor einer Wand verdeckt sie also. Hat ein Ausgabefenster keinen Tiefenpuffer, sagt der Block das und die Flächen werden in der Reihenfolge der Liste gezeichnet. Gib bei mehreren Projektoren jedem Ausgang seinen eigenen Projektor, kalibriere jeden einzeln und stell die Kantenüberblendung der Überlappung bei beiden wie gewohnt ein; die Überblendung weiß nicht, auf welche Fläche das Licht trifft. Die Markierungen werden auf das Ausgabefenster und in eine Aufnahme gezeichnet, nicht in NDI. Das Netz zählt im Speicherbudget der Ausgänge mit. Willst du sehen, was deine Flächen und Projektoren abdecken, ohne im Raum zu sein, öffne Ausgabe, Bühnen-Simulator..., siehe <a href="stage.html#stagesim">Bühnen-Simulator</a>.</p>
-<p>Nicht gebaut: Kalibrierung mit einer Kamera, Linsenverzerrung, Flächen, die keine ebenen Rechtecke sind, und ein Projektor, der sich während der Show bewegt.</p>
-<aside class="note warning"><strong class="note-label">Warnung</strong><p>3D-Mapping wurde gegen ein Rechenmodell des Projektors und des Raums gebaut und getestet, mit einem Software-Renderer. Es wurde nicht mit einem echten Projektor, einem echten Raum oder zwei echten Projektoren ausprobiert. Kalibriere vor der Show mit echten Punkten und prüfe das Ergebnis mit einem Maßband.</p></aside>
+<ul><li>Ein Pfeiler vor einer Wand verdeckt sie, wie im echten Raum.</li><li>Gib bei mehreren Projektoren jeder Ausgabe ihren eigenen Projektor, kalibrier jeden einzeln und stell die Kantenüberblendung bei beiden wie gewohnt ein. Die Überblendung weiß nicht, auf welche Fläche das Licht trifft.</li><li>Die Markierungen werden auf das Ausgabefenster gezeichnet, nicht in NDI.</li><li>Ausgabe, Bühnen-Simulator... zeigt dir, was deine Flächen und Projektoren abdecken, ohne dass du im Raum bist, siehe <a href="stage.html#stagesim">Bühnen-Simulator</a>.</li><li>Nicht gebaut: Kalibrierung mit einer Kamera, Linsenverzerrung, Flächen, die keine ebenen Rechtecke sind, und ein Projektor, der sich während der Show bewegt.</li></ul>
+<aside class="note warning"><strong class="note-label">Warnung</strong><p>3D-Mapping wurde gegen ein Rechenmodell von Projektor und Raum getestet, nicht mit einem echten Projektor. Kalibrier vor der Show mit echten Punkten und prüf das Ergebnis mit einem Maßband.</p></aside>
+<h2 id="dome"><a class="anchor" href="#dome" aria-label="Link">#</a>Kuppel: ein Fulldome-Bild auf einer Halbkugel</h2>
+<p>Für ein Planetarium oder ein Zelt mit Kuppel. Das Bild muss ein Domemaster sein, ein rundes Fischaugen-Bild mit dem Zenit in der Mitte.</p>
+<ol><li>Öffne den Block 3D-Mapping der Ausgabe, geh zu Kuppel und setz das Häkchen bei Fulldome.</li><li>Trag Mitte und Radius der Kuppel in Metern ein.</li><li>Gib jedem Projektor seinen Platz, wie unter <a href="outputs.html#spatial-room">Den Raum beschreiben</a>. Beamer auf den Zenit richten ist ein guter Anfang.</li><li>Jede Ausgabe zeigt jetzt ihren Teil der Kuppel.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung</th><th scope="col">Was sie tut</th></tr></thead><tbody><tr><td>Neigung</td><td>Kippt die Kuppel zum Publikum</td></tr><tr><td>Rotation</td><td>Dreht das Bild um den Zenit, damit seine Vorderseite zum Publikum zeigt</td></tr><tr><td>Abdeckung</td><td>180 für eine Halbkugel, mehr für ein Fischauge, das unter den Horizont reicht</td></tr></tbody></table></div>
 <h2 id="venues"><a class="anchor" href="#venues" aria-label="Link">#</a>Venue-Setups</h2>
-<p>Ein Venue-Setup speichert alle Ausgänge eines Raums als kleine Datei, mit den Displays, Slices, Verzerrung, Masken, Überblendung und Farbe. Speichern unter, Laden, Duplizieren, Exportieren und Importieren verwalten sie, und du kannst eine Setup-Datei auf das Fenster ziehen. <code>--venue NAME</code> lädt eins beim Start. So baust du das Mapping einmal in einem Club auf und lädst es beim nächsten Mal mit einem Klick.</p>
-<ul><li>Ein Setup speichert, welche Ausgänge benutzt werden, das Display, Vollbild, die NDI-Einstellung und den NDI-Namen und für jeden Slice den Bildausschnitt, die Ecken, die Verzerrung, die Maske, die Kantenüberblendung, die Helligkeit und die Farben.</li><li>Tipp einen Namen und drück Speichern unter, oder Überschreiben, wenn der Name schon existiert. Wähle ein Setup in der Liste und lade es mit der Schaltfläche, die in der deutschen Oberfläche zurzeit Last statt Laden heißt. Duplizieren, Löschen (es fragt vorher nach) und Ordner öffnen verwalten die Liste. Exportieren schreibt ein Setup an den Dateipfad, den du tippst, und Importieren liest eines.</li><li>Laden ändert die Ausgänge, öffnet aber von selbst keine Fenster. Fenster von Ausgängen, die das Setup ausschaltet, werden geschlossen, und offene Fenster übernehmen den Vollbild-Zustand des Setups.</li><li>Ein Setup ist eine einfache Datei, eine pro Name, im Ordner venues im Datenordner. Eine Datei von einem neueren NyrexVJ, eine beschädigte Datei oder eine über 2 MiB wird mit einer Meldung abgelehnt und ändert nichts.</li><li>Ein Maskenbild wird nur mit dem Dateinamen gespeichert. Ein Setup, das du auf einen anderen Computer mitnimmst, braucht die Bilder in seinem Masken-Ordner, und ein fehlendes Bild versteckt seinen Slice.</li><li>Das Display wird per Nummer gespeichert, ohne Namen. Ein Setup von einem anderen Computer kann auf ein Display zeigen, das nicht da ist. Ein Vollbild-Ausgang wartet dann in einem Fenster und die Liste zeigt Bildschirm fehlt, prüfe die Display-Liste also nach dem Laden.</li></ul>
-<h2 id="ndi-output"><a class="anchor" href="#ndi-output" aria-label="Link">#</a>NDI pro Ausgang</h2>
-<p>Jeder Ausgang kann seine eigene NDI-Quelle senden, die den Ausgang genau so trägt, wie ihn das Fenster zeigt, mit Masken, Verzerrung und Farbe. Die NDI-Bibliothek wird nicht mit NyrexVJ geliefert, installiere die kostenlosen NDI Tools. Ein Speicherbudget von 384 MiB wird für Masken, Verzögerung und NDI-Auslesen mitgezählt, und die Einstellungen zeigen, wie viel das aktuelle Setup braucht.</p>
-<p>Jeder Ausgangs-Tab hat den Block NDI-Ausgang mit Diesen Ausgang als NDI senden und einem Namen. Ein leerer Name nutzt NyrexVJ Output 1 bis 4. Der Sender startet, wenn das Fenster offen und die Einstellung an ist, und er startet neu, wenn sich der Name ändert. Das Bild hat die Größe des Fensters und kommt ein Bild später an. Solange kein Empfänger verbunden ist, wird nichts von der Grafikkarte zurückgelesen, eine NDI-Quelle, die niemand ansieht, kostet also nichts. Der Tab zeigt Verbundene Empfänger, Warte auf einen Empfänger. oder NDI wird gestartet.... Das Fenster darf höchstens 4096 Pixel breit und hoch sein, ein größeres Fenster sendet kein NDI-Bild. Der Tab sagt es. Das ist getrennt von Über NDI senden für das Hauptbild, und beide können zusammen laufen.</p>
-<p>Der Tab zeigt Ausgangsspeicher als belegt von 384 MiB und eine orange Zeile, wenn das Setup mehr bräuchte. Ein Setup aus vier 4K-Ausgängen mit NDI und langer Verzögerung tut das. Nur das NDI-Auslesen wird abgelehnt, wenn es nicht passt, und der Ausgang zeichnet weiter. Netze, Masken und die Verzögerung werden nie abgelehnt. Ohne die NDI-Runtime arbeitet der Ausgang wie vorher, und der Tab sagt Die NDI-Runtime ist nicht installiert. NyrexVJ schaut alle drei Sekunden wieder nach.</p>
-<p>Die NDI-Quelle des Hauptbilds hat die Größe der Komposition und 8 Bit, ohne Ton und ohne Transparenz. Sie meldet 60 Bilder pro Sekunde, egal was die Show rendert, und sendet für jedes gerenderte Bild ein Bild. Wie ein echter Empfänger darauf reagiert, wurde nicht ausprobiert. Eine NDI-Gruppe kannst du nicht benennen. Das NDI eines Ausgangs wurde nur gegen eine Ersatz-Bibliothek getestet, nie mit der echten Runtime oder einem echten Empfänger.</p>
+<p>Ein Venue-Setup speichert alle Ausgaben eines Raums in einer kleinen Datei: Bildschirme, Slices, Ecken, Verzerrung, Masken, Überblendung, Farbe und die NDI-Einstellungen. Du baust das Mapping einmal in einem Club und lädst es beim nächsten Mal mit einem Klick.</p>
+<ol><li>Richte deine Ausgaben und Slices ein.</li><li>Tipp unter Venue-Setups einen Namen und drück Speichern unter. Überschreiben ersetzt ein Setup, das es schon gibt.</li><li>Wähl das Setup beim nächsten Mal in der Liste und drück Laden, dann öffne die Ausgaben. <code>--venue NAME</code> lädt eins schon beim Start.</li></ol>
+<p>Duplizieren, Löschen und Ordner öffnen verwalten die Liste. Exportieren schreibt ein Setup in eine Datei, Importieren liest eins, und du kannst eine Setup-Datei auch auf das Fenster ziehen.</p>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Hast du ein Setup von einem anderen Computer geladen, schau zuerst auf die Liste der Bildschirme. Ein Setup kennt nur die Nummer eines Bildschirms, es kann also auf einen zeigen, der nicht da ist. Auch seine Maskenbilder müssen im Masken-Ordner dieses Computers liegen, ein <a href="presets.html#show-packages">Show-Paket</a> nimmt sie mit.</p></aside>
+<h2 id="ndi-output"><a class="anchor" href="#ndi-output" aria-label="Link">#</a>NDI und Spout pro Ausgabe</h2>
+<p>Jede Ausgabe kann ihr eigenes Bild an ein anderes Programm schicken, genau wie das Fenster es zeigt, mit Slices, Masken, Verzerrung und Farbe.</p>
+<ol><li>Öffne das Ausgabefenster. Der Sender läuft nur, solange es offen ist.</li><li>Hak im Reiter der Ausgabe Diese Ausgabe mit Spout senden (Windows, derselbe Computer) oder Diesen Ausgang als NDI senden (Netzwerk) an und tipp einen Namen.</li><li>Wähl den Namen im anderen Programm.</li></ol>
+<p>Für NDI installier zuerst die kostenlosen NDI Tools, denn NyrexVJ liefert die NDI-Bibliothek nicht mit. Der Reiter zeigt Verbundene Empfänger oder dass er auf einen Empfänger wartet. Eine NDI-Quelle, die niemand ansieht, kostet nichts. Für NDI darf das Fenster höchstens 4096 Pixel breit und hoch sein, und das Bild kommt ein Bild später an.</p>
+<ul><li><strong>Speicher.</strong> Der Reiter zeigt unter Ausgangsspeicher, wie viel von 384 MiB belegt ist. Braucht ein Setup mehr, zum Beispiel vier 4K-Ausgaben mit NDI und langer Verzögerung, wird das NDI der letzten abgelehnt, und die Ausgaben selbst laufen weiter.</li><li><strong>In 16 Bit senden</strong> sendet feinere Stufen. Sie sind so fein wie das Ausgabefenster, siehe <a href="color.html#color-10bit">10 Bit pro Kanal</a>.</li><li><strong>Mit Transparenz senden</strong> macht die Flächen außerhalb der Slices und die maskierten Teile durchsichtig. Das geht nur, wenn der Grafiktreiber dem Ausgabefenster einen Alphakanal gibt.</li></ul>
+<p>Das ist getrennt von Über NDI senden für das Hauptbild, und beides kann zusammen laufen.</p>
+<h2 id="omt"><a class="anchor" href="#omt" aria-label="Link">#</a>OMT: Video über das Netzwerk ohne NDI</h2>
+<p>Open Media Transport (OMT) ist ein offener Weg, Video über das Netzwerk zu schicken, ähnlich wie NDI.</p>
+<ol><li>Hol dir libomt und libvmx von der Release-Seite von OMT. Leg sie neben NyrexVJ oder in den Ordner omt des Datenordners und drück unter Einstellungen, Ausgabe, OMT Erneut suchen.</li><li>Über OMT senden schickt das Hauptbild. Diesen Ausgang als OMT senden im Reiter einer Ausgabe schickt diese Ausgabe, mit Namen und Qualität.</li><li>Zum Empfangen nimm einen Stream-Input-Clip und wähl eine Quelle unter OMT-Quelle, oder tipp <code>omt://host:port</code> als Adresse.</li></ol>
+<p>Das Bild wird nur zurückgelesen, solange ein Empfänger verbunden ist. OMT wurde mit einer Ersatz-Bibliothek getestet, probier es also erst mit deinem Empfänger aus.</p>
+<h2 id="virtual-webcam"><a class="anchor" href="#virtual-webcam" aria-label="Link">#</a>Virtuelle Webcam</h2>
+<p>Unter Linux kann das Bild in anderen Programmen als Webcam erscheinen, zum Beispiel in einem Videoanruf.</p>
+<ol><li>Lad das Modul einmal: <code>sudo modprobe v4l2loopback video_nr=10 exclusive_caps=1</code>.</li><li>Öffne Einstellungen, Ausgabe, Virtuelle Webcam und trag das Webcam-Gerät ein, zum Beispiel /dev/video10.</li><li>Wähl einen Webcam-Modus und drück Virtuelle Webcam starten.</li></ol>
+<p>Unter Windows und macOS schickst du die Ausgabe mit Spout, Syphon oder NDI an OBS und startest dort die virtuelle Kamera.</p>
 <h2 id="frame-lock"><a class="anchor" href="#frame-lock" aria-label="Link">#</a>Frame-Lock und Verzögerung</h2>
-<p>Frame-Lock zeichnet zuerst alle Ausgabefenster und tauscht sie dann direkt nacheinander, damit mehrere Bildschirme dasselbe Bild zeigen. Jeder Ausgang lässt sich um 0 bis 8 Bilder verzögern, um Bildschirme mit unterschiedlicher Verarbeitungszeit auszurichten. Die Einstellungen zeigen die gemessene Tausch-Abweichung, und das Testbild Sync-Balken hilft dir, mehrere Bildschirme zum Vergleich zu filmen. Unter der Tausch-Abweichung listet die Tabelle <strong>Bildwiederholrate und Tausch-Zeiten</strong> jeden offenen Ausgang mit der Bildwiederholrate, die das System für seinen Bildschirm meldet, der gemessenen Tausch-Rate pro Sekunde sowie Drift, Phase und Ausreißern gegenüber dem ersten Ausgang; ein orangefarbener Hinweis erscheint, wenn die Bildschirme unterschiedliche Bildwiederholraten melden, weil der Software-Frame-Lock sie nicht im Takt halten kann. Die Zahlen sind die Zeiten, zu denen der Tausch-Aufruf von NyrexVJ zurückkehrte, nicht das, was die Bildschirme tun; eine Drift nahe null beweist also nicht, dass sie im Takt sind. Es ist kein Hardware-Genlock. Unter der Tausch-Abweichung steht in der Zeile <strong>Genlock</strong> immer „Nicht aktiv“, mit dem Grund: Der Treiber wurde nicht gefragt, es lässt sich hier nicht feststellen (Wayland und EGL listen die Erweiterungen nicht auf), das Lesen des Treibers ist fehlgeschlagen, dieser Computer zeichnet mit einem Software-Renderer, der Treiber listet keine Swap-Group- oder Genlock-Erweiterung auf (für die meisten Grafikkarten normal) oder der Treiber listet sie auf, aber NyrexVJ nutzt sie nicht. Die Zeile nennt außerdem die Namen der Erweiterungen, die der Treiber meldet, und sagt, ob der Software-Frame-Lock an ist. NyrexVJ kann weder eine Sync-Karte noch eine Sperre sehen, sagt nie, dass eine aktiv ist, und schaltet nichts davon ein; richte eine Sync-Karte im Treiber-Kontrollfeld ein und filme die Sync-Balken, um zu sehen, was du bekommst.</p>
-<p>Frame-Lock ist standardmäßig an und heißt Auf allen Ausgängen dasselbe Bild zeigen. Ist es aus, tauscht jedes Fenster, sobald es gezeichnet ist, und nichts hält die Ausgänge zusammen. Die Verzögerung eines Ausgangs kopiert Bilder in einen Speicherring, der nur existiert, solange eine Verzögerung gesetzt ist: 23,7 MiB bei 1920 x 1080 mit einer Verzögerung von 2, angezeigt als Speicher für Verzögerung. Sync-Balken zeigt auf jedem offenen Ausgang statt des Bildes einen Bildzähler, einen Blitz und einen wandernden Balken. Filme mehrere Bildschirme gleichzeitig, um zu sehen, wie weit sie auseinander liegen. Der Zähler schließt die Verzögerung jedes Ausgangs ein. Nichts zum Hardware-Frame-Lock lief je auf einer professionellen Grafikkarte, einer Sync-Karte oder unter Windows. Die Einzelheiten und das Messprotokoll für echte Sync-Hardware stehen in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/GENLOCK.md" target="_blank" rel="noopener noreferrer">docs/GENLOCK.md</a> des Projekts.</p>
-<h2 id="output-network"><a class="anchor" href="#output-network" aria-label="Link">#</a>Das Bild über das Netzwerk senden</h2>
-<p>Das Hauptbild kann auch als SRT- oder RTSP-Stream an einen anderen Computer oder an einen Streaming-Server gehen. Das ist bei den Live-Quellen beschrieben, siehe <a href="live-sources.html#network-output">Netzwerk-Ausgabe: SRT und RTSP</a>. Wie Spout und NDI des Hauptbilds trägt sie nicht das Mapping der Ausgabefenster und hat weder Ton noch Transparenz. Die Aufnahme ist genauso. Um aufzunehmen, was ein gemappter Ausgang zeigt, sende diesen Ausgang als NDI und nimm ihn mit einem anderen Programm auf.</p>
-<p>Eine SDI-Ausgabe geht nur mit einem FFmpeg mit DeckLink-Unterstützung, das NyrexVJ nicht mitliefert. Die Ausgabe-Seite sagt unter Video-Verbindungen, ob das gefundene FFmpeg sie hat. Eine Karte, die das System als Kamera zeigt, funktioniert weiter als Kamera-Eingang, siehe <a href="live-sources.html#cameras">Kameras und Capture-Karten</a>.</p>
-<h2 id="output-backup"><a class="anchor" href="#output-backup" aria-label="Link">#</a>Reserve-Ausgang und Ausfallschutz</h2>
-<p>NyrexVJ schaltet keine Projektoren, Videokabel oder Netzwerk-Streams um. Als Reserve können zwei PCs dieselbe Show fahren. Einer ist der Haupt-PC. Der andere steht in Bereitschaft, folgt der Show und hält seine Ausgänge schwarz. Fällt der Haupt-PC aus, kann der Reserve-PC übernehmen. Ein Video-Umschalter vor den Projektoren muss auf den Reserve-PC umgestellt werden. Der Aufbau steht unter <a href="sync.html#sync-failover">Hot-Standby: ein Reserve-PC, der übernimmt</a>.</p>
-<h2 id="output-alpha"><a class="anchor" href="#output-alpha" aria-label="Link">#</a>Transparenz auf Ausgängen</h2>
-<p>Eine Szene mit transparentem Hintergrund oder eine Ebene, die teilweise durchsichtig ist, ist auf einem Ausgang nicht transparent. Spout, NDI, eine Live-Aufnahme und die Ausgabefenster schreiben ein deckendes Bild, die durchsichtigen Teile sehen also schwarz aus, ohne Lichthof. Ein Empfänger von Spout oder NDI bekommt kein Alpha. Nur ein Offline-Render mit Transparentem Hintergrund behält das Alpha, siehe <a href="recording.html#offline-alpha">Transparenz im Render</a>. Diese Datei wurde noch nicht in einem anderen Programm geöffnet.</p>
+<p>Mehrere Bildschirme sollen im selben Moment wechseln. Zwei Einstellungen helfen dabei.</p>
+<ul><li><strong>Auf allen Ausgängen dasselbe Bild zeigen</strong> ist anfangs an. Es zeichnet erst alle Ausgabefenster und tauscht sie dann direkt nacheinander.</li><li><strong>Verzögerung</strong> hält eine Ausgabe um 0 bis 8 Bilder zurück, zum Beispiel wenn ein LED-Prozessor langsamer ist als die anderen. Die Seite zeigt, wie viele Millisekunden das sind.</li></ul>
+<h3 id="frame-lock-check"><a class="anchor" href="#frame-lock-check" aria-label="Link">#</a>Prüfen</h3>
+<ol><li>Schalt die Sync-Balken ein. Jede offene Ausgabe zeigt einen Bildzähler, einen Blitz und einen wandernden Balken.</li><li>Film alle Bildschirme zusammen mit dem Handy, am besten in Zeitlupe.</li><li>Erhöh die Verzögerung des Bildschirms, der zu früh ist, bis alle dasselbe zeigen.</li></ol>
+<p>Die Tabelle Bildwiederholrate und Tausch-Zeiten nennt die Bildwiederholrate jedes Bildschirms und wie gleichmäßig er bedient wird. Ein orangefarbener Hinweis erscheint, wenn die Bildschirme verschiedene Raten haben. Die kann das Programm nicht im Gleichschritt halten, stell also im System dieselbe Rate ein. Die Zahlen sind Zeiten im Programm, erst der Film zeigt, was die Bildschirme wirklich tun.</p>
+<h3 id="genlock"><a class="anchor" href="#genlock" aria-label="Link">#</a>Genlock</h3>
+<p>Die Zeile Genlock sagt immer, dass es nicht aktiv ist, und warum, denn NyrexVJ steuert keine Sync-Karten. Mit einer professionellen Grafikkarte und einer Sync-Karte kannst du eine Ausgabe der Swap Group des Treibers beitreten lassen, siehe <a href="sync.html#genlock">Hardware-Frame-Lock und Genlock</a>.</p>
+<h2 id="output-network"><a class="anchor" href="#output-network" aria-label="Link">#</a>Das Bild über das Netzwerk schicken</h2>
+<p>Das Hauptbild kann auch als SRT- oder RTSP-Stream an einen anderen Computer oder einen Streaming-Server gehen, siehe <a href="live-sources.html#network-output">Netzwerk-Ausgabe: SRT und RTSP</a>. Derselbe Abschnitt behandelt den Weg über eine DeckLink-Karte. Den Weg in eine VRChat-Welt findest du unter <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>.</p>
+<p>Diese Wege enthalten das Hauptbild, nicht das Mapping eines Ausgabefensters. Die Aufnahme kann auch eine gemappte Ausgabe nehmen, siehe <a href="recording.html#record-what">Was aufgenommen wird</a>.</p>
+<h2 id="output-backup"><a class="anchor" href="#output-backup" aria-label="Link">#</a>Ersatz-Ausgabe und Übernahme</h2>
+<p>Zwei PCs können dieselbe Show fahren. Einer ist der Haupt-PC. Der andere steht bereit, folgt der Show und hält seine Ausgaben schwarz. Fällt der Haupt-PC aus, übernimmt der zweite. Projektoren und Videokabel schaltet NyrexVJ nicht um, du brauchst also einen Bildmischer oder Umschalter davor. Alle Schritte stehen unter <a href="backup-pc.html">Ein Reserve-PC für den Abend</a>.</p>
+<h2 id="output-alpha"><a class="anchor" href="#output-alpha" aria-label="Link">#</a>Transparenz auf Ausgaben</h2>
+<p>Die Ausgabefenster, Spout, das NDI des Hauptbilds, die Netzwerk-Ausgabe und eine Live-Aufnahme schreiben ein deckendes Bild. Durchsichtige Teile einer Szene sehen dort schwarz aus. Nur ein Offline-Render mit Transparenter Hintergrund behält die Transparenz, siehe <a href="recording.html#offline-alpha">Transparenz im Render</a>.</p>
 <h2 id="outputs-tried"><a class="anchor" href="#outputs-tried" aria-label="Link">#</a>Was nie ausprobiert wurde</h2>
-<ul><li>Das Abziehen eines echten Displays oder Beamers, unter Windows oder unter Linux, und die Meldungen und die Reihenfolge der Ereignisse, die ein echtes System liefert.</li><li>Ein echter Reset des Grafiktreibers und die Reset-Option mit mehreren Ausgabefenstern oder mit den Treibern der drei Hersteller.</li><li>3D-Mapping mit einem echten Projektor, einem echten Raum oder zwei echten Projektoren und die Tiefengenauigkeit auf einer echten Grafikkarte.</li><li>Echte Projektoren im Vollbild auf mehreren Monitoren, die Überblendung überlappender Projektoren nach Augenmaß und der Schwarzwert gegen das Grau eines echten Projektors.</li><li>Venue-Setups, die auf einem anderen Computer gemacht wurden.</li><li>Die echte NDI-Runtime und ein echter NDI-Empfänger.</li><li>Hardware-Frame-Lock und Genlock und die Tabelle der Bildwiederholraten mit Bildschirmen, die unterschiedliche Raten haben.</li><li>Alles unter Windows, auch Spout.</li></ul>
-<aside class="note warning"><strong class="note-label">Warnung</strong><p>Die Mapping-Funktionen wurden mit Testbildern und einem Software-Renderer gebaut und getestet. Einen Test mit echtem Projektor oder mehreren Monitoren gab es noch nicht. Probiere deinen Aufbau im Veranstaltungsort aus, bevor die Show beginnt.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="live-sources.html"><small>Zurück</small><span>Live-Quellen: Spout, NDI und Kameras</span></a><a class="next" href="color.html"><small>Weiter</small><span>Farbe: LUTs, HDR-Videos und die Anzeige</span></a></nav>
+<p>Das Mapping entstand mit Testbildern und einem Software-Renderer. Diese Dinge haben die Maintainer nicht mit echter Hardware ausprobiert, teste sie also vor der Show in der Location:</p>
+<ul><li>Mehrere echte Projektoren mit Überlappung und 3D-Mapping in einem echten Raum.</li><li>Einen Bildschirm während der Show abziehen.</li><li>Die echten Bibliotheken von NDI und OMT mit einem echten Empfänger und die virtuelle Webcam.</li><li>Sync-Karten und Bildschirme mit verschiedenen Bildwiederholraten.</li></ul>
+<nav class="pager" aria-label="Pager"><a class="prev" href="projector-led.html"><small>Zurück</small><span>Projektor oder LED-Wand</span></a><a class="next" href="record-render.html"><small>Weiter</small><span>Set aufnehmen oder Video rendern</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

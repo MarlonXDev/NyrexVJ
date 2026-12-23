@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The Clip Creator - NyrexVJ Manual</title>
-<meta name="description" content="The Clip Creator builds your own 3D scenes from shapes, models and lights. You let everything move with the music and save the result as a portable .nyxclip file. Open...">
+<meta name="description" content="The Clip Creator builds your own 3D scenes from shapes, models and lights.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/creator.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/creator.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -68,48 +59,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html" aria-current="page">The Clip Creator</a>
-<ul><li><a href="#creator-what">What it is</a></li><li><a href="#creator-layout">Menus, workspaces and areas</a></li><li><a href="#creator-gizmos">Moving, turning and scaling in the preview</a></li><li><a href="#creator-objects">Objects, materials and animation</a></li><li><a href="#creator-cameras">Cameras and sky</a></li><li><a href="#shared-worlds">Shared 3D worlds</a></li><li><a href="#geometry-graphs">Geometry graphs</a></li><li><a href="#creator-save">Templates, saving and using</a></li><li><a href="#creator-limits">Limits</a></li></ul>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -117,27 +127,50 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html" aria-current="page">The Clip Creator</a>
+<ul><li><a href="#creator-what">What it is</a></li><li><a href="#creator-layout">Menus, workspaces and areas</a></li><li><a href="#creator-gizmos">Moving, turning and scaling in the preview</a></li><li><a href="#creator-objects">Objects, materials and animation</a></li><li><a href="#creator-tools">Tools and keys for objects</a></li><li><a href="#creator-glass">Glass and materials of your own</a></li><li><a href="#creator-cameras">Cameras and sky</a></li><li><a href="#shared-worlds">Shared 3D worlds</a></li><li><a href="#geometry-graphs">Geometry graphs</a></li><li><a href="#creator-save">Templates, saving and using</a></li><li><a href="#creator-limits">Limits</a></li></ul>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -180,48 +203,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html" aria-current="page">The Clip Creator</a>
-<ul><li><a href="#creator-what">What it is</a></li><li><a href="#creator-layout">Menus, workspaces and areas</a></li><li><a href="#creator-gizmos">Moving, turning and scaling in the preview</a></li><li><a href="#creator-objects">Objects, materials and animation</a></li><li><a href="#creator-cameras">Cameras and sky</a></li><li><a href="#shared-worlds">Shared 3D worlds</a></li><li><a href="#geometry-graphs">Geometry graphs</a></li><li><a href="#creator-save">Templates, saving and using</a></li><li><a href="#creator-limits">Limits</a></li></ul>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -229,95 +271,169 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html" aria-current="page">The Clip Creator</a>
+<ul><li><a href="#creator-what">What it is</a></li><li><a href="#creator-layout">Menus, workspaces and areas</a></li><li><a href="#creator-gizmos">Moving, turning and scaling in the preview</a></li><li><a href="#creator-objects">Objects, materials and animation</a></li><li><a href="#creator-tools">Tools and keys for objects</a></li><li><a href="#creator-glass">Glass and materials of your own</a></li><li><a href="#creator-cameras">Cameras and sky</a></li><li><a href="#shared-worlds">Shared 3D worlds</a></li><li><a href="#geometry-graphs">Geometry graphs</a></li><li><a href="#creator-save">Templates, saving and using</a></li><li><a href="#creator-limits">Limits</a></li></ul>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Your own content</p>
+<p class="crumb"><a href="index.html">Manual</a> / Creating own things</p>
 <h1>The Clip Creator</h1>
-<p class="meta">Chapter 26 of 47 &middot; 19 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#creator-what">What it is</a><a href="#creator-layout">Menus, workspaces and areas</a><a href="#creator-gizmos">Moving, turning and scaling in the preview</a><a href="#creator-objects">Objects, materials and animation</a><a href="#creator-cameras">Cameras and sky</a><a href="#shared-worlds">Shared 3D worlds</a><a href="#geometry-graphs">Geometry graphs</a><a href="#creator-save">Templates, saving and using</a><a href="#creator-limits">Limits</a></nav>
+<p class="meta">Chapter 42 of 60 &middot; 18 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#creator-what">What it is</a><a href="#creator-layout">Menus, workspaces and areas</a><a href="#creator-gizmos">Moving, turning and scaling in the preview</a><a href="#creator-objects">Objects, materials and animation</a><a href="#creator-tools">Tools and keys for objects</a><a href="#creator-glass">Glass and materials of your own</a><a href="#creator-cameras">Cameras and sky</a><a href="#shared-worlds">Shared 3D worlds</a><a href="#geometry-graphs">Geometry graphs</a><a href="#creator-save">Templates, saving and using</a><a href="#creator-limits">Limits</a></nav>
+<p>The Clip Creator builds your own 3D scenes from shapes, models and lights. Everything in a scene can move with the music, and the result is one <code>.nyxclip</code> file that you can play like any clip and give to others. If you know Blender, the tools and many keys will feel familiar.</p>
+<p>Related: <a href="models.html">3D models</a>, <a href="own-content.html">Your own clips and 3D scenes</a>, <a href="clip-window.html#clip-scene">The 3D camera in the Clip window</a>, <a href="shaders.html">Your own shaders</a></p>
 <h2 id="creator-what"><a class="anchor" href="#creator-what" aria-label="Link">#</a>What it is</h2>
-<p>The Clip Creator builds your own 3D scenes from shapes, models and lights. You let everything move with the music and save the result as a portable <code>.nyxclip</code> file. Open it from the Creator menu, Open Clip Creator. New 3D scene opens it with an empty scene, and Start from a template starts from one of the built-in scenes.</p>
-<h2 id="creator-layout"><a class="anchor" href="#creator-layout" aria-label="Link">#</a>Menus, workspaces and areas</h2>
-<p>The Clip Creator is laid out like a small Blender. The menu bar at the top has File (New, Open with the templates and your scenes, Save, Save copy, Use as clip), Edit (Undo, Redo, Duplicate, Delete), Add to scene and View (Grid, Snap, Play or Pause, Restart, Simulate audio, Free camera, Reset camera, Use this view as the clip camera).</p>
-<ul><li>Add to scene has Mesh with Plane, Cube, Sphere, Cylinder, Cone, Torus and Torus Knot, then Geometry graph (see below), Model from the library, which lists the <code>.glb</code> files of the models folder, and Light with a Directional light or a Point light, up to four. <code>Shift+A</code> opens the same menu at the mouse.</li><li>Next to the menus are the two workspaces. Layout shows the list of objects and lights on the left, the preview in the middle with the playback row under it, and the inspector on the right. Shading shows the preview on top and the material of the selected object below it: Material presets with ready looks such as White plastic, Chrome, Gold, Glass, Neon pink or Lava, a row of Colors, and next to them every material value. On the right it shows World, the scene, cameras and sky.</li><li>Every area can be made bigger or smaller: drag the line between the preview and the area under it up or down, and drag the borders between the columns sideways. The preview keeps its 16:9 picture and grows with its area.</li><li>The list on the left has Scene, camera and sky, the objects and the lights, an Add to scene button and Duplicate, Delete, Move up and Move down for the selected object or light.</li><li>With Free camera on, drag in the preview to orbit and use the mouse wheel to zoom. With it off, the preview plays with the camera of the scene. Simulate audio plays a demo beat so you can see the music reactions; with it off, the preview uses the audio of the program. Under the preview you see the vertices, triangles and graphics memory of the scene, and warnings.</li><li>The inspector on the right shows what you selected. An object has Name, Visible, Counts for camera framing, Parent, Transform (Position, Rotation, Scale and Repeat, a ring or a line of copies), Material with its textures, Animation and Audio. A light has its own settings, and Scene, camera and sky has the cameras, the sky and the Background box.</li></ul>
 <figure class="shot"><a href="../assets/manual/en/creator.webp"><img src="../assets/manual/en/creator.webp" width="1324" height="784" loading="lazy" alt="The Clip Creator with a sphere, the object list and the material settings"></a><figcaption>The Clip Creator with a sphere, the object list and the material settings</figcaption></figure>
+<h3 id="creator-first"><a class="anchor" href="#creator-first" aria-label="Link">#</a>Your first scene</h3>
+<ol><li>Choose Creator, New 3D scene. A ball with a light is already there.</li><li>Press <code>Shift+A</code>, choose Mesh, Torus. The new ring is selected.</li><li>Drag one of its arrows to move it. <code>R</code> gives you rings to turn it, <code>S</code> handles to scale it.</li><li>On the right under Material pick a Preset, for example Chrome or Neon.</li><li>Under Animation tick the first row. The ring spins.</li><li>Under Audio set a row to Kick and Size. With Simulate audio ticked the ring now jumps with a demo beat.</li><li>Under Scene, camera and sky tick Transparent background when layers below should show through.</li><li>Choose File, Save, then File, Use as clip. The scene lands in the selected cell of the grid.</li></ol>
+<p>Creator, Start from a template opens one of the built-in scenes instead. That is the quickest way to something good looking.</p>
+<h2 id="creator-layout"><a class="anchor" href="#creator-layout" aria-label="Link">#</a>Menus, workspaces and areas</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Part</th><th scope="col">What is there</th></tr></thead><tbody><tr><td>File</td><td>New, Open with the templates and your scenes, Save, Save copy, Use as clip</td></tr><tr><td>Edit</td><td>Undo, Redo, Duplicate, Delete, Delete with everything inside</td></tr><tr><td>Add</td><td>Mesh with 14 shapes, Geometry graph, Model from the library, Glass prism model, Light. <code>Shift+A</code> opens the same menu at the mouse</td></tr><tr><td>Select</td><td>All, None, Invert, Children, Parent</td></tr><tr><td>Object</td><td>Put the selection into the active object and Take out of the parent, Hide selected, Reset position, Reset rotation and Reset scale, Put on the floor, Move to the middle, Mirrored copy on X, Row of copies..., Show only the selection</td></tr><tr><td>View</td><td>Grid, Snap, Wireframe, Snap steps, the fixed views, playback, Simulate audio, Free camera, Use this view as the clip camera</td></tr></tbody></table></div>
+<p>Two workspaces sit next to the menus:</p>
+<ul><li><strong>Layout</strong> shows the list of objects on the left, the preview in the middle and the values of the selected object on the right.</li><li><strong>Shading</strong> shows the preview on top, ready Material presets and all material values below it, and World with the scene, the cameras and the sky on the right.</li></ul>
+<p>Drag the lines between the areas to change their size. The preview always keeps its 16:9 picture.</p>
+<p>Under the preview are the playback buttons, the time, the vertices, triangles and graphics memory of the scene, and warnings. With Free camera on you look around freely. With it off the preview plays with the camera of the scene, as your audience will see it. With Simulate audio off the preview uses the sound of the program.</p>
 <h2 id="creator-gizmos"><a class="anchor" href="#creator-gizmos" aria-label="Link">#</a>Moving, turning and scaling in the preview</h2>
-<p>You can work on the scene right in the preview, much like in a 3D program. The column of four icon buttons at the top left of the preview picks the tool: Select, Move, Rotate and Scale, the active one in blue. The three icons at the top right switch the floor grid, the steps (Snap) and the camera between the free camera and the camera of the scene; the text next to the tools says which view you see and what is selected. The list on the left shows an icon for each object and light, an eye that hides or shows an object, and above it small buttons to add, duplicate, delete and move up or down. The play bar under the preview has icons for restart and play or pause and shows the time. The tools work while Free camera is on.</p>
-<ul><li><strong>Select</strong> (<code>Q</code>): a click on an object or a light in the picture selects it, the same as a click in the list on the left. A light is drawn as a small marker. Dragging on empty space orbits the camera.</li><li><strong>Move</strong> (<code>G</code>): three arrows appear on the selected object, red for X, green for Y and blue for Z. Drag an arrow to move the object along that axis only. A point light can be moved the same way.</li><li><strong>Rotate</strong> (<code>R</code>): three rings appear. Red turns around X, green around Y and blue around Z. Drag along a ring to turn the object.</li><li><strong>Scale</strong> (<code>S</code>): three handles with small boxes appear. Drag one to make the object longer or shorter along that axis, or drag the white box in the middle to scale it evenly.</li></ul>
-<p>The arrows and rings follow the axes of the scene, not those of the object, so red always points along X of the world. A handle lights up when the mouse is over it. One drag is one step for Undo, and the numbers in the inspector on the right follow while you drag. With Snap on, Move goes in steps of 0.1, Rotate in steps of 15 degrees and Scale in steps of 0.1. Hold <code>Ctrl</code> while you drag to get the opposite for this one drag: free movement with Snap on, steps with Snap off.</p>
-<p>Grid draws the floor with the red X axis and the blue Z axis through the middle of the scene. With Free camera on, a small axis cross at the bottom left shows where X, Y and Z point from where you look. Dragging with the middle or the right mouse button orbits at any time, also over an object, and the mouse wheel zooms. <code>Home</code> puts the view back to the start.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><code>Q</code>, <code>G</code>, <code>R</code>, <code>S</code></td><td>Select, Move, Rotate, Scale</td></tr><tr><td><code>Shift+A</code></td><td>Opens the Add to scene menu at the mouse</td></tr><tr><td><code>Shift+D</code></td><td>Duplicates the selected object or light</td></tr><tr><td><code>X</code></td><td>Deletes the selected object or light</td></tr><tr><td><code>Home</code></td><td>Puts the preview camera back to the start</td></tr></tbody></table></div>
-<p>The keys work while the Clip Creator has the focus and you are not typing in a field. You can change them in Settings, Shortcuts, in the group Clip Creator. A new object from Add to scene is selected at once, so you can grab its arrows straight away.</p>
-<aside class="note note"><strong class="note-label">Note</strong><p>The math behind the handles (projection, picking and dragging) is covered by automated checks, and the preview ran in a scripted test on a software renderer. Dragging with a real mouse on a real graphics card was not tried before this release.</p></aside>
+<p>The four buttons at the top left of the preview pick the tool. They work while Free camera is on.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Tool</th><th scope="col">Key</th><th scope="col">How to use it</th></tr></thead><tbody><tr><td>Select</td><td><code>Q</code></td><td>Click an object or a light. Drag on empty space to orbit</td></tr><tr><td>Move</td><td><code>G</code></td><td>Drag the red (X), green (Y) or blue (Z) arrow. A point light can be moved too</td></tr><tr><td>Rotate</td><td><code>R</code></td><td>Drag along the red, green or blue ring</td></tr><tr><td>Scale</td><td><code>S</code></td><td>Drag a handle for one axis, or the white box in the middle for all</td></tr></tbody></table></div>
+<ul><li>Arrows and rings follow the axes of the scene, not those of the object.</li><li>With Snap on you move in steps. Hold <code>Ctrl</code> while dragging to get the opposite for this one drag. View, Snap steps sets the size: 0.05 to 1 for moving and scaling, 5 to 90 degrees for turning.</li><li>One drag is one step for Undo.</li><li>The mouse wheel zooms. The middle or right mouse button orbits at any time, also over an object.</li><li>Click an axis of the small cross at the top right to look along it. <code>Home</code> puts the view back to the start.</li></ul>
+<p>In the list on the left the eye hides or shows an object. The buttons above it add, duplicate, delete and move up or down.</p>
 <h2 id="creator-objects"><a class="anchor" href="#creator-objects" aria-label="Link">#</a>Objects, materials and animation</h2>
-<p>A material has a colour, Metallic, Roughness, a glow colour and strength, and optional Texture, Normal map and Glow map. A model keeps the materials of its file, so Material is only there for the built-in shapes and for geometry graphs. Opacity below 1 makes the object translucent: it is drawn after the solid objects and sorted by its distance, so the objects behind it show through. Double sided also draws the inside of the shape. Tick Follow the layer colors to let the object take the colours of the layer it plays on, so one scene can be recoloured with one click. Animation has two rows. Each has a tick box and a movement: Spin, Bob, Orbit, Pulse or Sway, with Speed (turns per second, -8 to 8), Height, Radius, Strength or Angle (-50 to 50), an axis X, Y or Z for Spin and Sway, and Offset per copy, which shifts the movement of each copy of a Repeat. A light has a Type (Directional or Point), a Direction (towards the light) or a Position, a Color, an Intensity (0 to 100) and its own Audio rows, which can move its intensity.</p>
-<p>Under Audio reactions each object has four rows. The source is Bass, Mid, High, Level, Kick, Beat (a pulse that follows the beat clock, so it also works with tap tempo and without sound) or one of eight Bands that split the spectrum from deep to high. The target is Size, Glow, Twist or Lift, or one that changes the material: Colour shift turns the hue (1.00 is one whole turn, so 0.33 turns red into green), Roughness makes the surface duller or shinier, Texture shift X and Y slide the texture, Inflate pushes the surface out along its normal and Ripple sends a wave over it. Rows on the same target add up, and a child object takes what its parent got. The music can also move the light intensity and the camera: zoom, orbit, tilt, roll, field of view and the point it looks at.</p>
-<p>Colour shift, Roughness and Texture shift change what the shader draws; Inflate and Ripple move the points of the shape and keep the old normals, so a deep ripple on a sharp shape is lit as if it were flat. With Simulate audio ticked the preview plays a fixed pretend music, so the same moment always gives the same picture, and a saved scene keeps its rows. A row with a source or target the program does not know is left out and named in the warnings under the preview. The switch <strong>Music moves 3D materials</strong> under Settings, Performance turns the six material targets off; Size, Glow, Twist, Lift, Light and Zoom keep following the music.</p>
-<p><strong>Parent.</strong> Each object has a Parent drop-down, and the list shows children indented under their parent. A child moves, turns and scales with its parent and takes the music reactions its parent got on top of its own, so a small object can ride on a big one. Objects nest up to 8 levels, and the drop-down offers only objects that would not make a loop. Deleting a parent moves its children up one level; Duplicate copies the object without its children. A scene that uses a parent is saved as version 4 and needs 0.70.0 or newer; one that does not is saved as before.</p>
+<h3 id="creator-material"><a class="anchor" href="#creator-material" aria-label="Link">#</a>Material</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Value</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Material type</td><td>Standard PBR, Glass refraction or Custom GLSL, see <a href="creator.html#creator-glass">Glass and materials of your own</a></td></tr><tr><td>Preset</td><td>Ready looks such as Matte, Plastic, Rubber, Metal, Chrome, Gold, Glass and Neon</td></tr><tr><td>Color, Metallic, Roughness</td><td>The basic look. Low roughness is shiny</td></tr><tr><td>Glow color, Glow strength</td><td>Makes the surface shine by itself</td></tr><tr><td>Texture, Normal map, Glow map</td><td>Pictures on the surface</td></tr><tr><td>Opacity</td><td>Below 1 the object is translucent</td></tr><tr><td>Double sided</td><td>Also draws the inside of the shape</td></tr><tr><td>Follow the layer colors</td><td>The object takes the colours of the layer it plays on. One scene can then be recoloured with one click</td></tr></tbody></table></div>
+<p>A model keeps the materials of its file until you choose another type.</p>
+<h3 id="creator-movement"><a class="anchor" href="#creator-movement" aria-label="Link">#</a>Movement</h3>
+<p>Animation has two rows per object. Each has a tick and a kind:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Kind</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Spin</td><td>Turns around X, Y or Z</td></tr><tr><td>Bob</td><td>Goes up and down</td></tr><tr><td>Orbit</td><td>Flies in a circle</td></tr><tr><td>Pulse</td><td>Grows and shrinks</td></tr><tr><td>Sway</td><td>Swings from side to side</td></tr></tbody></table></div>
+<p>Speed runs from -8 to 8 turns per second.</p>
+<h3 id="creator-copies"><a class="anchor" href="#creator-copies" aria-label="Link">#</a>Copies</h3>
+<ul><li><strong>Repeat</strong> under Transform makes 2 to 64 copies of an object. In a ring you set the Ring radius, in a line the Spacing. The copies belong to the object and share its values. Offset per copy lets them move one after another.</li><li><strong>Row of copies...</strong> in the menu Object makes up to 32 separate objects. Set Copies and the Step from one to the next, then press Make the copies.</li></ul>
+<p>Take the tick from Counts for camera framing for a large floor or background, so that the camera frames only the objects that matter.</p>
+<h3 id="creator-music"><a class="anchor" href="#creator-music" aria-label="Link">#</a>Reactions to the music</h3>
+<p>Under Audio each object has four rows with a source, a target and an amount.</p>
+<ul><li><strong>Sources:</strong> Bass, Mid, High, Level, Kick, Beat, or one of eight bands from deep to high. Beat follows the beat clock, so it also works with tap tempo and without sound.</li><li><strong>Targets that move the shape:</strong> Size, Twist, Lift, Inflate and Ripple.</li><li><strong>Targets that change the look:</strong> Glow, Colour shift (0.33 turns red into green), Roughness, Texture shift X and Y, and the glass values.</li><li>Several rows on the same target add up.</li><li>A light has rows for its intensity, and the camera has rows too, see <a href="creator.html#creator-cameras">Cameras and sky</a>.</li></ul>
+<p>Settings, Performance, Music moves 3D materials turns the material targets off when a scene gets too heavy.</p>
+<h3 id="creator-parents"><a class="anchor" href="#creator-parents" aria-label="Link">#</a>Objects inside objects</h3>
+<p>Drag an object onto another one in the list, or pick it under Parent. The child then moves, turns, scales and reacts together with its parent. Objects nest up to 8 levels. Delete moves the children up one level, Delete with everything inside takes them along.</p>
+<h3 id="creator-lights"><a class="anchor" href="#creator-lights" aria-label="Link">#</a>Lights</h3>
+<p>A scene has up to four lights. Add, Light offers two kinds, and the list Type changes one into the other later:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Kind</th><th scope="col">What it is good for</th></tr></thead><tbody><tr><td>Directional light</td><td>Shines on everything from one side, like the sun. Direction (towards the light) says where it comes from</td></tr><tr><td>Point light</td><td>A lamp in one place. Move it with Position or with an arrow of the Move tool</td></tr></tbody></table></div>
+<p>Color and Intensity set how it looks. Under Audio a light gets up to four reactions to the music, so it can flash with the kick. The sky adds soft light from all sides, see <a href="creator.html#creator-background">Sky, background and transparency</a>.</p>
+<h2 id="creator-tools"><a class="anchor" href="#creator-tools" aria-label="Link">#</a>Tools and keys for objects</h2>
+<p>The keys work while the Clip Creator has the focus and you are not typing. You can change them in Settings, Shortcuts, in the group Clip Creator.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">What happens</th></tr></thead><tbody><tr><td><code>Q</code>, <code>G</code>, <code>R</code>, <code>S</code></td><td>Select, Move, Rotate, Scale</td></tr><tr><td><code>Shift+A</code></td><td>Add menu at the mouse</td></tr><tr><td><code>Shift+Alt+1</code>, <code>Shift+Alt+2</code>, <code>Shift+Alt+L</code></td><td>Add a cube, a sphere, a light</td></tr><tr><td>Ctrl or Shift and click</td><td>Select several objects</td></tr><tr><td><code>A</code>, <code>Alt+A</code></td><td>Select all, select nothing</td></tr><tr><td><code>Ctrl+C</code>, <code>Ctrl+V</code></td><td>Copy, paste</td></tr><tr><td><code>Shift+D</code> or <code>Ctrl+D</code></td><td>Duplicate</td></tr><tr><td><code>Ctrl+R</code></td><td>Rename</td></tr><tr><td><code>X</code></td><td>Delete</td></tr><tr><td><code>H</code>, <code>Alt+H</code></td><td>Hide the selection, show everything</td></tr><tr><td><code>Slash</code></td><td>Show only the selection, again shows everything</td></tr><tr><td><code>Ctrl+P</code>, <code>Alt+P</code></td><td>Put into the active object, take out again</td></tr><tr><td><code>Shift+F</code>, <code>Shift+C</code></td><td>Put on the floor, move to the middle</td></tr><tr><td><code>Ctrl+M</code>, <code>Alt+D</code></td><td>Mirrored copy on X, row of copies</td></tr><tr><td><code>Period</code>, <code>Home</code></td><td>Frame the selection, reset the view</td></tr><tr><td><code>Alt+1</code>, <code>Alt+3</code>, <code>Alt+7</code>, <code>Alt+0</code></td><td>Front, side, top, through the scene camera</td></tr><tr><td><code>Shift+Z</code>, <code>Shift+G</code>, <code>Ctrl+Shift+S</code></td><td>Wireframe, grid, snap</td></tr><tr><td><code>Ctrl+Z</code>, <code>Ctrl+Y</code>, <code>Ctrl+S</code></td><td>Undo, redo, save</td></tr></tbody></table></div>
+<h2 id="creator-glass"><a class="anchor" href="#creator-glass" aria-label="Link">#</a>Glass and materials of your own</h2>
+<p>3D objects can be made of glass that bends and splits the picture of the layers below them, and they can use a material shader that you write yourself.</p>
+<h3 id="glass-over-video"><a class="anchor" href="#glass-over-video" aria-label="Link">#</a>Glass over a video</h3>
+<ol><li>Put a video clip on layer 1.</li><li>Put the 3D scene Glass Prism Mesh from the Library on layer 2 and leave its blend mode on Normal.</li><li>Play both. The prism and the ball show the video bent and split into colours, and around them the video stays as it is.</li><li>Open the Clip window of the scene. Under Glass, Glass refraction and Glass dispersion make every glass of the scene bend and split more or less (0 to 2, 1 leaves the glass as it was made). MIDI, OSC, DMX and the timeline can move both.</li><li>To make your own, open the scene in the Clip Creator, select an object, set Material type to Glass refraction and choose a Glass preset: Clear Glass, Crystal Prism, Rainbow Dispersion or Frosted Glass.</li><li>Turn on Make the background transparent if the Clip Creator offers it. With a coloured background the glass shows only its own scene.</li></ol>
+<aside class="note tip"><strong class="note-label">Tip</strong><p>In the Clip Creator there is nothing below the scene, so the glass shows a test pattern there. The video appears behind the glass once the scene plays on a layer above it.</p></aside>
+<h3 id="glass-values"><a class="anchor" href="#glass-values" aria-label="Link">#</a>The glass values</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Value</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Index of refraction</td><td>How strongly the glass bends the picture: 1.0 is air, 1.5 window glass, 2.4 diamond.</td></tr><tr><td>Refraction strength</td><td>How far the picture behind moves. 0 shows it straight through.</td></tr><tr><td>Dispersion</td><td>Splits red, green and blue like a prism.</td></tr><tr><td>Edge reflection</td><td>How much of the sky the glass reflects where you look at it flat.</td></tr><tr><td>Tint and Transmission</td><td>The colour of the glass and how much light gets through.</td></tr><tr><td>Frost</td><td>Blurs the picture behind like frosted glass.</td></tr></tbody></table></div>
+<p>Under Audio, an object has the targets Glass refraction, Glass dispersion, Edge reflection and Tint strength, so the bass can split the colours or the beat can push the refraction.</p>
+<h3 id="glass-shader"><a class="anchor" href="#glass-shader" aria-label="Link">#</a>Your own material shader</h3>
+<ul><li>Set Material type to Custom GLSL and choose a Shader file. Material shaders are .glsl files in the shaders folder whose first line is // nyrexvj-material 1.</li><li>New shader from the glass copies the built-in glass into a new file and opens it in the Shader editor. The Shader editor also has the templates 3D material: glass and 3D material: rim glow.</li><li>The sliders and colours of the shader appear under the material. Shader value A and B under Audio move the first two of them.</li><li>When a shader has a mistake, the Clip Creator shows the line and the message, and the object keeps the last version that worked, or the standard material. The show does not stop. Reload reads the file again.</li><li>How to write one is in SHADERS.md on GitHub, under 3D material shaders.</li></ul>
+<h3 id="glass-more"><a class="anchor" href="#glass-more" aria-label="Link">#</a>Models, presets and music</h3>
+<ul><li>A 3D model keeps its own materials (Original glTF material) until you choose another type. Material slot puts the new material on all slots or on one slot only, and only on this copy of the model.</li><li>Add, Glass prism model (example .glb) writes a small glass prism into the models folder and adds it to the scene.</li><li>Save as preset keeps the material type, the glass values and the shader with its values under a name. Saved presets puts one on the selected object.</li><li>The Browser lists the same presets under Presets, 3D material presets, next to the four glass presets. A click puts one on the objects selected in the open Clip Creator, Undo takes it back.</li></ul>
+<h3 id="glass-limits"><a class="anchor" href="#glass-limits" aria-label="Link">#</a>What the glass cannot do</h3>
+<ul><li>The glass bends a picture of the screen, not the 3D world. It sees the layers below its layer, and in a group or on a bus only the layers there.</li><li>Objects of other layers in the same shared 3D world, other glass objects and see-through objects behind the glass are not seen through it.</li><li>On a moved, scaled or cropped layer the picture behind is a little out of place, and other blend modes than Normal mix the video in twice.</li><li>Light that bends off the screen takes the colour at the edge, and the back of the glass is not traced.</li><li>The glass was only tried on a computer without a graphics card, not on Windows, macOS or a real graphics card.</li></ul>
 <h2 id="creator-cameras"><a class="anchor" href="#creator-cameras" aria-label="Link">#</a>Cameras and sky</h2>
-<p>A scene can hold up to eight cameras. Under Cameras, a click on a name selects the camera and plays it (the list says playing), and New, Duplicate and Delete change the list. Pick the one that plays, or let the clip cut between all of them every few beats with Cut (beats), from 0 to 32. A camera has a distance, a height angle, a start angle, a field of view, an orbit speed and a height sway. Roll turns the picture around the line of sight. Move X, Y and Z move the point the camera looks at, in scene radii, and the camera goes with it. Shot length (beats) keeps this camera for its own number of beats; 0 uses Cut (beats). Sky and exposure set the colours of the sky, the horizon and the ground, the sky brightness and the exposure. The sky lights the scene and shows in shiny objects; it is not drawn as the background.</p>
-<p><strong>Background and transparency.</strong> In the Background box of the scene, Transparent background draws the scene without a background, so the layers below show through (the preview shows a chequerboard behind it). With it off, Background color fills the background, black as before. Scene opacity fades the whole scene, background included, like the opacity of a layer, but it is saved in the clip. The live outputs (the output window, Spout, NDI, a live recording) stay opaque: a transparent scene is seen over black there. Only an offline render with Transparent background keeps the transparency, in a format that has it.</p>
-<p><strong>Translucent objects.</strong> The Translucent objects choice in the Background box decides how translucent objects are drawn over each other. Sorted per object is the old way and the default: from far to near by the distance of the centre of each object, with the order of the object list deciding between two that are equally far. Sorted per object, stable order decides such a tie by the objects themselves (their size and material) and takes the distance from the camera to the centre, so the order of the list never changes the picture and turning the camera on the spot never changes the order. Weighted blended, no sorting draws all translucent objects in one pass with weights by depth, so nothing is sorted and the list does not matter; the picture is an approximation of the true order (a near object counts more than a far one, and two crossing objects look the same in both orders), and it needs float render targets on the graphics card, otherwise the stable order is used.</p>
-<p><strong>Glide.</strong> With Glide into the next camera above 0, the camera does not jump at a cut. Over the last part of each shot, 1.00 being the whole shot, it moves to the pose of the next camera, with the Smooth or the Linear curve (the same curves as the keys of the Show timeline). A glide follows the beat clock like the cuts do, so it also works with tap tempo and MIDI clock.</p>
-<p><strong>Music on the camera.</strong> The target list of a camera row has Zoom, Orbit, Tilt, Roll, Field of view and Move X, Y and Z. A value of 1.00 turns the camera 90 degrees around the scene (Orbit), tilts it 45 degrees (Tilt), rolls it 45 degrees (Roll), widens the lens by 30 degrees (Field of view) or moves the point it looks at by half a scene radius (Move). The height angle stays between plus and minus 85 degrees and the field of view between 15 and 110.</p>
-<p><strong>Cameras from a model.</strong> If a model of the scene has cameras, they are listed under Cameras in the models. Use camera adds one as a camera of the scene, with the field of view of the file. It is the pose the file's camera has at rest, relative to the middle and size of the whole scene; an animation of the camera is not played, it does not follow the model if you move the model later, and a camera that is not a perspective one cannot be used.</p>
-<p><strong>On the layer.</strong> For a scene clip the Clip window has a Camera section with Camera orbit (plus and minus 180 degrees), Camera tilt (plus and minus 60) and Camera field of view (plus and minus 30). They add to the camera of the scene and are control targets (<code>layer/N/camera-orbit</code>, <code>camera-tilt</code>, <code>camera-fov</code>), so MIDI, OSC, the web interface and the lanes of the Show timeline can drive them; a camera move over time is a lane with keys.</p>
-<p>The switch <strong>Camera moves in 3D scenes</strong> under Settings, Performance turns all of this off: no glide, roll, look-at offset or shot length, and the camera targets and the three layer controls are ignored. Cuts and Zoom keep working. A scene that uses none of it is saved as before and opens in older programs; one that uses it needs 0.69.0 or newer.</p>
+<p>Click Scene, camera and sky in the list to see these values. A scene can hold up to eight cameras. A click on a name plays that camera.</p>
+<h3 id="creator-cuts"><a class="anchor" href="#creator-cuts" aria-label="Link">#</a>Cut between cameras</h3>
+<ol><li>Press New or Duplicate under Cameras and place each camera with Distance, Height angle, Start angle, Field of view and Orbit speed. Use this view as the clip camera takes over what you see in the preview.</li><li>Set Cut (beats), for example 8. The clip now cuts between all cameras every 8 beats. With 0 it stays on the one you picked.</li><li>Shot length (beats) gives a single camera its own length. 0 uses Cut (beats).</li><li>Glide into the next camera above 0 lets the camera travel instead of jump. 1.00 uses the whole shot for it. The curve is Smooth or Linear.</li></ol>
+<p>Every camera also has Height sway, which moves it slowly up and down, Roll, which tilts it, and Move X, Y and Z, which shift it. Reset camera in the menu View puts the free camera of the preview back.</p>
+<p>Cuts and glides follow the beat clock, so they also work with tap tempo and MIDI clock.</p>
+<h3 id="creator-camera-music"><a class="anchor" href="#creator-camera-music" aria-label="Link">#</a>Music on the camera</h3>
+<p>A camera has audio rows as well. A value of 1.00 means:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Target</th><th scope="col">Movement</th></tr></thead><tbody><tr><td>Zoom</td><td>Closer to the scene</td></tr><tr><td>Orbit</td><td>90 degrees around the scene</td></tr><tr><td>Tilt, Roll</td><td>45 degrees</td></tr><tr><td>Field of view</td><td>30 degrees wider</td></tr><tr><td>Move X, Y, Z</td><td>Half a scene radius</td></tr></tbody></table></div>
+<h3 id="creator-model-cameras"><a class="anchor" href="#creator-model-cameras" aria-label="Link">#</a>Cameras from a model</h3>
+<p>When a model in the scene has cameras, they are listed under Cameras in the models. Use camera and the name adds one with its field of view. It keeps the place it has at rest: an animation of that camera is not played, and it does not follow the model.</p>
+<h3 id="creator-background"><a class="anchor" href="#creator-background" aria-label="Link">#</a>Sky, background and transparency</h3>
+<p>Sky and exposure sets the colours of the sky, the horizon and the ground, and the Sky brightness. The sky lights the scene and shows in shiny objects. It is not drawn as the background. Exposure makes the whole scene brighter or darker.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Transparent background</td><td>Leaves the background out, so the layers below show through</td></tr><tr><td>Background color</td><td>Fills the background when it is not transparent</td></tr><tr><td>Scene opacity</td><td>Fades the whole scene and is saved in the clip</td></tr><tr><td>Translucent objects</td><td>How see-through objects are drawn over each other. Sorted per object is the start setting. Try Sorted per object, stable order when objects flicker while the camera turns. Weighted blended, no sorting suits many crossing objects, the picture is then an approximation</td></tr></tbody></table></div>
+<p>Output windows, Spout, NDI and live recordings have no transparency: there you see a transparent scene over black. Only an offline render keeps it, see <a href="recording.html#offline-alpha">Transparency in a render</a>.</p>
+<h3 id="creator-camera-layer"><a class="anchor" href="#creator-camera-layer" aria-label="Link">#</a>On the layer</h3>
+<p>In the Clip window a scene clip has Camera orbit, Camera tilt and Camera field of view. They add to the camera of the scene and can be moved by MIDI, OSC, the web page and lanes of the timeline.</p>
+<p>Settings, Performance, Camera moves in 3D scenes turns glides, roll, shot lengths and these controls off. Cuts and Zoom keep working.</p>
 <h2 id="shared-worlds"><a class="anchor" href="#shared-worlds" aria-label="Link">#</a>Shared 3D worlds</h2>
-<p>Normally every 3D layer draws its own scene, and the upper layer covers the lower one. In a shared world the layers are drawn into one space with one depth buffer, so their objects hide each other where they overlap, with the correct one in front, whichever layer is on top. Each layer keeps its own scene, its own animation and its own music reactions, and keeps its effects, blend mode and opacity, because it is still drawn into its own picture.</p>
-<p>In the Clip window of a scene clip the section Shared 3D world has a World choice: Own scene (the old way) or World 1 to 4. Put the layers that should meet in the same world. The lowest visible layer of the world is the owner: its camera, lights and sky are used by all of them. The other layers are placed relative to it with World position X, Y and Z (in sizes of the owner, minus 4 to 4), World turn (minus 180 to 180 degrees) and World size (0.1 to 4; 1 fits the layer to the size of the owner). The owner can be moved the same way relative to the camera. The four position and turn sliders are control targets (<code>layer/N/world-x</code>, <code>world-y</code>, <code>world-z</code>, <code>world-yaw</code>), so MIDI, OSC, the web interface, macros and the Show timeline can move a layer through the world.</p>
-<p>Some things to know. A translucent surface blends with what is behind it inside its own layer only, not with the objects of another layer. A layer that is hidden or bypassed, a scene that is still loading and a layer with another resolution than the owner draw on their own. A layer that is not the owner ignores its own camera and Zoom, because a world has one view. Scenes made in the Clip Creator and glTF models use the lights of the owner; the classic-looking built-in scenes keep their own lights.</p>
-<p>The switch <strong>Shared 3D worlds</strong> under Settings, Performance turns it off: every layer draws its own scene again, whatever world it is set to. An example is in <code>docs/examples/shared-3d-world</code>: an arm and a cube, two clips that overlap in space, and a preset that puts them in World 1.</p>
+<p>Normally every 3D layer draws its own scene and the upper layer covers the lower one. In a shared world the layers stand in one room, so their objects hide each other where they overlap, whichever layer is on top. Every layer keeps its own animation, effects, blend mode and opacity.</p>
+<ol><li>Put scene clips on two or more layers and play them.</li><li>Open the Clip window of each clip and set World under Shared 3D world to the same world, 1 to 4.</li><li>The lowest visible layer owns the world: its camera, lights and sky count for all.</li><li>Place the other layers with World position X, Y and Z, World turn and World size. Size 1 fits a layer to the size of the owner.</li></ol>
+<p>Position and turn can be moved by MIDI, OSC, the web page, macros and the timeline.</p>
+<p>Good to know:</p>
+<ul><li>A see-through surface blends only with objects of its own layer.</li><li>A hidden layer, a scene that is still loading and a layer with another resolution than the owner draw on their own.</li><li>Only the owner uses its camera and Zoom.</li><li>The older built-in scenes keep their own lights.</li><li>Settings, Performance, Shared 3D worlds turns all of this off.</li></ul>
+<p>An example with a preset is in <code>docs/examples/shared-3d-world</code> of the project.</p>
 <h2 id="geometry-graphs"><a class="anchor" href="#geometry-graphs" aria-label="Link">#</a>Geometry graphs</h2>
-<p>A geometry graph builds a 3D shape in a few steps instead of taking one of the built-in shapes: start with a shape, roughen it, twist it, repeat it in a ring and let the music swell it. It lives in the Clip Creator and is a graph of its own, not the node editor for effects.</p>
-<p>Add to scene, Geometry graph adds an object that shows a graph. Pick one in the Graph drop-down or press New graph; Duplicate graph and Delete graph do what they say, and the Graph name can be changed. Below that the graph is a list of nodes. Every row has a kind, one or two inputs (the nodes that come before it) and its values; Add node adds a row and Remove node takes one away. The input drop-down offers only nodes that would not make a loop. A line under the list shows the vertices, triangles and instances of the result and the time it took.</p>
-<p>The kinds of node:</p>
-<ul><li><strong>Primitive</strong> is the start, one of the built-in shapes.</li><li><strong>Subdivide</strong> splits every triangle, 1 to 4 levels. Every level makes about four times as many triangles.</li><li><strong>Transform</strong> moves, turns and scales the shape. A negative scale mirrors it and the shape stays solid.</li><li><strong>Noise</strong> pushes the surface in and out with 3D noise: Amount (relative to the size of the shape), Frequency, Octaves (1 to 4) and Seed. It works best after Subdivide, because a coarse shape has few points to move.</li><li><strong>Twist</strong> turns the shape around the vertical axis, more the higher it is (degrees per unit).</li><li><strong>Merge</strong> joins two shapes into one (the second input is used).</li><li><strong>Instance</strong> repeats the shape as a Ring, Line, Grid or Scatter, up to 1,024 times. Count, Radius, Spacing and Seed set the layout and Size variation makes each copy a little bigger or smaller. Everything before an Instance is one shape, so Merge has to come before it, and an Instance cannot be repeated again.</li><li><strong>Material</strong> sets the colour, Metallic, Roughness, glow and Follow the layer colors for the result. Without it the material of the object is used.</li><li><strong>Audio</strong> adds one music reaction (Source, Reaction and Amount); a graph can have up to four. The reactions you can pick are the ones that move the shape in the shader or as a whole: Size, Glow, Twist, Lift, Colour shift, Roughness, Texture shift X and Y, Inflate and Ripple. The copies of an Instance follow them together.</li><li><strong>Output</strong> is the end. There must be exactly one.</li></ul>
-<p>The graph is worked out once, when the scene loads, and the result is kept, so the music never builds it again. That is why the music reactions are limited to what the shader can do.</p>
-<p>A graph has limits: 48 nodes, 200,000 vertices, 1,000,000 indices, 1,024 instances and 4,000,000 triangles drawn per frame (the triangles of the shape times the instances). Every instance is its own draw call, so a thousand instances of a detailed shape are heavy; use few triangles for the shape you repeat. If a graph breaks a limit, loops back on itself, has no Output or a missing input, the object is left out, the message under the preview names the node, and the rest of the scene plays.</p>
-<p>The switch <strong>Geometry graphs</strong> under Settings, Performance turns the feature off for scenes that load from then on: objects with a graph are left out and the warnings say so. A scene that uses a graph is saved as version 5 and needs 0.71.0 or newer; one that does not is saved as before. An example is in <code>docs/examples/geometry-graph</code>: a ring of 14 rocks that grows with the kick, and a twisted knot that swells with the bass.</p>
-<p>The graph editor has an Open the canvas button that shows the same nodes on a canvas with connections, comments, search, copy and paste.</p>
+<p>A geometry graph builds a shape in small steps: start with a shape, roughen it, twist it, repeat it in a ring and let the music swell it. It is a graph of its own and not the node editor for effects.</p>
+<h3 id="geometry-first"><a class="anchor" href="#geometry-first" aria-label="Link">#</a>Build one</h3>
+<ol><li>Choose Add, Geometry graph and press New graph.</li><li>The list below shows the nodes. Add node adds a row, Remove node takes one away.</li><li>Every node names the node before it as its Input. Put them in this order: Primitive, Subdivide, Noise, Instance, Output.</li><li>Choose a shape in Primitive, 2 levels in Subdivide, an Amount in Noise and a Ring in Instance.</li><li>Look at the line under the list. It shows vertices, triangles and copies.</li></ol>
+<p>Open the canvas shows the same nodes with connections, comments, search, copy and paste. Duplicate graph makes a copy to try something out, Delete graph removes the graph.</p>
+<h3 id="geometry-nodes"><a class="anchor" href="#geometry-nodes" aria-label="Link">#</a>The nodes</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Primitive</td><td>The start, one of the built-in shapes</td></tr><tr><td>Subdivide</td><td>Splits every triangle, 1 to 4 levels. Each level makes about four times as many</td></tr><tr><td>Transform</td><td>Moves, turns and scales. A negative scale mirrors</td></tr><tr><td>Noise</td><td>Pushes the surface in and out: Amount, Frequency, Octaves (1 to 4), Seed. Works best after Subdivide</td></tr><tr><td>Twist</td><td>Turns the shape around the vertical axis, more the higher it is</td></tr><tr><td>Merge</td><td>Joins two shapes</td></tr><tr><td>Instance</td><td>Repeats the shape as Ring, Line, Grid or Scatter, up to 1,024 times. Merge has to come before it, and it cannot be repeated again. Size variation makes the copies different in size, Seed gives another arrangement</td></tr><tr><td>Material</td><td>Colour, Metallic, Roughness and glow for the result</td></tr><tr><td>Audio</td><td>One music reaction, up to four per graph</td></tr><tr><td>Output</td><td>The end. There must be exactly one</td></tr></tbody></table></div>
+<p>The shape is worked out once when the scene loads, so the music does not build it again. The music can only use reactions that the shader can do, such as Size, Glow, Twist, Lift, Inflate and Ripple.</p>
+<h3 id="geometry-limits"><a class="anchor" href="#geometry-limits" aria-label="Link">#</a>Limits of a graph</h3>
+<p>A graph has up to 48 nodes, 200,000 vertices and 1,024 copies, and draws at most 4,000,000 triangles per frame. Every copy is drawn one by one, so use a simple shape for many copies. When a graph is over a limit, runs in a loop or has no Output, the object is left out, a message names the node and the rest of the scene plays.</p>
+<p>Settings, Performance, Geometry graphs turns them off for scenes that load from then on. An example is in <code>docs/examples/geometry-graph</code> of the project.</p>
 <h2 id="creator-save"><a class="anchor" href="#creator-save" aria-label="Link">#</a>Templates, saving and using</h2>
-<p>Start from a template (Creator menu, Start from a template, or File, Open in the window) or from an empty scene with New. Save writes a <code>.nyxclip</code> file into the clips folder. It contains the scene description and, as copies, the .glb models and the PNG or JPEG textures the scene uses, up to 200 MiB, so one file is all you need to share a scene. It then shows up in the Library under Scenes as Scene: name. Use as clip also puts it into the selected cell of the deck. Save copy saves the scene under a new name.</p>
-<p>Only .glb models can be stored in a scene. A .gltf that needs separate files is listed in the Assets view but cannot be used. Undo and Redo (the buttons, Ctrl+Z, and Ctrl+Y or Ctrl+Shift+Z) go back up to 64 steps, and Ctrl+S saves, while the Clip Creator has the focus and you are not typing in a field. You can change the keys, see <a href="interface.html#own-shortcuts">Your own shortcuts</a>. A star in the title means unsaved changes, and New or Open ask The scene has unsaved changes. Discard them? first. An unsaved scene is kept in the recovery folder in case the program closes unexpectedly.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Save (<code>Ctrl+S</code>)</td><td>Writes a <code>.nyxclip</code> file into the clips folder. The scene shows up in the Library under Scenes as Scene: name</td></tr><tr><td>Save copy</td><td>Saves it under a new name</td></tr><tr><td>Use as clip</td><td>Also puts it into the selected cell</td></tr><tr><td>Open</td><td>Your scenes and the templates</td></tr></tbody></table></div>
+<p>One <code>.nyxclip</code> file holds everything: the scene, its <code>.glb</code> models and its PNG or JPEG textures, up to 200 MiB. You can hand it to somebody as it is. A <code>.gltf</code> model that needs separate files cannot be stored, convert it to <code>.glb</code> first.</p>
+<p>A star in the title means there are unsaved changes. New and Open ask before they throw them away. An unsaved scene is also kept in the recovery folder in case the program closes unexpectedly.</p>
 <h2 id="creator-limits"><a class="anchor" href="#creator-limits" aria-label="Link">#</a>Limits</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">What</th><th scope="col">Limit</th></tr></thead><tbody><tr><td>Objects in a scene</td><td>64</td></tr><tr><td>Lights</td><td>4</td></tr><tr><td>Cameras</td><td>8</td></tr><tr><td>Audio rows per object or light</td><td>4</td></tr><tr><td>Animation rows per object</td><td>2</td></tr><tr><td>Copies of a Repeat</td><td>2 to 64</td></tr><tr><td>Nesting of parents</td><td>8 levels</td></tr><tr><td>Undo steps</td><td>64</td></tr><tr><td>Names</td><td>64 bytes</td></tr><tr><td>Models and textures stored in one <code>.nyxclip</code></td><td>200 MiB together</td></tr></tbody></table></div>
-<p>The limits for models, such as vertices and file sizes, are in <a href="models.html#model-limits">Limits that protect the show</a>, and the limits of a geometry graph are above.</p>
-<aside class="note note"><strong class="note-label">Note</strong><p>The Clip Creator, its preview and the alpha rules were tested with automated checks and a scripted run on a software renderer (Mesa llvmpipe). Nothing was tried on a real graphics card, at 4K, on Windows or with a real receiver that reads alpha, and no frame times were measured on real hardware. A real card may round blends differently or refuse the float targets of Weighted blended, which then falls back to the stable order.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="models.html"><small>Previous</small><span>3D models</span></a><a class="next" href="generators.html"><small>Next</small><span>Text, particles and effect chains</span></a></nav>
+<div class="tablewrap"><table><thead><tr><th scope="col">What</th><th scope="col">Limit</th></tr></thead><tbody><tr><td>Objects in a scene</td><td>256</td></tr><tr><td>Lights</td><td>4</td></tr><tr><td>Cameras</td><td>8</td></tr><tr><td>Geometry graphs</td><td>8</td></tr><tr><td>Audio rows per object or light</td><td>4</td></tr><tr><td>Animation rows per object</td><td>2</td></tr><tr><td>Copies of a Repeat</td><td>2 to 64</td></tr><tr><td>Objects inside objects</td><td>8 levels</td></tr><tr><td>Undo steps</td><td>64</td></tr><tr><td>Models and textures in one <code>.nyxclip</code></td><td>200 MiB together</td></tr></tbody></table></div>
+<p>The limits for models are in <a href="models.html#model-limits">Limits that protect the show</a>.</p>
+<aside class="note note"><strong class="note-label">Note</strong><p>The automatic tests run on a computer without a graphics card. If a scene looks different or slow on yours, please report it with the Problem report in the settings.</p></aside>
+<nav class="pager" aria-label="Pager"><a class="prev" href="own-content.html"><small>Previous</small><span>Your own clips and 3D scenes</span></a><a class="next" href="models.html"><small>Next</small><span>3D models</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

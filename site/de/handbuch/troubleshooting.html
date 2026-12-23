@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Fehlersuche und häufige Fragen - NyrexVJ-Handbuch</title>
-<meta name="description" content="Die meisten Probleme hinterlassen eine Zeile im Log, und die meisten haben eine kurze Lösung. Dieses Kapitel geht nach Bereichen vor. Jede Tabelle nennt, was du siehst...">
+<meta name="description" content="Fang mit dem an, was du siehst. Der erste Teil dieses Kapitels geht nach Symptomen und nennt zuerst die schnellen Prüfungen.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,56 +19,45 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/troubleshooting.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/troubleshooting.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -76,39 +65,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -116,28 +127,50 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html" aria-current="page">Fehlersuche und häufige Fragen</a>
+<ul><li><a href="#symptoms">Was siehst du?</a></li><li><a href="#black-picture">Das Bild ist schwarz</a></li><li><a href="#black-output">Schwarze Ausgabe</a></li><li><a href="#no-sound">Es kommt kein Ton an</a></li><li><a href="#no-reaction">Die Visuals reagieren nicht auf die Musik</a></li><li><a href="#no-beat">Der Beat stimmt nicht</a></li><li><a href="#obs-nothing">OBS zeigt nichts</a></li><li><a href="#no-vrchat-stream">Der Stream erscheint nicht in VRChat</a></li><li><a href="#light-wrong">Das Licht stimmt nicht</a></li><li><a href="#controller-dead">Der Controller tut nichts</a></li><li><a href="#crash">Das Programm ist abgestürzt</a></li><li><a href="#trouble-start">Start</a></li><li><a href="#trouble-picture">Bild, Ausgaben und Projektoren</a></li><li><a href="#trouble-streams">Netzwerk-Streams, NDI und Kameras</a></li><li><a href="#video-no-play">Ein Video spielt nicht</a></li><li><a href="#hdr-flat">Ein Video sieht flau und grau aus</a></li><li><a href="#shader-error">Ein Shader lässt sich nicht kompilieren</a></li><li><a href="#control-nothing">MIDI oder OSC tut nichts</a></li><li><a href="#trouble-recording">Aufnahme</a></li><li><a href="#trouble-updates">Updates</a></li><li><a href="#trouble-plugins">Plugins</a></li><li><a href="#trouble-models">3D-Modelle</a></li><li><a href="#trouble-sync">Sync und Zeitleiste</a></li><li><a href="#trouble-stage">Bühne, DMX und VRChat</a></li><li><a href="#trouble-files">Einstellungen und Dateien</a></li><li><a href="#trouble-report">Einen Bericht sammeln</a></li><li><a href="#faq">Fragen, die oft kommen</a></li></ul>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html" aria-current="page">Fehlersuche und häufige Fragen</a>
-<ul><li><a href="#black-picture">Das Bild ist schwarz</a></li><li><a href="#trouble-start">Start</a></li><li><a href="#trouble-picture">Bild, Ausgänge und Projektoren</a></li><li><a href="#no-reaction">Die Visuals reagieren nicht auf die Musik</a></li><li><a href="#obs-nothing">OBS zeigt nichts</a></li><li><a href="#trouble-streams">Netzwerk-Streams, NDI und Kameras</a></li><li><a href="#video-no-play">Ein Video spielt nicht</a></li><li><a href="#hdr-flat">Ein Video sieht flau und grau aus</a></li><li><a href="#shader-error">Ein Shader lässt sich nicht kompilieren</a></li><li><a href="#control-nothing">MIDI oder OSC tut nichts</a></li><li><a href="#trouble-recording">Aufnahme</a></li><li><a href="#trouble-updates">Updates</a></li><li><a href="#trouble-plugins">Plugins</a></li><li><a href="#trouble-models">3D-Modelle</a></li><li><a href="#trouble-sync">Sync und Zeitleiste</a></li><li><a href="#trouble-stage">Bühne, DMX und VRChat</a></li><li><a href="#trouble-files">Einstellungen und Dateien</a></li><li><a href="#crash">Das Programm ist abgestürzt</a></li><li><a href="#trouble-report">Einen Bericht sammeln</a></li><li><a href="#faq">Fragen, die oft kommen</a></li></ul>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,42 +178,30 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html">Installation und erster Start</a>
 </li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -188,39 +209,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -228,104 +271,156 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html" aria-current="page">Fehlersuche und häufige Fragen</a>
+<ul><li><a href="#symptoms">Was siehst du?</a></li><li><a href="#black-picture">Das Bild ist schwarz</a></li><li><a href="#black-output">Schwarze Ausgabe</a></li><li><a href="#no-sound">Es kommt kein Ton an</a></li><li><a href="#no-reaction">Die Visuals reagieren nicht auf die Musik</a></li><li><a href="#no-beat">Der Beat stimmt nicht</a></li><li><a href="#obs-nothing">OBS zeigt nichts</a></li><li><a href="#no-vrchat-stream">Der Stream erscheint nicht in VRChat</a></li><li><a href="#light-wrong">Das Licht stimmt nicht</a></li><li><a href="#controller-dead">Der Controller tut nichts</a></li><li><a href="#crash">Das Programm ist abgestürzt</a></li><li><a href="#trouble-start">Start</a></li><li><a href="#trouble-picture">Bild, Ausgaben und Projektoren</a></li><li><a href="#trouble-streams">Netzwerk-Streams, NDI und Kameras</a></li><li><a href="#video-no-play">Ein Video spielt nicht</a></li><li><a href="#hdr-flat">Ein Video sieht flau und grau aus</a></li><li><a href="#shader-error">Ein Shader lässt sich nicht kompilieren</a></li><li><a href="#control-nothing">MIDI oder OSC tut nichts</a></li><li><a href="#trouble-recording">Aufnahme</a></li><li><a href="#trouble-updates">Updates</a></li><li><a href="#trouble-plugins">Plugins</a></li><li><a href="#trouble-models">3D-Modelle</a></li><li><a href="#trouble-sync">Sync und Zeitleiste</a></li><li><a href="#trouble-stage">Bühne, DMX und VRChat</a></li><li><a href="#trouble-files">Einstellungen und Dateien</a></li><li><a href="#trouble-report">Einen Bericht sammeln</a></li><li><a href="#faq">Fragen, die oft kommen</a></li></ul>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html" aria-current="page">Fehlersuche und häufige Fragen</a>
-<ul><li><a href="#black-picture">Das Bild ist schwarz</a></li><li><a href="#trouble-start">Start</a></li><li><a href="#trouble-picture">Bild, Ausgänge und Projektoren</a></li><li><a href="#no-reaction">Die Visuals reagieren nicht auf die Musik</a></li><li><a href="#obs-nothing">OBS zeigt nichts</a></li><li><a href="#trouble-streams">Netzwerk-Streams, NDI und Kameras</a></li><li><a href="#video-no-play">Ein Video spielt nicht</a></li><li><a href="#hdr-flat">Ein Video sieht flau und grau aus</a></li><li><a href="#shader-error">Ein Shader lässt sich nicht kompilieren</a></li><li><a href="#control-nothing">MIDI oder OSC tut nichts</a></li><li><a href="#trouble-recording">Aufnahme</a></li><li><a href="#trouble-updates">Updates</a></li><li><a href="#trouble-plugins">Plugins</a></li><li><a href="#trouble-models">3D-Modelle</a></li><li><a href="#trouble-sync">Sync und Zeitleiste</a></li><li><a href="#trouble-stage">Bühne, DMX und VRChat</a></li><li><a href="#trouble-files">Einstellungen und Dateien</a></li><li><a href="#crash">Das Programm ist abgestürzt</a></li><li><a href="#trouble-report">Einen Bericht sammeln</a></li><li><a href="#faq">Fragen, die oft kommen</a></li></ul>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Nachschlagen und Hilfe</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / Einstellungen und Hilfe</p>
 <h1>Fehlersuche und häufige Fragen</h1>
-<p class="meta">Kapitel 44 von 47 &middot; 13 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#black-picture">Das Bild ist schwarz</a><a href="#trouble-start">Start</a><a href="#trouble-picture">Bild, Ausgänge und Projektoren</a><a href="#no-reaction">Die Visuals reagieren nicht auf die Musik</a><a href="#obs-nothing">OBS zeigt nichts</a><a href="#trouble-streams">Netzwerk-Streams, NDI und Kameras</a><a href="#video-no-play">Ein Video spielt nicht</a><a href="#hdr-flat">Ein Video sieht flau und grau aus</a><a href="#shader-error">Ein Shader lässt sich nicht kompilieren</a><a href="#control-nothing">MIDI oder OSC tut nichts</a><a href="#trouble-recording">Aufnahme</a><a href="#trouble-updates">Updates</a><a href="#trouble-plugins">Plugins</a><a href="#trouble-models">3D-Modelle</a><a href="#trouble-sync">Sync und Zeitleiste</a><a href="#trouble-stage">Bühne, DMX und VRChat</a><a href="#trouble-files">Einstellungen und Dateien</a><a href="#crash">Das Programm ist abgestürzt</a><a href="#trouble-report">Einen Bericht sammeln</a><a href="#faq">Fragen, die oft kommen</a></nav>
-<p>Die meisten Probleme hinterlassen eine Zeile im Log, und die meisten haben eine kurze Lösung. Dieses Kapitel geht nach Bereichen vor. Jede Tabelle nennt, was du siehst, die wahrscheinliche Ursache und was du tun kannst, und sie zitiert Meldungen so, wie das Programm sie zeigt. Teile, die nie auf echter Hardware probiert wurden, sagen das.</p>
+<p class="meta">Kapitel 50 von 60 &middot; 21 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#symptoms">Was siehst du?</a><a href="#black-picture">Das Bild ist schwarz</a><a href="#black-output">Schwarze Ausgabe</a><a href="#no-sound">Es kommt kein Ton an</a><a href="#no-reaction">Die Visuals reagieren nicht auf die Musik</a><a href="#no-beat">Der Beat stimmt nicht</a><a href="#obs-nothing">OBS zeigt nichts</a><a href="#no-vrchat-stream">Der Stream erscheint nicht in VRChat</a><a href="#light-wrong">Das Licht stimmt nicht</a><a href="#controller-dead">Der Controller tut nichts</a><a href="#crash">Das Programm ist abgestürzt</a><a href="#trouble-start">Start</a><a href="#trouble-picture">Bild, Ausgaben und Projektoren</a><a href="#trouble-streams">Netzwerk-Streams, NDI und Kameras</a><a href="#video-no-play">Ein Video spielt nicht</a><a href="#hdr-flat">Ein Video sieht flau und grau aus</a><a href="#shader-error">Ein Shader lässt sich nicht kompilieren</a><a href="#control-nothing">MIDI oder OSC tut nichts</a><a href="#trouble-recording">Aufnahme</a><a href="#trouble-updates">Updates</a><a href="#trouble-plugins">Plugins</a><a href="#trouble-models">3D-Modelle</a><a href="#trouble-sync">Sync und Zeitleiste</a><a href="#trouble-stage">Bühne, DMX und VRChat</a><a href="#trouble-files">Einstellungen und Dateien</a><a href="#trouble-report">Einen Bericht sammeln</a><a href="#faq">Fragen, die oft kommen</a></nav>
+<p>Fang mit dem an, was du siehst. Der erste Teil dieses Kapitels geht nach Symptomen und nennt zuerst die schnellen Prüfungen. Der zweite Teil geht nach Bereichen und zitiert Meldungen so, wie das Programm sie zeigt. Mitten in der Show geh zu <a href="event-checklists.html#during-event">Während des Events</a>, das ist kürzer. Dazu passen: <a href="stutter.html">Wenn es ruckelt</a>, <a href="event-checklists.html">Checklisten: vor und während des Events</a>, <a href="performance.html">Leistung</a>.</p>
+<h2 id="symptoms"><a class="anchor" href="#symptoms" aria-label="Link">#</a>Was siehst du?</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Symptom</th><th scope="col">Geh zu</th></tr></thead><tbody><tr><td>Gar kein Bild</td><td><a href="troubleshooting.html#black-picture">Das Bild ist schwarz</a></td></tr><tr><td>Die Vorschau stimmt, die Ausgabe ist schwarz oder steht</td><td><a href="troubleshooting.html#black-output">Schwarze Ausgabe</a></td></tr><tr><td>Die Audio-Anzeigen bewegen sich nicht</td><td><a href="troubleshooting.html#no-sound">Es kommt kein Ton an</a></td></tr><tr><td>Die Anzeigen bewegen sich, das Bild reagiert nicht</td><td><a href="troubleshooting.html#no-reaction">Die Visuals reagieren nicht auf die Musik</a></td></tr><tr><td>Das Bild läuft neben dem Beat</td><td><a href="troubleshooting.html#no-beat">Der Beat stimmt nicht</a></td></tr><tr><td>OBS zeigt nichts</td><td><a href="troubleshooting.html#obs-nothing">OBS zeigt nichts</a></td></tr><tr><td>Die Welt zeigt nichts</td><td><a href="troubleshooting.html#no-vrchat-stream">Der Stream erscheint nicht in VRChat</a></td></tr><tr><td>Lampen sind falsch, tot oder hängen</td><td><a href="troubleshooting.html#light-wrong">Das Licht stimmt nicht</a></td></tr><tr><td>Der Controller tut nichts</td><td><a href="troubleshooting.html#controller-dead">Der Controller tut nichts</a></td></tr><tr><td>Es ruckelt</td><td><a href="stutter.html">Wenn es ruckelt</a></td></tr><tr><td>Ein Video läuft nicht</td><td><a href="troubleshooting.html#video-no-play">Ein Video spielt nicht ab</a></td></tr><tr><td>Das Programm hat sich geschlossen oder startet nicht</td><td><a href="troubleshooting.html#crash">Das Programm ist abgestürzt</a>, <a href="troubleshooting.html#trouble-start">Start</a></td></tr></tbody></table></div>
 <h2 id="black-picture"><a class="anchor" href="#black-picture" aria-label="Link">#</a>Das Bild ist schwarz</h2>
-<p>Prüf zuerst die einfachen Dinge. Ist Blackout an, die Taste <code>B</code> schaltet ihn um? Steht der Master-Pegel auf null? Steht die Layer-Deckkraft auf null oder der Layer auf Bypass? Spielt die Zelle wirklich? Ist das Ausgabefenster schwarz, das Fenster Ausgabe aber nicht, prüf die Ausgabe-Einstellungen, das Testbild und das Display. Steht AUSGABE SCHWARZ in der Menüleiste, hat der Ausgabewächter es bemerkt, siehe <a href="performance.html#perf-watch">Überwachung von Ausgabe und Speicher</a>.</p>
-<h2 id="trouble-start"><a class="anchor" href="#trouble-start" aria-label="Link">#</a>Start</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Das Fenster öffnet sich nicht und das Programm endet sofort</td><td>Der Grafiktreiber hat keinen OpenGL-3.3-Kontext geliefert. Das Log sagt Could not create a window with an OpenGL 3.3 core context</td><td>Aktualisiere den Grafiktreiber. Ein Software-OpenGL-Treiber geht auch, aber langsam. NyrexVJ zeigt kein Meldungsfenster, lies also das Log.</td></tr><tr><td>Das Fenster liegt außerhalb des Bildschirms oder die Panels sind durcheinander</td><td>Eine gespeicherte Position oder Anordnung passt nicht mehr zum Bildschirm</td><td>Siehe <a href="interface.html#interface-recovery">Wenn Anordnung oder eine Einstellungsdatei beschädigt ist</a> und die Reset-Optionen unter <a href="cli.html#cli-common">Startoptionen</a>.</td></tr></tbody></table></div>
-<h2 id="trouble-picture"><a class="anchor" href="#trouble-picture" aria-label="Link">#</a>Bild, Ausgänge und Projektoren</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Das Ausgabefenster konnte nicht geöffnet werden</td><td>Das System hat das Fenster verweigert. Das Log sagt Could not create the output window</td><td>Lies das Log und öffne die Ausgabe noch einmal.</td></tr><tr><td>Ausgabe-Bildschirm fehlt in der Statusleiste, Bildschirm fehlt auf der Ausgabeseite</td><td>Der Bildschirm oder Projektor einer Ausgabe ist nicht angeschlossen oder liegt an einer anderen Stelle</td><td>Schließ ihn wieder an. Die Ausgabe wartet in einem Fenster und geht wieder in den Vollbildmodus, wenn der Bildschirm zurück ist. Bei zwei gleichen Bildschirmen und nur einem angeschlossenen wartet eine Ausgabe, und Zwei Ausgaben liegen auf derselben Anzeige kann erscheinen. Einen echten Bildschirm oder Projektor abzuziehen wurde nie probiert.</td></tr><tr><td>Tearing oder wiederholte Bilder auf manchen Ausgaben</td><td>Die Ausgaben liegen auf Bildschirmen mit unterschiedlicher Bildwiederholrate, und der Software-Frame-Lock kann sie nicht im Takt halten. NyrexVJ steuert kein Genlock</td><td>Nimm Bildschirme mit gleicher Bildwiederholrate für Ausgaben, die zusammen laufen müssen.</td></tr><tr><td>Flächen eines 3D-Mappings verdecken sich in falscher Reihenfolge</td><td>Das Ausgabefenster hat vom Treiber keinen Tiefenpuffer bekommen und zeichnet die Flächen in Listenreihenfolge. Der Block 3D-Mapping zeigt eine orange Zeile, und das Log sagt es</td><td>Bring die Flächen von hinten nach vorn in Reihenfolge. Es wurde kein Treiber gesehen, der einem Fenster keinen Tiefenpuffer gibt.</td></tr><tr><td>Das Bild bleibt schwarz oder steht, nachdem der Grafiktreiber neu gestartet ist</td><td>Ein Treiber-Reset, zum Beispiel eine Zeitüberschreitung des Treibers unter Windows</td><td>Starte NyrexVJ neu und mach mit dem Autosave weiter. Beim nächsten Mal können Grafiktreiber-Resets erkennen und Ausgabebild überwachen es neu starten oder melden, siehe <a href="performance.html#perf-frame">Bildrate und Budget</a>. Ein Reset auf einer echten Grafikkarte wurde nie ausgelöst.</td></tr></tbody></table></div>
+<p>Geh die Liste von oben nach unten durch. Das Fenster Ausgabe zeigt dir, ob das Bild schon in NyrexVJ selbst schwarz ist.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Prüf das</th><th scope="col">So geht es</th></tr></thead><tbody><tr><td>Ist Blackout an?</td><td>Drück einmal <code>B</code>. Der Knopf Blackout im Fenster Status leuchtet, solange er an ist</td></tr><tr><td>Steht der Master-Pegel auf null?</td><td>Der Fader V im Block Komp oder Pegel im Fenster Master</td></tr><tr><td>Läuft überhaupt ein Clip?</td><td>Eine laufende Zelle hat einen Rahmen in der Akzentfarbe. Drück <code>1</code></td></tr><tr><td>Ist die Ebene zu sehen?</td><td>Fader V und M der Ebene hoch, B aus, und keine andere Ebene auf S (Solo)</td></tr><tr><td>Steht der Crossfader auf der leeren Seite?</td><td>Schieb ihn in die Mitte oder stell die Ebenen auf Neutral</td></tr><tr><td>Ist es ein Effekt?</td><td>Schalt die Master-Effekte mit B einen nach dem anderen aus</td></tr><tr><td>Ist der Clip selbst schwarz?</td><td>Probier Plasma. Geht das, schau ins Clip-Fenster des anderen Clips, dort steht der Fehler</td></tr><tr><td>Ist dieser PC ein Standby oder Follower?</td><td>Ein Standby hält seine Ausgaben mit Absicht schwarz, siehe <a href="sync.html#sync-failover">Hot-Standby</a></td></tr></tbody></table></div>
+<p>Steht AUSGABE SCHWARZ in der Menüleiste, hat die Bildüberwachung das schwarze Bild gefunden, siehe <a href="performance.html#perf-watch">Ausgabe- und Speicherüberwachung</a>.</p>
+<h2 id="black-output"><a class="anchor" href="#black-output" aria-label="Link">#</a>Schwarze Ausgabe</h2>
+<p>Das Fenster Ausgabe in NyrexVJ zeigt ein Bild, aber der Projektor, der zweite Bildschirm oder OBS nicht, oder das Bild dort steht.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Das Ausgabefenster ist schwarz</td><td>Eine Slice versteckt alles: Diese Slice anzeigen ist aus, oder ein Maskenbild fehlt</td><td>Einstellungen, Ausgabe: Schau dir die Slices an. Alles für diesen Ausgang zurücksetzen hilft, wenn du kein Mapping zu verlieren hast</td></tr><tr><td>Das Ausgabefenster zeigt ein Gitter</td><td>Testbild ist an</td><td>Haken wegnehmen</td></tr><tr><td>Das Ausgabefenster steht</td><td>Einfrieren ist für diese Ausgabe an</td><td>Haken wegnehmen</td></tr><tr><td>Es gibt kein Ausgabefenster</td><td>Es wurde geschlossen, zum Beispiel mit <code>F8</code> oder <code>Strg+Umschalt+D</code></td><td><code>F8</code> öffnet es wieder</td></tr><tr><td>Bildschirm fehlt</td><td>Die Anzeige ist aus oder nicht angeschlossen</td><td>Schalt sie ein. Das Fenster geht von allein dorthin zurück</td></tr><tr><td>AUSGABE EINGEFROREN in der Menüleiste</td><td>Das Bild hat sich fünf Sekunden lang nicht geändert</td><td>Starte einen anderen Clip. Läuft eine Kamera oder ein Stream, ist deren Signal weg</td></tr><tr><td>Alles steht, auch die Uhr</td><td>Der Grafiktreiber hat neu gestartet, oder das Programm hängt</td><td>Warte zehn Sekunden, starte NyrexVJ dann neu und hol die letzte Sicherung zurück</td></tr></tbody></table></div>
+<h2 id="no-sound"><a class="anchor" href="#no-sound" aria-label="Link">#</a>Es kommt kein Ton an</h2>
+<ol><li>Öffne den Reiter Audio. Bewegt sich eine Anzeige, ist der Ton da, lies im nächsten Abschnitt weiter.</li><li>Öffne den Reiter Status, Audio-Eingang. Lies die Zeile unter der Liste. Auf diesem Gerät kommt kein Ton an heißt, dass das Gerät da ist, aber schweigt.</li><li>Spiel Musik und probier die anderen Einträge unter Systemaudio. Windows hat oft mehrere Geräte mit fast demselben Namen. Richtig ist das, auf dem du die Musik hörst.</li><li>Drück Geräte aktualisieren, wenn dein Gerät fehlt. Ein Headset, das du später eingeschaltet hast, erscheint erst dann.</li><li>Wähl Demo-Signal. Bewegen sich die Anzeigen jetzt, ist NyrexVJ in Ordnung, und es liegt am Gerät oder an seinem Pegel.</li><li>Bei einem Eingang prüf in Windows unter Einstellungen, Datenschutz, Mikrofon, ob Desktop-Programme ihn benutzen dürfen.</li></ol>
+<p>Mehr Fälle stehen unter <a href="audio.html#audio-problems">Wenn etwas nicht klappt</a>, und wie du nur ein Programm hörst, unter <a href="one-program-sound.html">Nur den Ton eines Programms</a>.</p>
 <h2 id="no-reaction"><a class="anchor" href="#no-reaction" aria-label="Link">#</a>Die Visuals reagieren nicht auf die Musik</h2>
-<p>Wähl im Abschnitt Audio-Eingang des Status-Fensters eine Audioquelle. Die Anzeigen müssen sich bewegen. Tun sie das nicht, sagt das Fenster, dass auf diesem Gerät kein Ton ankommt. Spiel etwas auf dem gewählten Ausgang ab oder wähl eine andere Quelle. Prüf dann, dass ein Layer, der Master oder ein Effekt ein Band mit einer Stärke über null hat. Ohne Quelle folgen die Clips dem BPM-Takt. Sagt das Fenster Das Audiogerät ist nicht mehr verfügbar, wurde das Gerät abgezogen oder von einem anderen Programm belegt, wähl es also noch einmal. Das Demosignal zeigt, ob die Clips überhaupt reagieren. Siehe <a href="audio.html">Audio und Musik</a>.</p>
+<p>Die Anzeigen bewegen sich, aber das Bild nicht.</p>
+<ol><li>Öffne das Fenster Ebene, Audio-Reaktivität. In einer Zeile darf die erste Liste nicht auf Aus stehen, und der Regler muss über null sein.</li><li>Gib dem Wert Platz. Steht Deckkraft schon auf 1, kann ein Slot sie nicht höher schieben. Stell sie auf 0,6.</li><li>Schau nach, ob du die Ebene geändert hast, die du auch siehst. Ihr Kürzel in der Ebenenleiste leuchtet, wenn sie gewählt ist.</li><li>Bei einem Effekt wähl in der Zeile unter seinen Reglern ein Band, einen Modus und ein Ziel, siehe <a href="effects.html#effect-react">Auf die Musik reagieren</a>.</li><li>Kleben Bass und Pegel ständig oben, senk Verstärkung unter Einstellungen, Audio.</li></ol>
+<p>Ohne Audioquelle folgen die Clips dem BPM-Takt. Sie bewegen sich also trotzdem, nur nicht mit der Musik.</p>
+<h2 id="no-beat"><a class="anchor" href="#no-beat" aria-label="Link">#</a>Der Beat stimmt nicht</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Es wird kein Tempo gefunden</td><td>Die Musik hat keine klare Kick. Tipp mindestens achtmal <code>Leertaste</code>. Oder wähl unter Beat-Verfolgung Verbessert</td></tr><tr><td>Das Tempo ist halb oder doppelt so groß</td><td>Drück /2 oder x2 neben dem BPM-Feld</td></tr><tr><td>Das Tempo stimmt, die Schläge kommen zu früh oder zu spät</td><td>Mit Verbessert beweg Audio-Latenz. Für jede andere Quelle nimm Latenz unter Einstellungen, Sync</td></tr><tr><td>Wechsel kommen auf dem falschen Schlag des Takts</td><td>Drück im Fenster Trigger genau auf der Eins Takt beginnt hier</td></tr><tr><td>Das Tempo springt herum</td><td>Schalt BPM mit Audio synchronisieren aus und tipp. Oder senk die Beat-Schwelle</td></tr><tr><td>Ein Clip startet zu spät</td><td>Die Quantisierung wartet auf den Beat. Stell sie im Fenster Trigger auf Aus</td></tr><tr><td>Tippen ändert nichts</td><td>Eine andere Quelle führt die Clock. Einstellungen, Sync, Clock-Quelle auf Manuell</td></tr><tr><td>Es bewegt sich gar nichts</td><td>Die Transportleiste steht auf Pause. Drück unter dem Raster Abspielen</td></tr></tbody></table></div>
 <h2 id="obs-nothing"><a class="anchor" href="#obs-nothing" aria-label="Link">#</a>OBS zeigt nichts</h2>
-<p>Spout funktioniert nur unter Windows. Hak Per Spout an OBS senden an, installiere das obs-spout2-plugin, füge in OBS eine Quelle Spout2 Capture hinzu und wähl den Sender. Ist es schwarz, prüf den Sendernamen. Als Alternative öffnest du das Ausgabefenster und nimmst es auf, oder nutzt NDI.</p>
+<ol><li>Ist im Menü Ausgabe Per Spout an OBS senden angehakt? In der Statusleiste muss Spout stehen. Spout gibt es nur unter Windows.</li><li>Ist das obs-spout2-plugin installiert, und wurde OBS danach neu gestartet?</li><li>Ist die Quelle von der Art Spout2 Capture, und ist darin der Sender NyrexVJ gewählt?</li><li>Ist die Quelle sichtbar (das Auge) und nicht von einer anderen verdeckt?</li><li>Auf einem Laptop mit zwei Grafikkarten müssen beide Programme auf derselben Karte laufen. Stell beide in den Windows-Grafikeinstellungen auf Höchstleistung.</li><li>Hast du unter Ausgabe, Video-Routing... für Spout eine andere Ebene gewählt? Stell es zurück auf Master.</li></ol>
+<p>Hilft nichts davon, öffne mit Ausgabe, Ausgabefenster öffnen das Fenster und nimm es in OBS als Fensteraufnahme, oder nimm NDI. Der ganze Weg steht unter <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>.</p>
+<h2 id="no-vrchat-stream"><a class="anchor" href="#no-vrchat-stream" aria-label="Link">#</a>Der Stream erscheint nicht in VRChat</h2>
+<p>Such die Stelle, an der das Bild verloren geht, von deinem PC bis in die Welt.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Schritt</th><th scope="col">Prüf das</th><th scope="col">Wenn es nicht stimmt</th></tr></thead><tbody><tr><td>1. NyrexVJ</td><td>Das Bild ist im Fenster Ausgabe</td><td><a href="troubleshooting.html#black-picture">Das Bild ist schwarz</a></td></tr><tr><td>2. OBS</td><td>Bild und Tonpegel bewegen sich, OBS sagt, dass es live ist</td><td><a href="troubleshooting.html#obs-nothing">OBS zeigt nichts</a></td></tr><tr><td>3. Server</td><td>Der Link für Zuschauer läuft auf einem anderen PC in VLC</td><td>Schlüssel falsch, Bitrate über der Grenze, falscher Server. Schau auf die Seite des Dienstes</td></tr><tr><td>4. Welt, Player</td><td>Der Player steht auf AVPro oder Stream, nicht auf YouTube oder Unity</td><td>Stell die Art um und gib den Link neu ein</td></tr><tr><td>5. Welt, Link</td><td>Es ist der Link für Zuschauer, <code>rtspt://</code> oder <code>https://</code> mit <code>.m3u8</code></td><td>Die Adresse zum Senden läuft nie</td></tr><tr><td>6. VRChat</td><td>In den Einstellungen von VRChat ist Allow Untrusted URLs an</td><td>Das braucht jeder Gast bei Servern, die nicht auf der Liste von VRChat stehen</td></tr><tr><td>7. Welt, andere</td><td>Ein anderer Gast sieht es</td><td>Dann hat nur dein VRChat das Problem: Drück am Player den Knopf zum Neuladen</td></tr></tbody></table></div>
+<ul><li><strong>Nur manche Gäste sehen es.</strong> Manche haben Untrusted URLs aus, manche eine schwache Leitung. Die Welt kann einen zweiten Player mit kleinerer Qualität haben.</li><li><strong>Es bricht nach einer Weile ab.</strong> Der Upload oder der Server ist am Limit. Senk die Bitrate um ein Drittel.</li><li><strong>Bild ohne Ton.</strong> Schau auf die Pegel in OBS. Dann auf die Lautstärke des Players und der Welt in VRChat.</li><li><strong>Die Verzögerung ist lang.</strong> Ein Link auf <code>.m3u8</code> ist zehn Sekunden und mehr hinterher. Frag deinen Dienst nach einem Link mit <code>rtspt://</code>.</li></ul>
+<h2 id="light-wrong"><a class="anchor" href="#light-wrong" aria-label="Link">#</a>Das Licht stimmt nicht</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Keine Lampe tut etwas</td><td>Der Streifen ist aus, am falschen Rand oder in OBS abgeschnitten</td><td>Einstellungen, Bühne: Streifen ins Video zeichnen, Position. Schau dir das Bild in OBS an</td></tr><tr><td>Alle Lampen bleiben an oder blinken der Reihe nach</td><td>Ein Testmuster läuft noch</td><td>Stell Testmuster auf Aus</td></tr><tr><td>Die falschen Lampen reagieren</td><td>Universum oder Kanal stimmt nicht, oder die Kanalanordnung</td><td>Stell 40 Spalten pro Universum (520 Zellen) ein und vergleich den Patch</td></tr><tr><td>Das Licht flackert oder zittert</td><td>Zu wenig Bitrate, oder der Streifen wurde skaliert</td><td>Überall 1920 x 1080, mehr Bitrate</td></tr><tr><td>Die Lampen kommen zu spät</td><td>Das ist die Verzögerung des Streams</td><td>Nichts zu tun. Bild und Licht haben dieselbe Verzögerung und passen zusammen</td></tr><tr><td>Art-Net kommt nicht an</td><td>Adresse, Port oder Firewall</td><td>Einstellungen, Bühne: die grüne Zeile Sendet an mit dem Paketzähler. Dann die Firewall des anderen PCs</td></tr><tr><td>Lampen bleiben nach dem Ende stehen</td><td>Der letzte Wert bleibt</td><td>Zieh die Werte auf 0, bevor du ausschaltest</td></tr></tbody></table></div>
+<p>Der Weg von Anfang an steht unter <a href="vrsl-light.html">VRSL-Licht durch das Bild</a> und <a href="hnode.html">Licht mit HNode</a>.</p>
+<h2 id="controller-dead"><a class="anchor" href="#controller-dead" aria-label="Link">#</a>Der Controller tut nichts</h2>
+<ol><li>Einstellungen, Steuerung, Abschnitt MIDI: Ist der Controller unter Gerät gewählt, und ist die Zeile darunter grün?</li><li>Beweg einen Fader. Ändert sich Letzte Nachricht, steht die Verbindung, und es fehlt nur die Zuordnung, oder sie liegt auf einer anderen Seite.</li><li>Kommt nichts an, hält ein anderes Programm den Controller fest. Schließ es. DJ-Programme und die Software des Herstellers machen das oft.</li><li>War das Kabel kurz ab? Drück Geräte aktualisieren und wähl den Controller neu.</li><li>Kein Gerät in der Liste: anderes Kabel, anderer USB-Anschluss, kein Hub, der Treiber des Herstellers.</li><li>Hat jemand ein anderes Profil geladen? Lad deins unter Controller-Profile.</li></ol>
+<p>Die Tasten gehen auf jeden Fall weiter: <code>1</code> bis <code>8</code> für Spalten, <code>B</code> für Blackout. Weitere Meldungen stehen unter <a href="troubleshooting.html#control-nothing">MIDI oder OSC tut nichts</a>.</p>
+<h2 id="crash"><a class="anchor" href="#crash" aria-label="Link">#</a>Das Programm ist abgestürzt</h2>
+<p>Starte NyrexVJ neu. Das Fenster Arbeit wiederherstellen geht auf.</p>
+<ol><li>Wähl die erste Zeile unter Automatische Sicherungen. Sie ist als neueste markiert und höchstens 30 Sekunden alt, wenn du etwas geändert hattest.</li><li>Drück Auswahl wiederherstellen. Alle Decks und Clips sind wieder da.</li><li>Starte eine Spalte, falls nichts läuft. Prüf dann Ausgabe, Spout und Audiogerät.</li></ol>
+<p>Die Netzwerk-Ausgabe startet nie von allein wieder. Spout und der NDI-Sender des Hauptbilds starten wieder, wenn sie beim normalen Schließen an waren.</p>
+<p>Stürzt es sofort wieder ab:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Probier</th><th scope="col">So geht es</th></tr></thead><tbody><tr><td>Ohne Plugins</td><td>Mit <code>--no-plugins</code> starten</td></tr><tr><td>Ohne die Sitzung</td><td>Im Fenster Neu beginnen drücken oder mit <code>--fresh</code> starten</td></tr><tr><td>Mit der Standardanordnung</td><td>Mit <code>--reset-interface</code> starten</td></tr><tr><td>Eine ältere Version</td><td>Einstellungen, Updates, Versionen, siehe <a href="install.html#updates-intro">Updates</a></td></tr></tbody></table></div>
+<p>Für einen langen Abend schalt in den Einstellungen Nach einem Absturz von selbst neu starten ein, siehe <a href="interface.html#crash-recovery">Nach einem Absturz: Arbeit wiederherstellen</a>. Schick danach bitte einen Bericht, siehe <a href="troubleshooting.html#trouble-report">Einen Bericht sammeln</a>.</p>
+<h2 id="trouble-start"><a class="anchor" href="#trouble-start" aria-label="Link">#</a>Start</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Das Fenster öffnet sich nicht und das Programm endet sofort</td><td>Der Grafiktreiber hat keinen OpenGL-3.3-Kontext geliefert. Das Protokoll sagt Could not create a window with an OpenGL 3.3 core context</td><td>Aktualisier den Grafiktreiber. Ein Software-OpenGL-Treiber geht auch, aber langsam. NyrexVJ zeigt kein Meldungsfenster, lies also das Protokoll.</td></tr><tr><td>Das Fenster liegt außerhalb des Bildschirms oder die Panels sind durcheinander</td><td>Eine gespeicherte Position oder Anordnung passt nicht mehr zum Bildschirm</td><td>Siehe <a href="interface.html#interface-recovery">Wenn Anordnung oder eine Einstellungsdatei beschädigt ist</a> und die Reset-Optionen unter <a href="cli.html#cli-common">Startoptionen</a>.</td></tr></tbody></table></div>
+<h2 id="trouble-picture"><a class="anchor" href="#trouble-picture" aria-label="Link">#</a>Bild, Ausgaben und Projektoren</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Das Ausgabefenster konnte nicht geöffnet werden</td><td>Das System hat das Fenster verweigert. Das Protokoll sagt Could not create the output window</td><td>Lies das Protokoll und öffne die Ausgabe noch einmal.</td></tr><tr><td>Ausgabe-Bildschirm fehlt in der Statusleiste, Bildschirm fehlt auf der Ausgabeseite</td><td>Der Bildschirm oder Projektor einer Ausgabe ist nicht angeschlossen oder liegt an einer anderen Stelle</td><td>Schließ ihn wieder an. Die Ausgabe wartet in einem Fenster und geht wieder in den Vollbildmodus, wenn der Bildschirm zurück ist. Bei zwei gleichen Bildschirmen und nur einem angeschlossenen wartet eine Ausgabe, und Zwei Ausgaben liegen auf derselben Anzeige kann erscheinen. Einen echten Bildschirm oder Projektor abzuziehen wurde nie probiert.</td></tr><tr><td>Tearing oder wiederholte Bilder auf manchen Ausgaben</td><td>Die Ausgaben liegen auf Bildschirmen mit unterschiedlicher Bildwiederholrate, und der Software-Frame-Lock kann sie nicht im Takt halten. NyrexVJ steuert kein Genlock</td><td>Nimm Bildschirme mit gleicher Bildwiederholrate für Ausgaben, die zusammen laufen müssen.</td></tr><tr><td>Flächen eines 3D-Mappings verdecken sich in falscher Reihenfolge</td><td>Das Ausgabefenster hat vom Treiber keinen Tiefenpuffer bekommen und zeichnet die Flächen in Listenreihenfolge. Der Block 3D-Mapping zeigt eine orange Zeile, und das Protokoll sagt es</td><td>Bring die Flächen von hinten nach vorn in Reihenfolge. Es wurde kein Treiber gesehen, der einem Fenster keinen Tiefenpuffer gibt.</td></tr><tr><td>Das Bild bleibt schwarz oder steht, nachdem der Grafiktreiber neu gestartet ist</td><td>Ein Treiber-Reset, zum Beispiel eine Zeitüberschreitung des Treibers unter Windows</td><td>Starte NyrexVJ neu und mach mit dem Autosave weiter. Beim nächsten Mal können Grafiktreiber-Resets erkennen und Ausgabebild überwachen es neu starten oder melden, siehe <a href="performance.html#perf-frame">Bildrate und Budget</a>. Ein Reset auf einer echten Grafikkarte wurde nie ausgelöst.</td></tr></tbody></table></div>
 <h2 id="trouble-streams"><a class="anchor" href="#trouble-streams" aria-label="Link">#</a>Netzwerk-Streams, NDI und Kameras</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>NDI-Runtime nicht gefunden. Siehe Einstellungen, Ausgabe.</td><td>Die NDI-Runtime ist nicht installiert oder nicht zu finden</td><td>Installiere die NDI-Runtime mit NDI Tools herunterladen. NDI wurde nie mit der echten Runtime ausgeführt.</td></tr><tr><td>Netzwerk-Streams sind nicht verfügbar</td><td>Die FFmpeg-Bibliotheken fehlen</td><td>Richte FFmpeg ein, siehe <a href="video.html#ffmpeg">FFmpeg</a>.</td></tr><tr><td>Die vier Stream-Clips bleiben leer</td><td>Netzwerk-Stream-Eingänge erlauben ist aus, wie am Anfang</td><td>Hak es nur an, wenn du RTSP-, SRT- oder UDP-Video empfangen willst.</td></tr><tr><td>Eine Lausch-Adresse wird abgelehnt</td><td>Eine udp://- oder srt://-Lausch-Adresse ohne Host würde auf jeder Netzwerkkarte einen Port öffnen</td><td>Nimm eine Adresse wie 127.0.0.1, oder hak Auf allen Netzwerkadressen lauschen an.</td></tr><tr><td>Die Netzwerk-Ausgabe konnte nicht gestartet werden, oder Verbindung fehlgeschlagen, neuer Versuch in 5 s</td><td>FFmpeg fehlt (FFmpeg wird für die Netzwerk-Ausgabe gebraucht und wurde nicht gefunden.) oder der Empfänger ist nicht erreichbar</td><td>Richte FFmpeg ein, prüf Adresse, Port und Firewall des Empfängers. NyrexVJ versucht es von selbst noch einmal.</td></tr></tbody></table></div>
-<p>Netzwerk-Streams wurden nur auf einem Computer gegen Test-Sender und FFmpeg ausgeführt. SDI hat keine Ausgabe. Siehe <a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>NDI-Runtime nicht gefunden. Siehe Einstellungen, Ausgabe.</td><td>Die NDI-Runtime ist nicht installiert oder nicht zu finden</td><td>Installier die NDI-Runtime mit NDI Tools herunterladen. NDI wurde nie mit der echten Runtime ausgeführt.</td></tr><tr><td>Netzwerk-Streams sind nicht verfügbar</td><td>Die FFmpeg-Bibliotheken fehlen</td><td>Richte FFmpeg ein, siehe <a href="video.html#ffmpeg">FFmpeg</a>.</td></tr><tr><td>Die vier Stream-Clips bleiben leer</td><td>Netzwerk-Stream-Eingänge erlauben ist aus, wie am Anfang</td><td>Hak es nur an, wenn du RTSP-, SRT- oder UDP-Video empfangen willst.</td></tr><tr><td>Eine Lausch-Adresse wird abgelehnt</td><td>Eine udp://- oder srt://-Lausch-Adresse ohne Host würde auf jeder Netzwerkkarte einen Port öffnen</td><td>Nimm eine Adresse wie 127.0.0.1, oder hak Auf allen Netzwerkadressen lauschen an.</td></tr><tr><td>Die Netzwerk-Ausgabe konnte nicht gestartet werden, oder Verbindung fehlgeschlagen, neuer Versuch in 5 s</td><td>FFmpeg fehlt (FFmpeg wird für die Netzwerk-Ausgabe gebraucht und wurde nicht gefunden.) oder der Empfänger ist nicht erreichbar</td><td>Richte FFmpeg ein, prüf Adresse, Port und Firewall des Empfängers. NyrexVJ versucht es von selbst noch einmal.</td></tr></tbody></table></div>
+<p>Probier den ganzen Weg vom Sender zum Empfänger vor dem Event zu Hause aus. Siehe <a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>.</p>
 <h2 id="video-no-play"><a class="anchor" href="#video-no-play" aria-label="Link">#</a>Ein Video spielt nicht</h2>
-<p>Video braucht die FFmpeg-Bibliotheken. Sieh ins Clip-Fenster. Sagt es, dass FFmpeg fehlt, nutz FFmpeg einrichten. Spielt das Video ruckelig, sieh dir den Video-Monitor unter Einstellungen, Leistung an und probier eine HAP-Version der Datei.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>FFmpeg fehlt oder ist unvollständig.</td><td>Die FFmpeg-Bibliotheken werden nicht gefunden</td><td>Nutz FFmpeg einrichten, siehe <a href="video.html#ffmpeg">FFmpeg</a>.</td></tr><tr><td>Die Datei dieses Clips fehlt. Der Clip bleibt im Projekt und spielt wieder, sobald die Datei zurück ist.</td><td>Die Datei wurde verschoben oder umbenannt, oder ihr Laufwerk ist nicht angeschlossen</td><td>Leg die Datei zurück oder verknüpfe sie neu mit der <a href="video.html#media-manager">Medienverwaltung</a>. Sie findet fehlende und doppelte Medien und löscht oder verschiebt nie etwas.</td></tr><tr><td>Ein Video endet zu früh</td><td>Die Datei ist abgeschnitten</td><td>Abgeschnittene Testdateien geben eine Meldung. Beschädigte Dateien aus echten Quellen wurden nicht probiert, kopiere oder konvertiere die Datei also neu.</td></tr><tr><td>Eine Dolby-Vision- oder HDR10+-Datei sieht falsch aus</td><td>Der Video-Monitor erkennt und nennt sie nur. Die Basisschicht spielt, die Zusatzdaten werden ignoriert</td><td>Wandle die Datei vor der Show in HDR10 (PQ, BT.2020) oder SDR um.</td></tr></tbody></table></div>
+<p>Video braucht die FFmpeg-Bibliotheken. Schau ins Clip-Fenster. Sagt es, dass FFmpeg fehlt, nutz FFmpeg einrichten. Spielt das Video ruckelig, schau dir den Video-Monitor unter Einstellungen, Leistung an und probier eine HAP-Version der Datei.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>FFmpeg fehlt oder ist unvollständig.</td><td>Die FFmpeg-Bibliotheken werden nicht gefunden</td><td>Nutz FFmpeg einrichten, siehe <a href="video.html#ffmpeg">FFmpeg</a>.</td></tr><tr><td>Die Datei dieses Clips fehlt. Der Clip bleibt im Projekt und spielt wieder, sobald die Datei zurück ist.</td><td>Die Datei wurde verschoben oder umbenannt, oder ihr Laufwerk ist nicht angeschlossen</td><td>Leg die Datei zurück oder verknüpf sie neu mit der <a href="video.html#media-manager">Medienverwaltung</a>. Sie findet fehlende und doppelte Medien und löscht oder verschiebt nie etwas.</td></tr><tr><td>Ein Video endet zu früh</td><td>Die Datei ist abgeschnitten</td><td>Abgeschnittene Testdateien geben eine Meldung. Beschädigte Dateien aus echten Quellen wurden nicht probiert, kopier oder konvertier die Datei also neu.</td></tr><tr><td>Eine Dolby-Vision- oder HDR10+-Datei sieht falsch aus</td><td>Der Video-Monitor erkennt und nennt sie nur. Die Basisschicht spielt, die Zusatzdaten werden ignoriert</td><td>Wandle die Datei vor der Show in HDR10 (PQ, BT.2020) oder SDR um.</td></tr></tbody></table></div>
 <h2 id="hdr-flat"><a class="anchor" href="#hdr-flat" aria-label="Link">#</a>Ein Video sieht flau und grau aus</h2>
-<p>Die Datei ist wahrscheinlich HDR, und der Video-Monitor unter Einstellungen, Leistung sagt das. Schalte unter Einstellungen, Leistung, Farbe HDR-Videos auf SDR abbilden (Tone Mapping) ein und lass Videofarben auf der Grafikkarte umrechnen an. Sieht es dann immer noch falsch aus, ändere Referenzweiß und Spitzenhelligkeit des Videos, oder wandle die Datei vor der Show in SDR um. Die Option ist in einer neuen Installation an, aber eine Einstellungsdatei aus einer älteren Version lässt sie aus, schalte sie also selbst ein. Sie wirkt nur, solange die Grafikkarte die Farben umrechnet, deshalb bleiben HAP-Videos und Videos, die der Prozessor umrechnet, flau.</p>
+<p>Die Datei ist wahrscheinlich ein HDR-Video. Der Video-Monitor unter Einstellungen, Leistung sagt es dir.</p>
+<ol><li>Öffne Einstellungen, Leistung, Farbe.</li><li>Setz das Häkchen bei HDR-Videos auf SDR abbilden (Tone Mapping). In einer Einstellungsdatei aus einer alten Version ist es aus.</li><li>Lass Videofarben auf der Grafikkarte umrechnen an, sonst bewirkt die erste Option nichts.</li><li>Immer noch falsch? Ändere Referenzweiß und Spitzenhelligkeit des Videos.</li></ol>
+<p>HAP-Videos und Videos, die der Prozessor umrechnet, bleiben flau. Wandle so eine Datei vor der Show in SDR um.</p>
 <h2 id="shader-error"><a class="anchor" href="#shader-error" aria-label="Link">#</a>Ein Shader lässt sich nicht kompilieren</h2>
-<p>Das Clip-Fenster zeigt die Meldung mit der Zeilennummer deiner Datei. Korrigiere die Datei und speichere sie, NyrexVJ lädt sie neu. Bis dahin läuft die letzte funktionierende Version weiter.</p>
+<p>Das Clip-Fenster zeigt die Meldung mit der Zeilennummer deiner Datei. Korrigier die Datei und speicher sie, NyrexVJ lädt sie neu. Bis dahin läuft die letzte funktionierende Version weiter.</p>
 <h2 id="control-nothing"><a class="anchor" href="#control-nothing" aria-label="Link">#</a>MIDI oder OSC tut nichts</h2>
-<p>Wähl bei MIDI das Gerät unter Gerät und prüf, dass der Controller nicht von einem anderen Programm benutzt wird. Prüf unter Linux, dass er in <code>aconnect -l</code> auftaucht. Hak bei OSC OSC-Nachrichten empfangen an, nutz Port 9010 und erlaube das Programm in deiner Firewall, wenn der Sender ein anderer Computer ist. Die Einstellungsseite zeigt die letzte Nachricht, die angekommen ist. Prüf bei DMX, ob DMX über Art-Net empfangen angehakt ist, ob der Port stimmt und ob das Pult an diesen Computer sendet und nicht an einen anderen. Das Fenster zeigt, wie viele Pakete angekommen sind.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>NyrexVJ konnte diesen MIDI-Port nicht öffnen</td><td>Der Port ist weg, oder ein anderes Programm hat ihn exklusiv geöffnet</td><td>Schließ den Controller wieder an, schließ das andere Programm oder wähl einen anderen Port.</td></tr><tr><td>Die Webseite lädt nicht</td><td>Die Web-Oberfläche ist aus, bis du sie einschaltest, und jede Anfrage braucht das Token</td><td>Hak Web-Oberfläche einschalten an und nutz das Token, das dort steht.</td></tr><tr><td>Ein Gast zeigt konnte sich nicht anmelden, ist für eine Minute gesperrt oder nutzt eine Version, die nicht passt</td><td>Die Einladung oder der Schlüssel passt nicht, zu viele falsche Versuche, oder der andere Computer hat eine andere Version</td><td>Schick eine neue Einladung. Beide Computer brauchen dieselbe Version. Siehe <a href="control.html#control-collab">Zusammenarbeit</a>.</td></tr></tbody></table></div>
+<p>Die Einstellungsseite zeigt die letzte Nachricht, die angekommen ist. Ändert sie sich, steht die Verbindung, und es fehlt nur die Zuordnung. Ändert sie sich nicht:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Signal</th><th scope="col">Prüf das</th></tr></thead><tbody><tr><td>MIDI</td><td>Der richtige Eintrag unter Gerät. Kein anderes Programm hält den Controller fest. Unter Linux steht er in <code>aconnect -l</code></td></tr><tr><td>OSC</td><td>OSC-Nachrichten empfangen ist angehakt, der Port ist 9010, und die Firewall lässt den anderen Rechner durch</td></tr><tr><td>DMX</td><td>DMX über Art-Net empfangen ist angehakt, der Port stimmt, und das Pult sendet an diesen Rechner. Das Fenster zählt die Pakete</td></tr></tbody></table></div>
+<p>Ausgabe, MIDI-, OSC- und DMX-Monitor... zeigt alles, was ankommt.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>NyrexVJ konnte diesen MIDI-Port nicht öffnen</td><td>Der Port ist weg, oder ein anderes Programm hat ihn</td><td>Steck den Controller neu an, schließ das andere Programm oder wähl einen anderen Port</td></tr><tr><td>Die Webseite lädt nicht</td><td>Die Web-Oberfläche ist aus, bis du sie einschaltest, und jede Anfrage braucht das Token</td><td>Setz das Häkchen bei Web-Oberfläche einschalten und nimm das Token, das dort steht</td></tr><tr><td>Ein Gast zeigt konnte sich nicht anmelden, ist für eine Minute gesperrt oder nutzt eine Version, die nicht passt</td><td>Die Einladung passt nicht, zu viele falsche Versuche, oder eine andere Version</td><td>Schick eine neue Einladung. Beide Rechner brauchen dieselbe Version. Siehe <a href="control.html#control-collab">Zusammenarbeit</a></td></tr></tbody></table></div>
 <h2 id="trouble-recording"><a class="anchor" href="#trouble-recording" aria-label="Link">#</a>Aufnahme</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Für die Aufnahme wird FFmpeg gebraucht, es wurde aber nicht gefunden.</td><td>Kein FFmpeg</td><td>Richte FFmpeg ein, siehe <a href="video.html#ffmpeg">FFmpeg</a>.</td></tr><tr><td>Mit diesem FFmpeg funktioniert auf diesem Computer kein Videoformat.</td><td>Der FFmpeg-Build hat keinen Encoder, den NyrexVJ nutzen kann</td><td>Nimm einen anderen FFmpeg-Build, zum Beispiel den, den NyrexVJ einrichtet.</td></tr><tr><td>Dieses Format kann keinen Ton speichern.</td><td>Das gewählte Format hat keine Tonspur</td><td>Wähl ein anderes Format oder schalte den Ton aus.</td></tr><tr><td>Die Aufnahme konnte nicht gestartet werden, oder Aufnahme fehlgeschlagen</td><td>Die Seite und das Log nennen den Grund: Die Logzeile beginnt mit Recording failed</td><td>Lies diese Zeile. Siehe <a href="recording.html">Aufnahme</a>.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Für die Aufnahme wird FFmpeg gebraucht, es wurde aber nicht gefunden.</td><td>Kein FFmpeg</td><td>Richte FFmpeg ein, siehe <a href="video.html#ffmpeg">FFmpeg</a>.</td></tr><tr><td>Mit diesem FFmpeg funktioniert auf diesem Computer kein Videoformat.</td><td>Der FFmpeg-Build hat keinen Encoder, den NyrexVJ nutzen kann</td><td>Nimm einen anderen FFmpeg-Build, zum Beispiel den, den NyrexVJ einrichtet.</td></tr><tr><td>Dieses Format kann keinen Ton speichern.</td><td>Das gewählte Format hat keine Tonspur</td><td>Wähl ein anderes Format oder schalt den Ton aus.</td></tr><tr><td>Die Aufnahme konnte nicht gestartet werden, oder Aufnahme fehlgeschlagen</td><td>Die Seite und das Protokoll nennen den Grund: Die Protokollzeile beginnt mit Recording failed</td><td>Lies diese Zeile. Siehe <a href="recording.html">Aufnahme</a>.</td></tr></tbody></table></div>
 <h2 id="trouble-updates"><a class="anchor" href="#trouble-updates" aria-label="Link">#</a>Updates</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Automatische Updates sind auf diesem System nicht verfügbar</td><td>Unter Linux braucht der Updater <code>libcurl.so.4</code></td><td>Installiere libcurl, oder nutz Download-Seite öffnen und installiere von Hand.</td></tr><tr><td>Du willst die alte Version zurück</td><td>Eine neue Version hat ein Problem</td><td>Einstellungen, Updates, Versionen: Versionsliste laden, Version wählen, Zurück auf Version, Jetzt neu starten. Deine Einstellungen werden vorher kopiert. Dein Datenordner bleibt, wie er ist, aber eine ältere Version liest Dateien einer neueren nur so weit, wie sie sie kennt.</td></tr><tr><td>Die Versionsliste ist leer oder sagt, dass GitHub die Anfrage abgelehnt hat</td><td>Zu viele Anfragen in kurzer Zeit oder keine Verbindung</td><td>Versuch es später noch einmal. Ohne die Liste nutz Download-Seite öffnen und nimm das Release von Hand.</td></tr></tbody></table></div>
-<p>Der Updater für Windows wurde nicht probiert. Siehe <a href="install.html#updates-intro">Updates</a>.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Automatische Updates sind auf diesem System nicht verfügbar</td><td>Unter Linux braucht der Updater <code>libcurl.so.4</code></td><td>Installier libcurl, oder nutz Download-Seite öffnen und installier von Hand.</td></tr><tr><td>Du willst die alte Version zurück</td><td>Eine neue Version hat ein Problem</td><td>Einstellungen, Updates, Versionen: Versionsliste laden, Version wählen, Zurück auf Version, Jetzt neu starten. Deine Einstellungen werden vorher kopiert. Dein Datenordner bleibt, wie er ist, aber eine ältere Version liest Dateien einer neueren nur so weit, wie sie sie kennt.</td></tr><tr><td>Die Versionsliste ist leer oder sagt, dass GitHub die Anfrage abgelehnt hat</td><td>Zu viele Anfragen in kurzer Zeit oder keine Verbindung</td><td>Versuch es später noch einmal. Ohne die Liste nutz Download-Seite öffnen und nimm das Release von Hand.</td></tr></tbody></table></div>
+<p>Scheitert ein Update immer wieder, nimm die Datei von der Releases-Seite und ersetz die alte von Hand. Dein Datenordner bleibt unberührt. Siehe <a href="install.html#updates-intro">Updates</a>.</p>
 <h2 id="trouble-plugins"><a class="anchor" href="#trouble-plugins" aria-label="Link">#</a>Plugins</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Sicherer Modus: Das Plugin lief, als NyrexVJ abgestürzt ist.</td><td>Der Absturzbericht nannte das Plugin, und es steht in <code>plugins/disabled.json</code></td><td>Kümmere dich um die Ursache und drück dann Wieder aktivieren.</td></tr><tr><td>Fehlgeschlagen, oder Ein fehlgeschlagenes Plugin bleibt ausgeschaltet, bis NyrexVJ neu gestartet wird.</td><td>Das Plugin war zu langsam, hing oder ist gescheitert und wurde für diese Sitzung ausgeschaltet</td><td>Aktualisiere oder entferne das Plugin und starte NyrexVJ neu. Mit In eigenem Prozess ausführen wird nur dieser Prozess gestoppt.</td></tr><tr><td>Diese Show braucht das Plugin, das hier nicht verfügbar ist</td><td>Das Plugin ist auf diesem Computer nicht installiert</td><td>Installiere es. Die Show öffnet sich, und der Clip bleibt leer.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Sicherer Modus: Das Plugin lief, als NyrexVJ abgestürzt ist.</td><td>Der Absturzbericht nannte das Plugin, und es steht in <code>plugins/disabled.json</code></td><td>Kümmere dich um die Ursache und drück dann Wieder aktivieren.</td></tr><tr><td>Fehlgeschlagen, oder Ein fehlgeschlagenes Plugin bleibt ausgeschaltet, bis NyrexVJ neu gestartet wird.</td><td>Das Plugin war zu langsam, hing oder ist gescheitert und wurde für diese Sitzung ausgeschaltet</td><td>Aktualisier oder entferne das Plugin und starte NyrexVJ neu. Mit In eigenem Prozess ausführen wird nur dieser Prozess gestoppt.</td></tr><tr><td>Diese Show braucht das Plugin, das hier nicht verfügbar ist</td><td>Das Plugin ist auf diesem Computer nicht installiert</td><td>Installier es. Die Show öffnet sich, und der Clip bleibt leer.</td></tr></tbody></table></div>
 <p>Plugin-Videoeffekte liefen nie auf einer Grafikkarte. Siehe <a href="plugins.html">Plugins</a>.</p>
 <h2 id="trouble-models"><a class="anchor" href="#trouble-models" aria-label="Link">#</a>3D-Modelle</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Ein Modell lädt nicht</td><td>Die Datei ist beschädigt, zu groß oder nutzt eine nicht unterstützte Funktion</td><td>Der Tooltip des Clips und das Log nennen den Grund. Siehe <a href="models.html#model-limits">Grenzen, die die Show schützen</a>.</td></tr><tr><td>Das Video unter einem transparenten 3D-Layer verschwindet, wenn du einen Effekt hinzufügst</td><td>ein Licht-Effekt (Glow, Light Rays und andere) wirft Licht in die leere Fläche, oder ein Schmier- oder Echo-Effekt wiederholt das Objekt dort</td><td>Leg den Effekt auf einen Layer darunter oder in die Master-Kette, oder nimm einen Effekt, der den transparenten Bereich behält.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Ein Modell lädt nicht</td><td>Die Datei ist beschädigt, zu groß oder nutzt eine nicht unterstützte Funktion</td><td>Der Tooltip des Clips und das Protokoll nennen den Grund. Siehe <a href="models.html#model-limits">Grenzen, die die Show schützen</a>.</td></tr><tr><td>Das Video unter einer transparenten 3D-Ebene verschwindet, wenn du einen Effekt hinzufügst</td><td>Ein Licht-Effekt (Glow, Light Rays und andere) wirft Licht in die leere Fläche, oder ein Schmier- oder Echo-Effekt wiederholt das Objekt dort</td><td>Leg den Effekt auf eine Ebene darunter oder in die Master-Kette, oder nimm einen Effekt, der den transparenten Bereich behält.</td></tr></tbody></table></div>
 <h2 id="trouble-sync"><a class="anchor" href="#trouble-sync" aria-label="Link">#</a>Sync und Zeitleiste</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Ein Follower kann die Show nicht ändern</td><td>Follower senden nur Begrüßungen, Zeit-Pings und Bitten um erneutes Senden. Der Master sendet Beat, Tempo, Timecode und den Show-Zustand</td><td>Ändere die Show auf dem Master. Mediendateien werden nie gesendet, jeder Computer braucht also seine eigene Kopie.</td></tr><tr><td>Die Zeitleiste oder die Cue-Liste fehlt, nachdem du zu einer älteren Version zurückgegangen bist</td><td>Eine Datei mit neuerem Format wird wie eine beschädigte abgelehnt und als <code>timeline.json.damaged</code> oder <code>cues.json.damaged</code> behalten</td><td>Sieh im Datenordner nach, siehe <a href="files.html#data-copies">Kopien, die das Programm anlegt</a>.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Ein Follower kann die Show nicht ändern</td><td>Follower senden nur Begrüßungen, Zeit-Pings und Bitten um erneutes Senden. Der Master sendet Beat, Tempo, Timecode und den Show-Zustand</td><td>Ändere die Show auf dem Master. Mediendateien werden nie gesendet, jeder Computer braucht also seine eigene Kopie.</td></tr><tr><td>Die Zeitleiste oder die Cue-Liste fehlt, nachdem du zu einer älteren Version zurückgegangen bist</td><td>Eine Datei mit neuerem Format wird wie eine beschädigte abgelehnt und als <code>timeline.json.damaged</code> oder <code>cues.json.damaged</code> behalten</td><td>Schau im Datenordner nach, siehe <a href="files.html#data-copies">Kopien, die das Programm anlegt</a>.</td></tr></tbody></table></div>
 <p>Zwei Computer wurden nicht auf echter Hardware synchronisiert, und NyrexVJ hat kein Genlock. Siehe <a href="sync.html">Show-Sync und Timecode</a> und <a href="timeline.html">Die Show-Zeitleiste</a>.</p>
 <h2 id="trouble-stage"><a class="anchor" href="#trouble-stage" aria-label="Link">#</a>Bühne, DMX und VRChat</h2>
 <div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Ein VRChat-Wert wird scheinbar ignoriert</td><td>VRChat meldet nur geänderte Werte, ein fehlender Name beweist also nicht, dass er abgelehnt wurde</td><td>Schließ jedes andere Programm, das auf Port 9001 lauscht, denn nur eines kann es.</td></tr></tbody></table></div>
 <p>DMX-Fixtures, ein echtes Denon-Gerät mit StageLinq und das Unreal-Plugin wurden nie probiert. Siehe <a href="stage.html">Bühne: DMX, VRSL und VRChat</a>.</p>
 <h2 id="trouble-files"><a class="anchor" href="#trouble-files" aria-label="Link">#</a>Einstellungen und Dateien</h2>
 <div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tun kannst</th></tr></thead><tbody><tr><td>Einstellungen oder Presets fehlen, nachdem du zu einer älteren Version zurückgegangen bist</td><td>Eine neuere Version hat sie geschrieben</td><td>NyrexVJ behält neben der Datei eine Kopie wie <code>settings.json.from-&lt;release&gt;</code>. Siehe <a href="files.html#data-copies">Kopien, die das Programm anlegt</a>.</td></tr><tr><td>Die Tastenkürzel konnten nicht gespeichert werden, oder Die Datei lässt sich nicht schreiben, vielleicht hat ein anderes Programm sie geöffnet</td><td>Die Datei ist schreibgeschützt oder in einem anderen Programm offen</td><td>Schließ das andere Programm und prüf die Rechte des Datenordners.</td></tr><tr><td>Ein Preset, ein Profil oder eine Bibliotheksdatei konnte nicht gelesen werden</td><td>Die Datei ist beschädigt</td><td>Das Programm behält daneben eine Kopie, zum Beispiel <code>fixtures.json.damaged</code>, und macht mit den Standardwerten weiter.</td></tr></tbody></table></div>
-<h2 id="crash"><a class="anchor" href="#crash" aria-label="Link">#</a>Das Programm ist abgestürzt</h2>
-<p>NyrexVJ speichert die Sitzung alle 30 Sekunden. Nach einem Absturz öffnet der nächste Start das Fenster Arbeit wiederherstellen, das sagt NyrexVJ ist abgestürzt. Ein Absturzbericht wurde gespeichert, oder Es wurde kein Absturzbericht geschrieben, wenn das Programm von außen beendet wurde, zum Beispiel durch einen Stromausfall. Wähl mit Auswahl wiederherstellen einen Autosave, oder wähl Neu beginnen.</p>
 <h2 id="trouble-report"><a class="anchor" href="#trouble-report" aria-label="Link">#</a>Einen Bericht sammeln</h2>
-<p>Das Fehlerbericht-Formular auf GitHub fragt nach der Version von NyrexVJ, was passiert ist, deinem System und deiner Grafikkarte und nach der Berichtsdatei oder dem Ende des Logs. Einstellungen, Fehlerbericht stellt das für dich zusammen.</p>
-<ul><li><strong>Dieser Computer</strong> zeigt die Version, das System, den Prozessor, den Speicher, die Grafikkarte mit ihrer OpenGL-Version, ob FFmpeg geladen ist, die Audioquelle und den Datenordner.</li><li><strong>Probleme</strong> zählt die Fehler und Warnungen im Log dieser Sitzung und zeigt die letzten davon in Rot und Gelb. Es sagt auch, wenn die letzte Sitzung mit einem Absturz endete. Logdatei öffnen zeigt das Log im Dateimanager.</li><li><strong>Bericht für GitHub</strong> hat ein Feld für das, was passiert ist. Berichtsdatei erstellen schreibt eine Textdatei in den Ordner <code>reports</code> im Datenordner, mit allem oben, dem Absturzbericht der letzten Sitzung, dem Ende des vorigen Logs und dem Ende dieses Logs. Dein Benutzerordner wird zu <code>~</code>, dein Benutzername zu <code>[user]</code>, und Geheimnisse werden zu <code>[hidden]</code>. Datei zeigen zeigt sie, Text kopieren kopiert sie, und Auf GitHub melden öffnet einen neuen Fehlerbericht mit eingetragener Version und System und zeigt die Datei, damit du sie in das Issue ziehen kannst.</li></ul>
+<p>Das Fehlerbericht-Formular auf GitHub fragt nach der Version von NyrexVJ, was passiert ist, deinem System und deiner Grafikkarte und nach der Berichtsdatei oder dem Ende des Protokolls. Einstellungen, Fehlerbericht stellt das für dich zusammen.</p>
+<ul><li><strong>Dieser Rechner</strong> zeigt die Version, das System, den Prozessor, den Speicher, die Grafikkarte mit ihrer OpenGL-Version, ob FFmpeg geladen ist, die Audioquelle und den Datenordner.</li><li><strong>Probleme</strong> zählt die Fehler und Warnungen im Protokoll dieser Sitzung und zeigt die letzten davon in Rot und Gelb. Es sagt auch, wenn die letzte Sitzung mit einem Absturz endete. Logdatei öffnen zeigt das Protokoll im Dateimanager.</li><li><strong>Bericht für GitHub</strong> hat ein Feld für das, was passiert ist. Berichtsdatei erstellen schreibt eine Textdatei in den Ordner <code>reports</code> im Datenordner, mit allem oben, dem Absturzbericht der letzten Sitzung, dem Ende des vorigen Protokolls und dem Ende dieses Protokolls. Dein Benutzerordner wird zu <code>~</code>, dein Benutzername zu <code>[user]</code>, und Geheimnisse werden zu <code>[hidden]</code>. Datei zeigen zeigt sie, Text kopieren kopiert sie, und Auf GitHub melden öffnet einen neuen Fehlerbericht mit eingetragener Version und System und zeigt die Datei, damit du sie in das Issue ziehen kannst.</li></ul>
 <p>Lies die Datei, bevor du sie hochlädst. Namen deiner Dateien, Clips und Ordner außerhalb des Benutzerordners bleiben drin.</p>
 <p>Ohne das Programm, oder wenn es nicht startet, sammelst du dasselbe von Hand:</p>
-<ol><li>Öffne den Datenordner mit Datei, Datenordner öffnen.</li><li>Nimm das Ende von <code>nyrexvj.log</code>. Nimm nach einem Absturz auch <code>nyrexvj.previous.log</code>, denn der nächste Start benennt das alte Log dorthin um und ersetzt ein älteres.</li><li>Nach einem Absturz zeigt das Fenster Arbeit wiederherstellen den Absturzbericht und das Ende des vorigen Logs unter Details für Fehlerberichte. Details kopieren kopiert sie.</li><li>Drück bei einem Videoproblem Bericht über den Videoweg kopieren (Einstellungen, Leistung, Videos). Drück bei einem Mixxx-Problem Diagnose kopieren (Einstellungen, Sync, Mixxx).</li><li>Sieh den Text durch, bevor du ihn postest. Geheimnisse werden durch <code>[hidden]</code> ersetzt, die Namen deiner Dateien und Ordner aber nicht, siehe <a href="files.html#data-logs">Log, Absturzbericht und was du schickst</a>.</li></ol>
+<ol><li>Öffne den Datenordner mit Datei, Datenordner öffnen.</li><li>Nimm das Ende von <code>nyrexvj.log</code>. Nimm nach einem Absturz auch <code>nyrexvj.previous.log</code>, denn der nächste Start benennt das alte Protokoll dorthin um und ersetzt ein älteres.</li><li>Nach einem Absturz zeigt das Fenster Arbeit wiederherstellen den Absturzbericht und das Ende des vorigen Protokolls unter Details für Fehlerberichte. Details kopieren kopiert sie.</li><li>Drück bei einem Videoproblem Bericht über den Videoweg kopieren (Einstellungen, Leistung, Videos). Drück bei einem Mixxx-Problem Diagnose kopieren (Einstellungen, Sync, Mixxx).</li><li>Schau den Text durch, bevor du ihn postest. Geheimnisse werden durch <code>[hidden]</code> ersetzt, die Namen deiner Dateien und Ordner aber nicht, siehe <a href="files.html#data-logs">Protokoll, Absturzbericht und was du schickst</a>.</li></ol>
 <p>NyrexVJ schickt von sich aus nichts. Poste den Text oder die Datei auf <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>.</p>
 <h2 id="faq"><a class="anchor" href="#faq" aria-label="Link">#</a>Fragen, die oft kommen</h2>
-<p>Ist es kostenlos? Ja. NyrexVJ ist Open Source unter der MIT-Lizenz.</p>
-<p>Braucht es das Internet? Nur um nach Updates zu suchen und, wenn du die Schaltfläche drückst, um FFmpeg, das KI-Modell der Personenerkennung oder das Tiefenmodell herunterzuladen. Alles andere funktioniert offline, und nichts von deinem Computer wird gesendet.</p>
-<p>Läuft es unter macOS? Ja, seit 0.130 ab macOS 11, mit Apple Silicon und mit Intel. Es gibt Builds für Windows, Linux und macOS. Der Build-Dienst kompiliert und testet alle drei und startet den Linux- und den macOS-Build. Niemand hat den Windows- oder den macOS-Build bisher auf einem echten Rechner ausgeführt. <a href="install.html#macos">macOS</a> sagt, was wie funktioniert.</p>
-<p>Kann ich es mit VRChat nutzen? Ja, schick das Bild an OBS oder nimm das Ausgabefenster auf, und nutze die VRChat-Parameter der Seite Bühne, wenn du magst. Spout gibt es nur unter Windows.</p>
-<p>Warum bleiben die Clip-Namen englisch? Damit sie zu dem passen, wie andere VJ-Programme sie nennen.</p>
-<nav class="pager" aria-label="Pager"><a class="prev" href="files.html"><small>Zurück</small><span>Dateien und der Datenordner</span></a><a class="next" href="cli.html"><small>Weiter</small><span>Die Befehlszeile</span></a></nav>
+<div class="tablewrap"><table><thead><tr><th scope="col">Frage</th><th scope="col">Antwort</th></tr></thead><tbody><tr><td>Ist es kostenlos?</td><td>Ja. NyrexVJ ist Open Source unter der MIT-Lizenz, auch für bezahlte Events</td></tr><tr><td>Braucht es das Internet?</td><td>Nur für Updates und für Downloads, die du selbst startest, zum Beispiel FFmpeg. Alles andere geht offline, und nichts von deinem Rechner wird gesendet</td></tr><tr><td>Kann ich es mit VRChat benutzen?</td><td>Ja, dafür ist es gemacht. Siehe <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a></td></tr><tr><td>Welchen Rechner brauche ich?</td><td>Zum Starten reicht eine Grafikkarte mit OpenGL 3.3. Laufen VRChat und die Show auf einem PC, nimm eine schnelle Karte und lies <a href="stutter.html">Wenn es ruckelt</a></td></tr><tr><td>Läuft es auf einem Mac?</td><td>Ja, ab macOS 11, mit Apple Silicon und Intel. Auf einem echten Mac lief es noch nicht, siehe <a href="install.html#macos">macOS</a></td></tr><tr><td>Läuft es unter Linux?</td><td>Ja, siehe <a href="install.html#linux">Linux</a>. Spout fehlt dort</td></tr><tr><td>Kann ich meine Resolume-Show öffnen?</td><td>Einen großen Teil davon, mit ResoPort. Siehe <a href="resolume-import.html">Show aus Resolume übernehmen</a></td></tr><tr><td>Laufen FFGL-Plugins?</td><td>Ja, siehe <a href="shaders.html#ffgl-plugins">FFGL-Plugins</a></td></tr><tr><td>Wie viele Bildschirme gehen?</td><td>Bis zu vier Ausgaben, jede mit bis zu 16 Slices. Siehe <a href="outputs.html">Ausgaben, Mapping und OBS</a></td></tr><tr><td>Sieht das Publikum meine Oberfläche?</td><td>Nein, nur das Ausgabefenster, Spout, NDI oder der Stream verlassen das Programm</td></tr><tr><td>Können zwei Leute an einer Show arbeiten?</td><td>Ja, siehe <a href="sync.html#sync-collab">Zusammenarbeit: gemeinsam an einem Projekt arbeiten</a></td></tr><tr><td>Warum bleiben die Clip-Namen englisch?</td><td>So heißen sie auch in anderen VJ-Programmen, und du findest sie in Anleitungen wieder</td></tr><tr><td>Wo melde ich einen Fehler oder einen Wunsch?</td><td>Auf <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">GitHub</a>, siehe <a href="troubleshooting.html#trouble-report">Einen Bericht sammeln</a></td></tr></tbody></table></div>
+<nav class="pager" aria-label="Pager"><a class="prev" href="move-show.html"><small>Zurück</small><span>Show auf einen anderen PC bringen</span></a><a class="next" href="stutter.html"><small>Weiter</small><span>Wenn es ruckelt</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

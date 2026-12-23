@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ein Abend mit mehreren DJs - NyrexVJ-Handbuch</title>
+<meta name="description" content="Mehrere DJs hintereinander heißt: andere Namen, andere Logos, andere Stile und Wechsel, die im richtigen Moment passieren müssen.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/several-djs.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/several-djs.html" hreflang="en" lang="en">English</a></li></ul></details>
+<nav class="nav" aria-label="Navigation">
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a class="lang" href="../../manual/several-djs.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html" aria-current="page">Ein Abend mit mehreren DJs</a>
+<ul><li><a href="#djs-need">Das brauchst du</a></li><li><a href="#djs-decks">Die Decks vorbereiten</a></li><li><a href="#djs-plan">Die Zeiten im Blick</a></li><li><a href="#djs-change">Der Wechsel</a></li><li><a href="#djs-check">Das solltest du sehen</a></li><li><a href="#djs-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html" aria-current="page">Ein Abend mit mehreren DJs</a>
+<ul><li><a href="#djs-need">Das brauchst du</a></li><li><a href="#djs-decks">Die Decks vorbereiten</a></li><li><a href="#djs-plan">Die Zeiten im Blick</a></li><li><a href="#djs-change">Der Wechsel</a></li><li><a href="#djs-check">Das solltest du sehen</a></li><li><a href="#djs-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / DJs und Events</p>
+<h1>Ein Abend mit mehreren DJs</h1>
+<p class="meta">Kapitel 35 von 60 &middot; 3 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#djs-need">Das brauchst du</a><a href="#djs-decks">Die Decks vorbereiten</a><a href="#djs-plan">Die Zeiten im Blick</a><a href="#djs-change">Der Wechsel</a><a href="#djs-check">Das solltest du sehen</a><a href="#djs-trouble">Wenn es nicht klappt</a></nav>
+<p>Mehrere DJs hintereinander heißt: andere Namen, andere Logos, andere Stile und Wechsel, die im richtigen Moment passieren müssen. Hier steht, wie du die Decks aufbaust, wie der Wechsel läuft und wie du den Plan im Blick behältst. Dazu passen: <a href="decks.html">Decks und Übergänge</a>, <a href="show-tools.html#show-schedule">Showplan</a>, <a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>.</p>
+<h2 id="djs-need"><a class="anchor" href="#djs-need" aria-label="Link">#</a>Das brauchst du</h2>
+<ul><li>Den Ablauf mit den Startzeiten.</li><li>Von jedem DJ den Namen, wie er ihn schreibt, ein Logo als PNG mit durchsichtigem Hintergrund und zwei Farben. Frag früh danach.</li><li>Ein Wort zum Stil: hart, melodisch, Bass.</li></ul>
+<h2 id="djs-decks"><a class="anchor" href="#djs-decks" aria-label="Link">#</a>Die Decks vorbereiten</h2>
+<ol><li>Bau ein Deck, das dir gefällt, mit der Ebene für das Logo ganz oben.</li><li>Rechtsklick auf den Deck-Reiter, Umbenennen..., und gib ihm den Namen des ersten DJs.</li><li>Zieh sein Logo auf das NyrexVJ-Fenster. Es erscheint in der Bibliothek. Leg es auf die oberste Ebene.</li><li>Mach für die ersten Minuten einen Text-Clip mit dem Namen: Creator, Text und Partikel..., Als Clip speichern.</li><li>Stell im Clip-Fenster unter Farbe die zwei Farben des DJs ein. Die generierten Clips richten sich danach.</li><li>Rechtsklick auf das nächste Deck, Aktuelles Deck hierher kopieren, umbenennen, Logo, Namen und Farben ändern. Mach das für jeden DJ.</li><li>Leg ein Deck namens Wechsel an, mit einem neutralen Look und dem Logo des Events.</li><li>Für ein Logo, das den ganzen Abend zu sehen sein muss, zum Beispiel das des Clubs, nimm eine eigene Ebene und schalt in ihrem Menü Beim Deckwechsel behalten ein.</li></ol>
+<h2 id="djs-plan"><a class="anchor" href="#djs-plan" aria-label="Link">#</a>Die Zeiten im Blick</h2>
+<ol><li>Rechtsklick auf den ersten Spaltenkopf jedes Decks und trag eine Geplante Zeit ein, zum Beispiel 21:30.</li><li>Öffne Zeitleiste, Showplan.... Er zeigt die Uhr, die nächste geplante Spalte mit einem Countdown und wie spät du dran bist.</li><li>Schreib die Reihenfolge unter Zeitleiste, Show-Notizen... auf, mit dem letzten Track jedes DJs, wenn du ihn kennst.</li></ol>
+<h2 id="djs-change"><a class="anchor" href="#djs-change" aria-label="Link">#</a>Der Wechsel</h2>
+<ol><li>Sprich etwa fünf Minuten vorher mit dem nächsten DJ: Fängt er mit einem Intro an, will er Schwarz?</li><li>Geh im letzten Track des alten DJs auf das Deck Wechsel oder lass das Bild ruhiger werden.</li><li>Wenn der neue DJ anfängt, drück <code>Bild ab</code> oder klick auf sein Deck. Die Decks blenden ineinander.</li><li>Tipp das Tempo neu. Der neue DJ spielt fast nie dieselben BPM.</li><li>Schau auf die Audio-Anzeigen. Ein neuer DJ ist oft lauter oder leiser. Ändere Verstärkung unter Einstellungen, Audio, wenn Pegel unten oder oben klebt.</li><li>Zeig den Namen eine oder zwei Minuten lang und nimm ihn dann weg.</li></ol>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Nimm jeden DJ in eine eigene Datei auf: Beende die Aufnahme beim Wechsel mit <code>Strg+Umschalt+R</code> und starte sie neu. Die Uhrzeit steht im Dateinamen.</p></aside>
+<h2 id="djs-check"><a class="anchor" href="#djs-check" aria-label="Link">#</a>Das solltest du sehen</h2>
+<ul><li>Jeder Deck-Reiter trägt einen Namen, und mit <code>Bild auf</code> und <code>Bild ab</code> gehst du sie in der Reihenfolge des Abends durch.</li><li>Nach dem Wechsel sind Logo, Name und Farben die des neuen DJs.</li><li>Der Showplan zeigt den nächsten DJ und die Minuten bis dahin.</li></ul>
+<h2 id="djs-trouble"><a class="anchor" href="#djs-trouble" aria-label="Link">#</a>Wenn es nicht klappt</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Nach dem Wechsel steht das falsche Logo da</td><td>Eine Ebene hat Beim Deckwechsel behalten an. Nur die Ebene, die bleiben soll, darf das haben</td></tr><tr><td>Die Decks haben die falsche Reihenfolge</td><td>Verschieb sie mit Nach links und Nach rechts im Menü des Deck-Reiters</td></tr><tr><td>Das neue Deck fängt schwarz an</td><td>Darin läuft noch kein Clip. Drück die Taste einer Spalte oder schalt in den Ebenenmenüs Ersten Clip beim Laden starten ein</td></tr><tr><td>Der Wechsel ist zu hart oder zu lang</td><td>Typ und Länge im Fenster Trigger, zum Beispiel Ausblenden mit 8 Beats</td></tr></tbody></table></div>
+<nav class="pager" aria-label="Pager"><a class="prev" href="event-checklists.html"><small>Zurück</small><span>Checklisten: vor und während des Events</span></a><a class="next" href="remote-djs.html"><small>Weiter</small><span>DJs aus der Ferne über einen Stream</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

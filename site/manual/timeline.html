@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>The show timeline - NyrexVJ Manual</title>
-<meta name="description" content="The show timeline is an optional window that automates sliders and switches along a time line. You fade a layer or the master level over a song without touching a...">
+<meta name="description" content="The show timeline plays a prepared show along a time line.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/timeline.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/timeline.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -68,76 +59,118 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
 <li><a href="timeline.html" aria-current="page">The show timeline</a>
-<ul><li><a href="#timeline-what">What it is for</a></li><li><a href="#timeline-on">Turning it on</a></li><li><a href="#timeline-window">The window</a></li><li><a href="#timeline-keys">Mouse and keys</a></li><li><a href="#timeline-lanes">Lanes and keyframes</a></li><li><a href="#timeline-lane-rules">What a lane can do</a></li><li><a href="#timeline-position">Position, loop and hand moves</a></li><li><a href="#timeline-time">Where the position comes from</a></li><li><a href="#timeline-cues">Cues on the timeline</a></li><li><a href="#timeline-hand-moves">Hand moves and who wins</a></li><li><a href="#timeline-undo">Undo and redo</a></li><li><a href="#timeline-save">Saving</a></li><li><a href="#timeline-limits">Limits, cost and what was not tried</a></li><li><a href="#show-notes">Show notes</a></li><li><a href="#clip-clock">Clip clock</a></li><li><a href="#timeline-events">Event automation</a></li><li><a href="#timeline-dj-show">DJ show automation</a></li></ul>
+<ul><li><a href="#timeline-what">What it is for</a></li><li><a href="#timeline-on">Turning it on</a></li><li><a href="#timeline-window">The window</a></li><li><a href="#timeline-tracks">Tracks and blocks</a></li><li><a href="#timeline-keys">Mouse and keys</a></li><li><a href="#timeline-lanes">Lanes and keyframes</a></li><li><a href="#timeline-lane-rules">What a lane can do</a></li><li><a href="#timeline-position">Position, loop and hand moves</a></li><li><a href="#timeline-time">Where the position comes from</a></li><li><a href="#timeline-cues">Cues on the timeline</a></li><li><a href="#timeline-hand-moves">Hand moves and who wins</a></li><li><a href="#timeline-undo">Undo and redo</a></li><li><a href="#timeline-save">Saving</a></li><li><a href="#timeline-limits">Limits, cost and what was not tried</a></li><li><a href="#show-notes">Show notes</a></li><li><a href="#clip-clock">Clip clock</a></li><li><a href="#timeline-events">Event automation</a></li><li><a href="#timeline-dj-show">DJ show automation</a></li></ul>
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -180,162 +203,249 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
 <li><a href="timeline.html" aria-current="page">The show timeline</a>
-<ul><li><a href="#timeline-what">What it is for</a></li><li><a href="#timeline-on">Turning it on</a></li><li><a href="#timeline-window">The window</a></li><li><a href="#timeline-keys">Mouse and keys</a></li><li><a href="#timeline-lanes">Lanes and keyframes</a></li><li><a href="#timeline-lane-rules">What a lane can do</a></li><li><a href="#timeline-position">Position, loop and hand moves</a></li><li><a href="#timeline-time">Where the position comes from</a></li><li><a href="#timeline-cues">Cues on the timeline</a></li><li><a href="#timeline-hand-moves">Hand moves and who wins</a></li><li><a href="#timeline-undo">Undo and redo</a></li><li><a href="#timeline-save">Saving</a></li><li><a href="#timeline-limits">Limits, cost and what was not tried</a></li><li><a href="#show-notes">Show notes</a></li><li><a href="#clip-clock">Clip clock</a></li><li><a href="#timeline-events">Event automation</a></li><li><a href="#timeline-dj-show">DJ show automation</a></li></ul>
+<ul><li><a href="#timeline-what">What it is for</a></li><li><a href="#timeline-on">Turning it on</a></li><li><a href="#timeline-window">The window</a></li><li><a href="#timeline-tracks">Tracks and blocks</a></li><li><a href="#timeline-keys">Mouse and keys</a></li><li><a href="#timeline-lanes">Lanes and keyframes</a></li><li><a href="#timeline-lane-rules">What a lane can do</a></li><li><a href="#timeline-position">Position, loop and hand moves</a></li><li><a href="#timeline-time">Where the position comes from</a></li><li><a href="#timeline-cues">Cues on the timeline</a></li><li><a href="#timeline-hand-moves">Hand moves and who wins</a></li><li><a href="#timeline-undo">Undo and redo</a></li><li><a href="#timeline-save">Saving</a></li><li><a href="#timeline-limits">Limits, cost and what was not tried</a></li><li><a href="#show-notes">Show notes</a></li><li><a href="#clip-clock">Clip clock</a></li><li><a href="#timeline-events">Event automation</a></li><li><a href="#timeline-dj-show">DJ show automation</a></li></ul>
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Live control and shows</p>
+<p class="crumb"><a href="index.html">Manual</a> / DJs and events</p>
 <h1>The show timeline</h1>
-<p class="meta">Chapter 35 of 47 &middot; 25 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#timeline-what">What it is for</a><a href="#timeline-on">Turning it on</a><a href="#timeline-window">The window</a><a href="#timeline-keys">Mouse and keys</a><a href="#timeline-lanes">Lanes and keyframes</a><a href="#timeline-lane-rules">What a lane can do</a><a href="#timeline-position">Position, loop and hand moves</a><a href="#timeline-time">Where the position comes from</a><a href="#timeline-cues">Cues on the timeline</a><a href="#timeline-hand-moves">Hand moves and who wins</a><a href="#timeline-undo">Undo and redo</a><a href="#timeline-save">Saving</a><a href="#timeline-limits">Limits, cost and what was not tried</a><a href="#show-notes">Show notes</a><a href="#clip-clock">Clip clock</a><a href="#timeline-events">Event automation</a><a href="#timeline-dj-show">DJ show automation</a></nav>
+<p class="meta">Chapter 39 of 60 &middot; 23 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#timeline-what">What it is for</a><a href="#timeline-on">Turning it on</a><a href="#timeline-window">The window</a><a href="#timeline-tracks">Tracks and blocks</a><a href="#timeline-keys">Mouse and keys</a><a href="#timeline-lanes">Lanes and keyframes</a><a href="#timeline-lane-rules">What a lane can do</a><a href="#timeline-position">Position, loop and hand moves</a><a href="#timeline-time">Where the position comes from</a><a href="#timeline-cues">Cues on the timeline</a><a href="#timeline-hand-moves">Hand moves and who wins</a><a href="#timeline-undo">Undo and redo</a><a href="#timeline-save">Saving</a><a href="#timeline-limits">Limits, cost and what was not tried</a><a href="#show-notes">Show notes</a><a href="#clip-clock">Clip clock</a><a href="#timeline-events">Event automation</a><a href="#timeline-dj-show">DJ show automation</a></nav>
+<p>The show timeline plays a prepared show along a time line. You put clips, sound, effects and columns on tracks like in a video editor, move sliders with keyframes and fire cues at a fixed moment. It is off until you turn it on, and you can use it for one intro only or for the whole evening.</p>
+<p>Related: <a href="sync.html">Show sync and timecode</a>, <a href="several-djs.html">An evening with several DJs</a>, <a href="modulation.html">Macros, LFOs and the beat grid</a>, <a href="build-a-show.html">Build a show and save it</a>, <a href="show-tools.html">More control for big shows</a></p>
 <h2 id="timeline-what"><a class="anchor" href="#timeline-what" aria-label="Link">#</a>What it is for</h2>
-<p>The show timeline is an optional window that automates sliders and switches along a time line. You fade a layer or the master level over a song without touching a slider, or you run a prepared show against a timecode. It shows the cue list of Settings, Sync on the same ruler. It is off by default.</p>
-<h2 id="timeline-on"><a class="anchor" href="#timeline-on" aria-label="Link">#</a>Turning it on</h2>
-<p>The menu Timeline has Run the timeline, a tick that turns the timeline on (the window has the same tick in its toolbar), and Show timeline window, which opens it. Until it is on, nothing is written and no cue is fired by the timeline, but you can open the window and prepare lanes. The tick is remembered, so a program that was closed with it on starts with it on.</p>
-<p>Place the timeline docks the window at the bottom or on the right, or lets it float as a window. The place is saved with the layout, and Reset window layout takes the timeline out of the layout again. Below the line in the menu are Play the timeline (it reads Pause the timeline while it plays), Stop the timeline and Release hand moves. They stay grey until Run the timeline is on, and Release hand moves stays grey as long as no lane has been moved by hand. The same menu also opens Dashboard..., Clip sound..., Media manager..., Event automation... and DJ show automation..., described in their own chapters and further down.</p>
-<h2 id="timeline-window"><a class="anchor" href="#timeline-window" aria-label="Link">#</a>The window</h2>
-<p>From top to bottom the window has these parts:</p>
-<ol><li><strong>Toolbar, first row.</strong> The tick Run the timeline, Play or Pause, Stop, the position as minutes, seconds and milliseconds, and the state: Stopped, Playing, Paused, Following the timecode, Waiting for timecode, Timecode lost, holding the position or Timecode lost, running on. Play and Stop are grey while the timeline is off, while a timecode sets the position and when the position source is Timecode only. A button Release hand moves with a number in brackets appears as soon as a lane was moved by hand.</li><li><strong>Toolbar, second row.</strong> Undo, Redo, Add lane (grey at 32 lanes), Add cue (puts a cue at the playhead and asks what it does; grey at 512 cues), the tick Loop, Settings, Follow (the view scrolls along with the playhead) and Fit.</li><li><strong>Ruler.</strong> Click or drag on it to move the playhead. Shift and drag marks the loop. A right click offers Set loop start here, Set loop end here, Clear the loop and Move the playhead here. Turning Loop on when no region is marked makes one of 8 seconds from the playhead.</li><li><strong>Cue lane.</strong> One diamond per cue of the cue list. Drag a diamond to move the cue. Double click an empty place, or right click it and choose Add cue here, and a picker asks what the cue does. A right click on a diamond offers Fire this cue now and Delete cue.</li><li><strong>Lanes.</strong> One row per automated control. On the left are a tick that mutes the lane, the name of the control, a status and an X that removes the lane. The status is Following, Muted, Moved by hand (with a Release button), Waiting or Not available, and Value or On / off while the timeline is off. On the right is the curve with one handle per keyframe.</li><li><strong>Edit strip and counters.</strong> The time, value and shape of the selected keyframe, or the time and action of the selected cue, with a button to delete it. Under it a scroll bar for the time. The counters Jumps, Cues skipped, Cues fired, Loop passes, Source changes, Timecode lost, Hand moves and Writes are hidden until Show counters is ticked in the Settings popup of the window.</li></ol>
-<h2 id="timeline-keys"><a class="anchor" href="#timeline-keys" aria-label="Link">#</a>Mouse and keys</h2>
-<div class="tablewrap"><table><thead><tr><th scope="col">What you do</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>Double click on a lane</td><td>Adds a keyframe at that time and value. It is Linear.</td></tr><tr><td>Drag a keyframe</td><td>Moves it in time and value, and times round to milliseconds. Shift keeps the value, Ctrl keeps the time.</td></tr><tr><td>Right click a keyframe</td><td>Linear, Smooth, Hold or Delete keyframe</td></tr><tr><td>Right click on a lane</td><td>Add keyframe here, or Add keyframe at the playhead, which takes the value the control has now and only works while the timeline is on</td></tr><tr><td>Ctrl and mouse wheel</td><td>Zooms around the pointer</td></tr><tr><td>Shift and mouse wheel, or drag with the middle button</td><td>Scrolls the time</td></tr><tr><td>Mouse wheel</td><td>Scrolls the lanes up and down</td></tr><tr><td>Delete or Backspace</td><td>Deletes the selected keyframe or cue</td></tr><tr><td>Space</td><td>Play or pause</td></tr><tr><td>Home</td><td>Stop and go to the start</td></tr><tr><td>Ctrl+Z</td><td>Undo</td></tr><tr><td>Ctrl+Y or Ctrl+Shift+Z</td><td>Redo</td></tr></tbody></table></div>
-<p>The keys work while the timeline window has the focus and no text field is being edited. Space and Home also need Run the timeline to be on. Elsewhere Space is still Tap tempo, and Ctrl+Z and Ctrl+Y still undo the composition. Undo, Redo, Play or pause, Stop and the two Delete keys can be changed in Settings, Shortcuts, and the hint at the bottom of the window names the play key that is set now. Ctrl+Shift+Z always redoes and cannot be changed.</p>
-<h2 id="timeline-lanes"><a class="anchor" href="#timeline-lanes" aria-label="Link">#</a>Lanes and keyframes</h2>
-<p>Add a lane for any slider or switch with Add lane. Double click a lane to add a keyframe, drag it to move it in time and value, and right click it to choose Hold, Linear or Smooth. A square handle is a hold, a circle is smooth and a diamond is linear. Shift while dragging keeps the value and Ctrl keeps the time. The tick on a lane mutes it and the X removes it.</p>
-<p>Clips, columns and decks are triggers and belong on the cue lane, not on a lane with a curve. The controls of shader clips cannot be automated yet.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">You want to</th><th scope="col">Use</th></tr></thead><tbody><tr><td>Open the show with a countdown or an intro, without taking a cell</td><td>A clip track and a sound track, see <a href="timeline.html#timeline-tracks">Tracks and blocks</a></td></tr><tr><td>Fade a layer or the master over a whole song</td><td>A lane with keyframes, see <a href="timeline.html#timeline-lanes">Lanes and keyframes</a></td></tr><tr><td>Start a clip, a column or a preset at a fixed second</td><td>A cue, see <a href="timeline.html#timeline-cues">Cues on the timeline</a></td></tr><tr><td>Run everything against the timecode of a DJ or a light desk</td><td>The position source, see <a href="timeline.html#timeline-time">Where the position comes from</a></td></tr><tr><td>React to something that happens, not to a time</td><td><a href="timeline.html#timeline-events">Event automation</a></td></tr><tr><td>Give every song of a DJ set its own looks</td><td><a href="timeline.html#timeline-dj-show">DJ show automation</a></td></tr></tbody></table></div>
 <figure class="shot"><a href="../assets/manual/en/timeline.webp"><img src="../assets/manual/en/timeline.webp" width="1184" height="562" loading="lazy" alt="The show timeline with three lanes, keyframes and cues"></a><figcaption>The show timeline with three lanes, keyframes and cues</figcaption></figure>
+<h2 id="timeline-on"><a class="anchor" href="#timeline-on" aria-label="Link">#</a>Turning it on</h2>
+<ol><li>Choose Timeline, Show timeline window.</li><li>Prepare tracks, lanes and cues. You can do this while the timeline is off. An orange line in the window reminds you that nothing runs yet.</li><li>Tick Run the timeline in the window or in the Timeline menu.</li><li>Press Play or Space. The state next to the clock changes to Playing.</li></ol>
+<p>The tick is remembered. A program that was closed with the timeline on starts with it on.</p>
+<p>Timeline, Place the timeline docks the window at the bottom or on the right, or lets it float. The place is saved with the window layout, and View, Reset window layout takes it out again. The menu also has Play the timeline, Stop the timeline and Release hand moves. They stay grey until Run the timeline is on.</p>
+<h2 id="timeline-window"><a class="anchor" href="#timeline-window" aria-label="Link">#</a>The window</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Part</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Transport</td><td>To the start, Play or Pause, Stop, and a button to the end of the last block. Next to it the position and the state, for example Playing, Following the timecode or Timecode lost, holding the position.</td></tr><tr><td>Release hand moves</td><td>Appears with a number as soon as you moved a control that a lane was driving. It gives them back to the timeline.</td></tr><tr><td>Show length</td><td>How long the show is, with 10 min, 30 min, 1 h, 2 h and Fit to the blocks. The area after the end is shaded. A block that you move past the end makes the show longer.</td></tr><tr><td>Zoom, Fit</td><td>Zoom in and out, or show the whole show.</td></tr><tr><td>Snap</td><td>Blocks snap to the grid, to the playhead and to other blocks. Hold Alt while dragging to do the opposite.</td></tr><tr><td>Follow</td><td>The view scrolls along with the playhead.</td></tr><tr><td>Split</td><td>Cuts the selected blocks at the playhead.</td></tr><tr><td>Add track, Add lane, Add cue</td><td>New track with blocks, new lane for one control, new cue at the playhead.</td></tr><tr><td>Loop</td><td>Repeats the region marked on the ruler.</td></tr><tr><td>Library, Inspector</td><td>Show or hide the lists on the left and the values on the right. The lines between the parts can be dragged.</td></tr><tr><td>Settings</td><td>Opens Timeline settings in its own window: look, track height, track colours, snapping, position source, hand moves and the counters.</td></tr><tr><td>Undo, Redo</td><td>Undo for the timeline only.</td></tr></tbody></table></div>
+<p>Play and Stop are grey while a timecode sets the position and while the timeline is off.</p>
+<p>Below the toolbar are the ruler, the cue row, the tracks and under them the lanes. The bar at the bottom scrolls the time.</p>
+<h2 id="timeline-tracks"><a class="anchor" href="#timeline-tracks" aria-label="Link">#</a>Tracks and blocks</h2>
+<h3 id="timeline-first-track"><a class="anchor" href="#timeline-first-track" aria-label="Link">#</a>Build a first track</h3>
+<ol><li>Click Add track and choose Clip track, Sound track, Effect track or Column track.</li><li>Open the matching tab of the Library: Clips, Sound, Effects or Columns.</li><li>Drag an item onto the track, or double-click it to put it at the playhead. When there is no fitting track yet, one is made.</li><li>Drag the block to its place. Drag its left or right edge to change its length.</li><li>On an effect block, drag the small handles at the top corners to set Fade in and Fade out. Other blocks have no fade.</li><li>Click a block to see all its values in the Inspector.</li></ol>
+<p>If the block does nothing, look at <a href="timeline.html#timeline-trouble">What can go wrong</a>.</p>
+<h3 id="timeline-blocks"><a class="anchor" href="#timeline-blocks" aria-label="Link">#</a>What each block does</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Track</th><th scope="col">What a block does</th></tr></thead><tbody><tr><td>Clip track</td><td>Plays a clip of the Library on the layer of its track while the playhead is inside. It takes no cell of the grid: it uses a free column outside the shown grid and leaves it at the end. When the playhead starts inside the block, the clip starts at the matching place.</td></tr><tr><td>Sound track</td><td>Plays the sound of a clip from the Library and shows its waveform.</td></tr><tr><td>Effect track</td><td>Puts an effect into a free slot of a layer or of the master for as long as the block lasts. Layer 0 is the master.</td></tr><tr><td>Column track</td><td>Starts a column of the deck where the block begins.</td></tr></tbody></table></div>
+<p>A clip or sound block takes the length of the file. Blocks on one track never overlap. Clips and effects that a block put in are not saved with the show and are not a step of the undo history.</p>
+<h3 id="timeline-block-edit"><a class="anchor" href="#timeline-block-edit" aria-label="Link">#</a>Edit blocks</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Do this</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>Shift or Ctrl and click</td><td>Adds a block to the selection or takes it out</td></tr><tr><td>Drag a frame over an empty place</td><td>Selects every block inside</td></tr><tr><td>Drag a selected block</td><td>Moves all selected blocks, also to another track of the same kind</td></tr><tr><td>Double click an empty place of a track</td><td>Adds a block there, you pick what it plays</td></tr><tr><td>Right click a block</td><td>Name, colour or Use the track colour, Split at the playhead, Duplicate after it, Copy, Playhead to the start of the block, Delete block</td></tr><tr><td>Right click an empty place</td><td>Add a block here, Paste here, Move the playhead here</td></tr><tr><td>Replace... in the Inspector</td><td>Puts another clip, effect or column into the block and keeps its place</td></tr></tbody></table></div>
+<p>At the head of a track the eye switches the track off, the lock keeps its blocks in place and the X deletes it. A double click on the name renames it. A right click has more:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Entry</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Layer (0 = master), colour</td><td>Where the blocks of the track play, and their colour</td></tr><tr><td>Give all blocks the track colour</td><td>Takes back single colours</td></tr><tr><td>Add a block at the playhead</td><td>You pick what it plays</td></tr><tr><td>Select all blocks of this track</td><td>For moving or copying the whole track</td></tr><tr><td>Move the track up, Move the track down, Duplicate the track, Delete track</td><td>Changes the order and the number of tracks</td></tr></tbody></table></div>
+<h3 id="timeline-look"><a class="anchor" href="#timeline-look" aria-label="Link">#</a>How the blocks look</h3>
+<p>Settings in the toolbar opens Timeline settings:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Track height</td><td>Small, Medium or Large</td></tr><tr><td>Show fades on the blocks, Show the length on the blocks</td><td>Draws the fades and the length</td></tr><tr><td>Stripes inside the blocks, Show a preview inside the blocks</td><td>Easier to tell apart, or a small picture of the clip</td></tr><tr><td>Show counters</td><td>A line below the window: jumps, cues fired and cues skipped</td></tr><tr><td>Snap blocks to the grid, the playhead and other blocks</td><td>The same as Snap in the toolbar</td></tr><tr><td>Scroll along with the playhead</td><td>The same as Follow</td></tr><tr><td>Track colours</td><td>One colour for each track</td></tr></tbody></table></div>
+<p>A timeline holds up to 16 tracks with 512 blocks each.</p>
+<h3 id="timeline-trouble"><a class="anchor" href="#timeline-trouble" aria-label="Link">#</a>What can go wrong</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">What you see</th><th scope="col">Do this</th></tr></thead><tbody><tr><td>Nothing moves at all</td><td>Tick Run the timeline, then press Play.</td></tr><tr><td>A clip block stays dark</td><td>The layer needs a free column outside the shown grid. Make the grid smaller or use another layer.</td></tr><tr><td>An effect block does nothing</td><td>The layer or the master needs a free effect slot.</td></tr><tr><td>The sound block shows Sound file missing</td><td>Put the file back into the media folder.</td></tr><tr><td>A lane says Moved by hand</td><td>Press Release on the lane.</td></tr><tr><td>Cues do not fire</td><td>Tick Run cues in Settings, Sync.</td></tr></tbody></table></div>
+<h2 id="timeline-keys"><a class="anchor" href="#timeline-keys" aria-label="Link">#</a>Mouse and keys</h2>
+<p>The keys work while the timeline window has the focus and you are not typing. Elsewhere Space is still Tap tempo, and Ctrl+Z and Ctrl+Y still undo the composition. All of them can be changed in Settings, Shortcuts, only Ctrl+Shift+Z and Escape are fixed. The Inspector lists the keys that are set now when nothing is selected.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>Space</td><td>Play or pause</td></tr><tr><td>Home</td><td>Stop and go to the start</td></tr><tr><td>End</td><td>Go to the end of the last block</td></tr><tr><td>Left, Right</td><td>Playhead 1 second back or forward</td></tr><tr><td>Shift+Left, Shift+Right</td><td>Playhead 10 seconds back or forward</td></tr><tr><td>Up, Down</td><td>Playhead to the previous or next edge of a block</td></tr><tr><td>Ctrl+K</td><td>Split the selected blocks at the playhead</td></tr><tr><td>Ctrl+A</td><td>Select all blocks</td></tr><tr><td>Ctrl+C, Ctrl+X, Ctrl+V</td><td>Copy, cut, and paste at the playhead</td></tr><tr><td>Ctrl+D</td><td>Duplicate the selected blocks after themselves</td></tr><tr><td>Delete or Backspace</td><td>Delete the selected blocks, keyframe or cue</td></tr><tr><td>Comma, Period</td><td>Move the selected blocks one grid step left or right</td></tr><tr><td>M</td><td>Add a cue at the playhead</td></tr><tr><td>N</td><td>Snap on or off</td></tr><tr><td>Equal, Minus, F</td><td>Zoom in, zoom out, show the whole show</td></tr><tr><td>Ctrl+Z</td><td>Undo</td></tr><tr><td>Ctrl+Y or Ctrl+Shift+Z</td><td>Redo</td></tr><tr><td>Escape</td><td>Clear the selection</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Mouse</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>Click or drag on the ruler</td><td>Moves the playhead</td></tr><tr><td>Shift and drag on the ruler</td><td>Marks the loop</td></tr><tr><td>Right click on the ruler</td><td>Set loop start here, Set loop end here, Clear the loop, Move the playhead here, End the show here</td></tr><tr><td>Mouse wheel</td><td>Scrolls the time</td></tr><tr><td>Shift and wheel, or the wheel over the track names</td><td>Scrolls the tracks</td></tr><tr><td>Ctrl and wheel</td><td>Zooms around the pointer</td></tr><tr><td>Drag with the right or the middle button</td><td>Moves the view</td></tr></tbody></table></div>
+<h2 id="timeline-lanes"><a class="anchor" href="#timeline-lanes" aria-label="Link">#</a>Lanes and keyframes</h2>
+<p>A lane moves one control over time. It is a curve with keyframes.</p>
+<ol><li>Click Add lane and pick the control, for example the opacity of layer 2. The search field filters the list.</li><li>Double click the lane where the movement should begin. That sets a keyframe with this time and value.</li><li>Set a second keyframe where it should end.</li><li>Drag a keyframe to move it. Shift keeps the value, Ctrl keeps the time.</li><li>Right click a keyframe to choose Linear, Smooth or Hold.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Shape</th><th scope="col">Handle</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Linear</td><td>Diamond</td><td>Goes straight to the next keyframe</td></tr><tr><td>Smooth</td><td>Circle</td><td>Eases in and out</td></tr><tr><td>Hold</td><td>Square</td><td>Keeps the value until the next keyframe</td></tr></tbody></table></div>
+<p>The shape belongs to the keyframe where it starts and applies up to the next one. A right click on a keyframe also has Delete keyframe. A right click on the lane has Add keyframe here and Add keyframe at the playhead. It takes the value that the control has now and works only while the timeline is on.</p>
 <h2 id="timeline-lane-rules"><a class="anchor" href="#timeline-lane-rules" aria-label="Link">#</a>What a lane can do</h2>
-<p>A lane has one control as its target: any control of the Control page that has a value, such as a layer opacity, the master level, an effect setting, a macro, a colour control or a switch like blackout. The list is the one in <a href="modulation.html#control-targets">Control targets</a>. These rules apply:</p>
-<ul><li><strong>One lane per control.</strong> The picker says This control already has a lane, and a second lane is refused.</li><li><strong>Triggers are cues, not lanes.</strong> Clips, columns, decks and presets have no value to follow, so they go on the cue lane.</li><li><strong>The tempo cannot be a lane</strong>, because the beat clock and its sources own it.</li><li><strong>Switches</strong> flip at the keyframe, whatever its shape, and count as on from one half up.</li><li><strong>Shapes.</strong> Hold keeps the value until the next keyframe, Linear goes straight and Smooth eases in and out. The shape belongs to the keyframe where it starts and applies up to the next one.</li><li><strong>Limits.</strong> 32 lanes, 2048 keyframes per lane, 16,384 keyframes in all, and times from 0 to 86,400 seconds (24 hours).</li></ul>
-<p>A lane writes through the same path as OSC, MIDI, the cue list and the web page, so it has no private way to a slider and it can move whatever those can move. A lane whose control does not exist in this program, for example from a file of a newer version, is kept and shows Not available. Nothing is written for it.</p>
+<p>A lane can move any control of the Control page that has a value: the opacity of a layer, the master level, an effect value, a macro, a colour control or a switch such as Blackout. The list is the one in <a href="modulation.html#control-targets">Control targets</a>.</p>
+<ul><li><strong>One lane per control.</strong> A control that already has a lane is grey in the list.</li><li><strong>Triggers are cues.</strong> Clips, columns, decks and presets have no value to follow. Put them on the cue row.</li><li><strong>The tempo cannot be a lane</strong>, because the beat clock and its sources own it.</li><li><strong>Switches</strong> flip at the keyframe whatever its shape. They count as on from one half up.</li><li><strong>Shader clips:</strong> their own controls cannot be a lane yet. The controls of an ISF filter can.</li></ul>
+<p>The tick at the left of a lane mutes it, the X removes it. The status says what is going on:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Status</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>Following</td><td>The timeline writes the control</td></tr><tr><td>Muted</td><td>The lane is switched off</td></tr><tr><td>Moved by hand</td><td>You took over, press Release to give it back</td></tr><tr><td>Waiting</td><td>Nothing to write at this moment</td></tr><tr><td>Not available</td><td>This program does not have the control. The lane is kept, nothing is written</td></tr></tbody></table></div>
+<p>Limits: 32 lanes, 2048 keyframes per lane, 16,384 keyframes in all, times up to 24 hours.</p>
 <h2 id="timeline-position"><a class="anchor" href="#timeline-position" aria-label="Link">#</a>Position, loop and hand moves</h2>
-<p>The position follows a timecode when there is one, and otherwise runs on the Play, Pause and Stop buttons of the window. Click or drag on the ruler to move the playhead, and Shift and drag on the ruler marks a loop. If you move a controlled slider by hand, the timeline lets go of it until the next keyframe segment or until you release it. Release hand moves gives all controls back to the timeline.</p>
-<p>Ctrl and the mouse wheel zoom around the pointer, Shift and the wheel scroll. Fit zooms so that every keyframe and cue is visible. Undo and Redo work for the timeline while it has the focus.</p>
+<ul><li><strong>Position:</strong> click the ruler to move the playhead. With a timecode the position follows the timecode instead.</li><li><strong>Loop:</strong> hold Shift and drag on the ruler, then tick Loop. Without a marked region Loop makes one of 8 seconds from the playhead. Exact times are in Timeline settings, Loop start (s) and Loop end (s). The shortest loop is 0.05 seconds.</li><li><strong>Hand moves:</strong> move a slider yourself and the timeline lets go of it. Release hand moves gives everything back.</li></ul>
+<p>A loop repeats only while the timeline runs on its own transport, never with a timecode. Cues inside the loop fire on every pass.</p>
 <h2 id="timeline-time"><a class="anchor" href="#timeline-time" aria-label="Link">#</a>Where the position comes from</h2>
-<p>The position comes from one place at a time, never from two. With a timecode (LTC or MTC, see <a href="sync.html#timecode">Timecode</a>), the position is the timecode time and Play and Stop are ignored. Without one, the timeline has its own transport: Play, Pause, Stop and moving the playhead. It runs on the time of the beat clock and stands still while the program is paused, so there is no second clock. The Settings popup of the window has Position source:</p>
-<ul><li><strong>Automatic</strong> (the start setting) follows a timecode when there is one and uses its own transport when there is none.</li><li><strong>Timecode only</strong> waits for a timecode and shows Waiting for timecode until one comes.</li><li><strong>Own transport only</strong> ignores a timecode.</li></ul>
-<p>When the timecode is lost, When the timecode is lost decides what happens. Hold the position (the start setting) keeps the position where it was and waits. Keep running on its own transport carries on from there. When a timecode comes back, the position jumps to it.</p>
-<p>A change of more than half a second between two frames, forward or backward, is a jump: a seek, a loop wrap or a timecode jump. The cues between the old and the new position are not fired and are counted under Cues skipped, so moving around does not fire a burst of cues. Lanes do not skip. They take the value of the new position at once.</p>
-<p>The loop region must be at least 0.05 seconds long, and the fields Loop start (s) and Loop end (s) in the Settings popup set it by number. It repeats only on the timeline's own transport, never on a timecode, and cues inside it fire on every pass. A cue exactly at the position where Play starts fires once. After a Stop or a seek the cues at the start position are armed again.</p>
+<p>The position comes from one place at a time. Timeline settings, Position source decides:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Choice</th><th scope="col">What happens</th></tr></thead><tbody><tr><td>Automatic</td><td>Follows a timecode when there is one, otherwise Play and Stop. This is the start setting.</td></tr><tr><td>Timecode only</td><td>Waits for a timecode and shows Waiting for timecode until one comes.</td></tr><tr><td>Own transport only</td><td>Ignores a timecode.</td></tr></tbody></table></div>
+<p>Timecode means LTC, MTC or the network, see <a href="sync.html#timecode">Timecode</a>. While it runs, Play and Stop are ignored.</p>
+<p>When the timecode is lost decides what happens in a gap. Hold the position keeps the place and waits, that is the start setting. Keep running on its own transport carries on from there. When the timecode comes back, the position jumps to it.</p>
+<p>A change of more than half a second between two frames counts as a jump. The cues in between are skipped and not fired in a burst. Lanes do not skip: they take the value of the new position at once.</p>
+<p>The timeline has no clock of its own. Without a timecode it runs on the beat clock and stands still while the program is paused.</p>
 <h2 id="timeline-cues"><a class="anchor" href="#timeline-cues" aria-label="Link">#</a>Cues on the timeline</h2>
-<p>The cue lane draws and edits the normal cue list of Settings, Sync, see <a href="sync.html#cues">The cue list</a>. There is no second list and no second engine. While a timecode runs, the cue runner of the sync system fires the cues, as before. While the timeline's own transport runs, the timeline fires them. It is never both for the same moment. Cues fire only while Run cues is ticked in Settings, Sync, and the window says so when it is not. A PC that follows another PC in the network sync pauses the timeline and its cues.</p>
+<p>The cue row shows and edits the normal cue list of Settings, Sync, see <a href="sync.html#cues">The cue list</a>. There is only this one list.</p>
+<ul><li><strong>Add:</strong> press M or Add cue for a cue at the playhead, or double click an empty place of the cue row. Then pick what the cue does.</li><li><strong>Move:</strong> drag the diamond.</li><li><strong>Test or delete:</strong> right click the diamond, Fire this cue now or Delete cue.</li></ul>
+<p>Cues fire only while Run cues is ticked in Settings, Sync. The timeline settings tell you when it is not. Up to 512 cues fit in the list.</p>
+<p>With a timecode the sync system fires the cues, on the own transport the timeline does. It is never both. A PC that follows another PC in the network sync pauses its timeline and its cues.</p>
 <h2 id="timeline-hand-moves"><a class="anchor" href="#timeline-hand-moves" aria-label="Link">#</a>Hand moves and who wins</h2>
-<p>If you move a controlled slider yourself while the timeline plays, with the mouse, MIDI, OSC or the web page, the timeline notices when the value it reads back is more than 0.004 away from the value it wrote. It lets go of that lane, which then shows Moved by hand. The drop-down How long a hand move wins in the Settings popup has two choices:</p>
-<ul><li><strong>Until the next keyframe segment</strong> (the start setting): the lane takes over again when the playhead enters another segment, or after a seek.</li><li><strong>Until I release it:</strong> the lane stays yours until you press Release on the lane, or Release hand moves in the toolbar or the menu.</li></ul>
-<p>When several things write the same control in one frame, what you move by hand wins. After that the writes come in this order, and the later one wins: the timeline, then the event rules, then the DJ show. A rule skips a control while an unmuted lane holds it, and that stays true after Stop for as long as the timeline is on. The rules and the DJ show also leave a control alone that you moved by hand, until you give it back (the DJ show also takes it back when the next song starts). Your hand move is never recorded as a keyframe.</p>
+<p>Your hand always wins, whether you use the mouse, MIDI, OSC or the web page. The lane shows Moved by hand and stops writing. How long a hand move wins in Timeline settings has two choices:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Choice</th><th scope="col">When the lane takes over again</th></tr></thead><tbody><tr><td>Until the next keyframe segment</td><td>When the playhead reaches the next keyframe, or after a jump. This is the start setting.</td></tr><tr><td>Until I release it</td><td>Only when you press Release on the lane or Release hand moves.</td></tr></tbody></table></div>
+<p>When several things write the same control in one frame, the order is: your hand, then the DJ show, then the event rules, then the timeline. One exception: a rule stays away from a control as long as a lane that is not muted holds it, also after Stop.</p>
+<p>Your hand move is never recorded as a keyframe.</p>
 <h2 id="timeline-undo"><a class="anchor" href="#timeline-undo" aria-label="Link">#</a>Undo and redo</h2>
-<p>Edits of lanes, keyframes and cues are one history of 64 steps, 8 MiB at most, with its own Undo and Redo buttons. Two things to know:</p>
-<ul><li>A timeline undo restores the cue list as it was at that step. Cue edits made in the table in Settings, Sync are not steps of this history, but a timeline undo can step back over them.</li><li>A value that a lane writes into a layer or an effect is not a step of the undo history of the composition. For effect settings, Undo also leaves a value alone that a lane has moved since.</li></ul>
+<p>Edits of tracks, lanes, keyframes and cues have their own history of up to 64 steps. Two things to know:</p>
+<ul><li>An undo in the timeline also puts the cue list back to that step. Changes you made in the cue table of Settings, Sync in between can get lost that way.</li><li>What a lane writes into a layer or an effect is not a step of the normal undo. Ctrl+Z outside the timeline leaves such a value alone.</li></ul>
 <h2 id="timeline-save"><a class="anchor" href="#timeline-save" aria-label="Link">#</a>Saving</h2>
-<p>Lanes and the loop are saved in <code>timeline.json</code> in the data folder, separate from presets and from <code>cues.json</code>. Settings of the window, such as what happens when the timecode is lost, are in its Settings popup and in <code>settings.json</code> as <code>timelineEnabled</code>, <code>timelineSource</code>, <code>timelineLost</code> and <code>timelineOverride</code>. Details, limits and what was not tested are in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TIMELINE.md" target="_blank" rel="noopener noreferrer">docs/TIMELINE.md</a> of the project.</p>
-<p>Saving waits half a second after the last change, writes <code>timeline.json.tmp</code> and renames it, so a crash leaves the old file whole. The program also saves when it closes. A file that cannot be read, or one with a version above 1 from a newer program, is copied to <code>timeline.json.damaged</code>, the log says so and the timeline starts empty. The reader is strict: at most 4 MiB, 32 lanes, 2048 and 16,384 keyframes, times from 0 to 86,400 seconds, values clamped to 0 to 1, and a second lane for the same control and entries of the wrong type are skipped. Presets do not carry the timeline, so loading a look does not change lanes. A show package can carry it when you tick Pack the timeline, and importing replaces yours only with Also replace my timeline, after the next start. See <a href="presets.html#show-packages">Show packages</a>.</p>
+<p>You do not have to save. Tracks, lanes and the loop go into <code>timeline.json</code> in the data folder half a second after the last change, and again when the program closes. A crash while writing leaves the old file whole.</p>
+<ul><li><strong>Presets do not carry the timeline.</strong> Loading a look does not change your lanes.</li><li><strong>A show package can carry it.</strong> Tick Pack the timeline when you make the package. When you import one, your own timeline is replaced only with Also replace my timeline, after the next start. See <a href="presets.html#show-packages">Show packages</a>.</li><li><strong>A damaged file</strong> is kept as <code>timeline.json.damaged</code>. The log says so and the timeline starts empty.</li></ul>
+<p>The format and the settings names are in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TIMELINE.md" target="_blank" rel="noopener noreferrer">docs/TIMELINE.md</a> of the project.</p>
 <h2 id="timeline-limits"><a class="anchor" href="#timeline-limits" aria-label="Link">#</a>Limits, cost and what was not tried</h2>
-<p>With the timeline off, the cost is one check of a flag per frame. The largest timeline (32 lanes of 512 keyframes, 64 cues, playing) took 5.6 to 6.2 microseconds per frame on the build machine with a stand-in for the program. The real reads and writes through the control system were not timed separately.</p>
-<p>Not built, and waiting for the maintainer to decide: controls for the timeline itself (play, pause, stop and seek from OSC, MIDI or the web page), named timeline files and export of a single timeline, recording hand moves into lanes, keyframes in beats instead of seconds, and automating the controls of a shader clip, which have no control id yet. The four controls of an ISF filter can be automated.</p>
-<p>Not tried: a real graphics card (every run used the software renderer), Windows at run time, real LTC or MTC sources, a DAW, a timecode generator, VRChat or a projector, and a show of hours with the timeline running. The window was driven with scripted input on a software renderer (play, pause and stop, adding and dragging keyframes, undo and redo, deleting, moving a cue, the pickers, the right click menus, zoom and marking the loop), but it was not used by hand on a real screen. The Settings popup, the Release buttons, the counters, the scroll bar and panning were not driven at all. The keys were checked by reading the code and by table tests, and not by pressing them, with another keyboard layout or on Windows.</p>
+<p>Switched off, the timeline costs nothing you could measure. The largest set of lanes (32 lanes with 512 keyframes each) took about 6 microseconds per frame on the build machine.</p>
+<p>Not there yet: play, stop and seek from MIDI, OSC or the web page, several named timelines, recording hand moves into lanes, and keyframes in beats instead of seconds.</p>
+<p>Not tried by the developers: a show of several hours, real LTC and MTC sources, real sound cards for the waveform and a DAW as the source. Run your show once from start to end before the evening.</p>
 <h2 id="show-notes"><a class="anchor" href="#show-notes" aria-label="Link">#</a>Show notes</h2>
-<p>Timeline, Show notes... opens a text window for the composition. Write down the running order, the names of the DJs, cues for the light desk or anything you must not forget. The notes are saved with the composition and come back when you load it, so they travel with a show package.</p>
+<p>Timeline, Show notes... opens a text window for the composition. Write down the running order, the names of the DJs, cues for the light desk or anything you must not forget. The notes are saved with the composition, so they also travel with a show package.</p>
 <p>The window counts the characters, and Clear empties it. A note can be up to 64 KiB long, which is far more than a few pages of text.</p>
 <h2 id="clip-clock"><a class="anchor" href="#clip-clock" aria-label="Link">#</a>Clip clock</h2>
-<p>Timeline, Clip clock... opens a large clock for one layer, readable from a distance during a show. It shows the name of the clip, the time it has played in big numbers and a bar for the whole length. Under it the window shows the length of the clip and the time of day.</p>
-<ul><li>The list at the top picks the layer: Selected layer follows the layer you selected in the strip, or pick Layer 1 to 4 to keep one.</li><li>Remaining shows the time that is left instead, with a minus. In the last 10 seconds the numbers turn red.</li><li>A clip without a fixed length, such as a shader or a camera, shows the time since it started.</li><li>The clock follows the in and out points and the speed of the clip, also when it plays backwards.</li></ul>
+<p>Timeline, Clip clock... opens a large clock for one layer that you can read from a distance. It shows the name of the clip, the time in big numbers, a bar for the whole length, the length of the clip and the time of day.</p>
+<ul><li>The list at the top picks the layer. Selected layer follows the layer you selected.</li><li>Remaining shows the time that is left instead, with a minus. In the last 10 seconds the numbers turn red.</li><li>A clip without a fixed length, such as a shader or a camera, shows the time since it started.</li><li>The clock follows the in and out points and the speed of the clip, also backwards.</li></ul>
 <h2 id="timeline-events"><a class="anchor" href="#timeline-events" aria-label="Link">#</a>Event automation</h2>
-<p>Event automation lets rules react to something that happens and then move a control. When the kick pushes a macro above one half, switch a layer off two beats later. On every fourth bar press the trigger for the next deck. When the timecode is lost, set the master level to a safe value. The rules move the same controls as MIDI, OSC, the web page and the Show timeline, so they can move everything those can move. They are off until you turn them on, and a show that does not use them is the same show as before.</p>
-<p>Open them with Timeline, Event automation.... The window has the mode, the status with its counters, the rules and a log.</p>
-<p><strong>Mode.</strong> The drop-down Run the rules has three choices. Off does nothing. Dry run follows the rules and only lists what they would do, and nothing is moved. Live moves the controls. Try a new rule in Dry run first and look at the counters and the log. The mode is remembered, so a program that was closed in Live starts in Live again.</p>
-<p><strong>The rules are a chain of nodes.</strong> Add a node... adds one, Remove this node takes one away, and every node has one or two inputs that name the nodes before it. The input drop-down offers only nodes that would not make a loop. A node is one of these:</p>
-<ul><li><strong>Event</strong> starts a chain. A control changes (pick the control; the source can be Anyone, By hand or From the timeline), every beat, every bar, a beat from the audio, a jump in time, timecode found, timecode lost, or the rules start. Shortest gap (seconds) merges events that come faster, and the newest value is kept; a controller that sends hundreds of values a second therefore gives a few events.</li><li><strong>Compare</strong> passes an event on when its value is greater than, at least, less than, at most, equal to or different from a number.</li><li><strong>Condition</strong> combines two switches with and, or, exactly one, or turns one switch around (not). It fires when its result changes.</li><li><strong>Delay</strong> passes an event on later, after some seconds or beats. Beats follow the tempo and stand still while the clock is paused; seconds keep running. A jump in time throws waiting events away.</li><li><strong>Gate</strong> lets events through only while a switch is on, or only while it is off.</li><li><strong>State</strong> remembers: a Latch stays on until it is reset, a Toggle flips with every event and a Counter fires on every n-th event (2 to 64). Reset is optional.</li><li><strong>Action</strong> moves a control: Set a value, Pass the value on, or Switch over for a toggle, and for a trigger it fires it. Runs says whether it runs for events with a value of one half or more, for the others, or always. A rule may not move the tempo.</li></ul>
-<p><strong>Who wins.</strong> What you move by hand wins, then the Show timeline, then the rules. A rule does not write to a control while a lane of the timeline holds it (Blocked by the timeline), and when you move a control that a rule has moved, the rule stays away from it (Blocked by a hand move) until you press Give controls back. A rule that would write the value a control already has does nothing (Already at the value). What a rule writes itself never starts an event, so a rule does not start itself directly.</p>
-<p><strong>Limits and the stop.</strong> A graph has up to 64 nodes and chains up to 16 nodes deep. At most 16 controls change per frame, at most 256 delayed events wait, and events pass a limit of 400 per second. Whatever is dropped because of a limit is counted under Dropped because of limits. If that goes on for two seconds, the rules stop: the state shows Stopped: too many events, a line in the log file says so, nothing more is written and the window offers Start again. Look at the log, remove the cause (often two rules that feed each other) and start them again. A rule with a loop, a missing input or a control that does not exist is not run, and the error list names the node.</p>
-<p><strong>The debug view.</strong> The status shows the state, the counters, how many delays wait and how many controls are left to your hand. Under each node the table shows the last value, how long ago it was and how often it fired. The log lists the latest events, actions and drops; Clear the log empties it.</p>
-<p><strong>Network sync and the timeline.</strong> A PC that follows another PC pauses its own rules and starts them again when the sync ends, the same as it does for the timeline. A jump of the timecode or of the beat clock empties the delays and fires the Seek events once.</p>
-<p><strong>Saving.</strong> The rules are saved in <code>events.json</code> in the data folder when you change them. A file that cannot be read is kept as <code>events.json.damaged</code> and the program starts without rules. The rules are not part of presets or show packages. Details, the limits, the measurements and what was not tested are in docs/adr/0066 of the project.</p>
-<p>The event window has a List and a Canvas view of the same rules. The canvas draws the nodes with their connections, with search, comments, a box selection, copy, cut, paste, Arrange the nodes and Show everything, and marks a node red or yellow when the check of the graph finds a problem. Arranging the nodes does not restart a running graph.</p>
+<p>Event automation lets rules react to something that happens and then move a control. Two examples: when the kick pushes a macro above one half, switch a layer off two beats later. When the timecode is lost, set the master level to a safe value. The rules reach the same controls as MIDI, OSC and the timeline. They are off until you turn them on.</p>
+<h3 id="events-first"><a class="anchor" href="#events-first" aria-label="Link">#</a>Your first rule</h3>
+<p>This rule starts the next column every bar.</p>
+<ol><li>Choose Timeline, Event automation....</li><li>Set Run the rules to Dry run. Now nothing is moved, the window only lists what would happen.</li><li>Click Add a node... and choose Event. Set it to Every bar.</li><li>Add an Action. Pick the first node as its input, and pick the control for the next column.</li><li>Watch the log. A line for the action should appear every bar.</li><li>Set Run the rules to Live.</li></ol>
+<p>The mode is remembered. A program that was closed in Live starts in Live again.</p>
+<h3 id="events-nodes"><a class="anchor" href="#events-nodes" aria-label="Link">#</a>The nodes</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Node</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Event</td><td>Starts a chain: a control changes, every beat, every bar, a beat from the audio, a jump in time, timecode found or lost, or the rules start. For a control you choose whether Anyone, By hand or From the timeline counts. Shortest gap (seconds) merges events that come faster and keeps the newest value.</td></tr><tr><td>Compare</td><td>Passes an event on when its value is greater than, less than, at least, at most, equal to or different from a number.</td></tr><tr><td>Condition</td><td>Combines two switches. Result is on when Both are on, At least one is on, Exactly one is on or The switch is off. It fires when its result changes.</td></tr><tr><td>Delay</td><td>Passes an event on later, after seconds or beats. Beats stand still while the clock is paused. A jump in time throws waiting events away.</td></tr><tr><td>Gate</td><td>Lets events through only while a switch is on. Let events through while the switch is off turns that around.</td></tr><tr><td>State</td><td>Remembers: a Latch stays on until it is reset, a Toggle flips with every event, a Counter fires on every n-th event (2 to 64).</td></tr><tr><td>Action</td><td>Moves a control: Set a value, Pass the value on or Switch over. A trigger is fired. Call a web address sends a GET request, for example to a light in a home automation system.</td></tr></tbody></table></div>
+<p>An action can run for events with a value from one half up, for the others, or always. A rule may not move the tempo.</p>
+<p>The window shows the same rules as a List and as a Canvas. The canvas has search, comments, a box selection, copy and paste, Arrange the nodes and Show everything. A node with a problem is marked red or yellow. Debug view counts the events of every node and shows the last value and how long ago it came.</p>
+<h3 id="events-wins"><a class="anchor" href="#events-wins" aria-label="Link">#</a>Who wins</h3>
+<p>Your hand wins, then the timeline, then the rules. The log says why a rule did nothing:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Line</th><th scope="col">Meaning</th></tr></thead><tbody><tr><td>Blocked by the timeline</td><td>A lane holds the control</td></tr><tr><td>Blocked by a hand move</td><td>You moved the control. Give controls back hands it to the rules again</td></tr><tr><td>Already at the value</td><td>The control has the value already</td></tr></tbody></table></div>
+<p>What a rule writes never starts an event, so a rule cannot start itself.</p>
+<h3 id="events-limits"><a class="anchor" href="#events-limits" aria-label="Link">#</a>Limits and the stop</h3>
+<ul><li>A rule set has up to 64 nodes, and chains are up to 16 nodes long.</li><li>At most 16 controls change per frame, at most 256 delayed events wait, and 400 events per second pass.</li><li>What does not fit is counted under Dropped because of limits. When that goes on for two seconds, the rules stop with Stopped: too many events. Look for two rules that feed each other, then press Start again.</li><li>A rule with a loop, a missing input or a control that does not exist does not run. The list of problems names the node.</li></ul>
+<p>A PC that follows another PC in the network sync pauses its own rules.</p>
+<p>The rules are saved in <code>events.json</code> in the data folder. They are not part of presets or show packages. A damaged file is kept as <code>events.json.damaged</code>. Details are in docs/adr/0066 of the project.</p>
 <h2 id="timeline-dj-show"><a class="anchor" href="#timeline-dj-show" aria-label="Link">#</a>DJ show automation</h2>
-<p>DJ show automation follows a DJ set with scenes and cues. You give each song a trigger that you choose yourself, and each song has a cue set: a list of controls to move on certain beats, played on the beat clock from the start of the song. It moves the same controls as MIDI, OSC, the web page, the Show timeline and the event rules, so it needs no engine of its own. It is off until you turn it on, and a show that does not use it is the same show as before.</p>
-<p>Open it with Timeline, DJ show automation.... The window has three tabs: Live, Sets and Log.</p>
-<p><strong>It does not recognise tracks.</strong> NyrexVJ does not know which track is playing. Pro DJ Link only tells it the beats and the tempo, never a title or a track, and StageLinq (which NyrexVJ can only list, see the Sync chapter) and Rekordbox give it nothing in this version. A song starts when you press its button, when its trigger arrives or when the timecode is inside its window, never because a tempo looks similar. The tempo you can enter for a song is shown next to the live tempo as a hint (fits, fits at half or double speed, differs) and never chooses anything.</p>
-<p><strong>Mode.</strong> Run the show has three choices. Off does nothing. Dry run follows the show and only lists what would happen, and nothing is moved. Live moves the controls. Try a new set in Dry run first and watch the Live tab and the Log. The mode and the chosen set are remembered, so a program that was closed in Live starts in Live again.</p>
-<p><strong>Sets and songs.</strong> On the Sets tab, New set makes a set and a set holds up to 64 songs, 32 cue sets and 16 commands. A song has a name, a cue set, an optional tempo hint and up to four triggers. The checks under the editors name every problem: a song with no trigger (only the buttons can start it), two songs with the same trigger, a cue set that does not exist or has no cues, a cue on a control that does not exist or may not be used, and an empty timecode window. Delete asks first. A set can be exported to a file and imported again; an import is added under a free name and never switched on.</p>
-<p><strong>Triggers.</strong> A trigger is a MIDI note, a program change or a controller (a controller counts from value 64 up) on one channel or on any channel, an OSC address (a message with the value 0 does nothing) or a timecode window in seconds. Learn a MIDI or OSC message waits for the next message from your controller and fills the trigger in. A command is a trigger of your own as well, for example a pedal for the next song. Learning also works while the mode is Off.</p>
-<p><strong>Cue sets.</strong> A cue is a beat, a control and a value. Add cue at this beat adds one, and the control is picked from the same list as in the Control page. Cues play in order of their beat, counted from the start of the song. A cue on a toggle is switched on from one half up, and a trigger is fired. A cue may not move the tempo: Tempo, Tap tempo and Resync cannot be chosen, and a set that has one is refused.</p>
-<p><strong>Starting a song.</strong> With At the next bar line a song waits for the next bar line of the beat clock, and its beats count from there. If the beat clock is not usable (paused, lost, still searching or locking), or the wait is longer than a limit of at most 30 seconds, the song starts at once and the counter Songs started without a bar line goes up. With Right away it starts the moment it is chosen. Choosing the song that already plays does nothing, so a pedal that bounces does not restart it; use the Restart command for that. Another song chosen within half a second of the last choice is ignored.</p>
-<p><strong>Launch clips and columns at the exact beat.</strong> A clip or column that a hand launch starts waits for the next beat or bar of the launch quantize. A cue is meant to land on its own beat, so with this option on (the start setting) the cue starts the clip at once, on the beat. With it off, a cue follows the launch quantize like your hand does and may land up to a bar later.</p>
-<p><strong>Commands.</strong> Next song, Previous song, Restart song, Hold (the show stops writing and skips the cues that come due), Resume (the show writes again), Give hand moves back, Manual only (songs start only from the buttons and commands, not from triggers or the timecode) and Automatic again. Each can be bound to a MIDI note, a program change, a controller or an OSC message, and each has a button on the Live tab.</p>
-<p><strong>What you move by hand wins.</strong> When you move a control that the show has moved (MIDI, OSC, the web page or the interface), the show leaves that control alone and counts Hand move noticed. It moves it again when you press Give hand moves back, or when the next song starts, unless Keep hand moves across songs until given back is on. A trigger cue is never blocked by this.</p>
-<p><strong>When the beat clock is gone.</strong> If the beat source that was locked is lost, the cues carry on on the free running clock for a time you set, Hold after the clock is gone (20 seconds at the start, 0 to 300). After that the state shows Held: the clock is gone, nothing is written and the cues that come due are skipped, never played late. Carry on without the clock accepts the free running clock. When the clock comes back, the show aligns its position again and carries on without a burst of late cues. A clock that drifts from the DJ beat for two seconds shows a warning and changes nothing. A PC that follows another PC in the network sync holds the show, like the timeline and the event rules.</p>
-<p><strong>Jumps.</strong> If the beat clock jumps, or the DJ jumps far into a track so that more than half a second of music passes in one frame, the cues in between are skipped and counted under Cues skipped after a jump, and a jump back plays them again from there. Nothing is played in a burst: at most 16 cues fire in one frame.</p>
-<p><strong>The Log.</strong> The Log tab shows the counters and what the show did, newest first: songs chosen and started, cues written, in Dry run, skipped, refused or blocked by a hand, jumps, the clock lost and back, and the time the window takes to draw. Nothing is kept after you close the program.</p>
-<p><strong>Saving.</strong> The sets are saved in <code>djshow.json</code> in the data folder half a second after you change them, and when the program closes. A file that cannot be read is kept as <code>djshow.json.damaged</code> and the program starts with no sets. The sets are not part of presets or show packages. The command line check <code>NyrexVJ --djshow-selftest</code> runs the show with the real engine and a simulated clock. Details, the limits, the measurements and what was not tested are in docs/adr/0070 of the project.</p>
+<p>DJ show automation follows a DJ set. Every song gets a trigger that you choose, and a cue set: a list of controls that move on certain beats, counted from the start of the song. It is off until you turn it on.</p>
+<aside class="note note"><strong class="note-label">Note</strong><p>NyrexVJ does not recognise music. A song starts because you press its button, because its trigger arrives, because the title of the track matches or because the timecode is inside its window. A similar tempo never starts a song, it is only shown as a hint.</p></aside>
+<h3 id="dj-show-first"><a class="anchor" href="#dj-show-first" aria-label="Link">#</a>Set up a set</h3>
+<ol><li>Choose Timeline, DJ show automation.... The window has the tabs Live, Sets and Log.</li><li>On Sets click New set, then Add song. Type a name.</li><li>Click Add cue set. Go through the song and add cues with Add cue at this beat: a beat, a control and a value.</li><li>Pick the cue set for the song.</li><li>Give the song a trigger, see the table below. Learn a MIDI or OSC message waits for the next message of your controller. Add OSC trigger, Add title trigger and Add timecode window make one that you type.</li><li>Look at the checks under the lists. They name songs without a trigger, double triggers and cues on missing controls.</li><li>On Live choose it as the Active set and set Run the show to Dry run. Start the songs and watch the Log.</li><li>Set Run the show to Live.</li></ol>
+<p>The mode and the set are remembered. A program that was closed in Live starts in Live again.</p>
+<h3 id="dj-show-triggers"><a class="anchor" href="#dj-show-triggers" aria-label="Link">#</a>Triggers for a song</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Trigger</th><th scope="col">How it works</th></tr></thead><tbody><tr><td>MIDI</td><td>A note, a program change or a controller from value 64 up, on one channel or any channel</td></tr><tr><td>OSC</td><td>An address, for example <code>/show/song1</code>. A message with the value 0 does nothing</td></tr><tr><td>Timecode window</td><td>From one second to another of the timecode</td></tr><tr><td>Track title contains</td><td>Starts when the title of the playing track contains your text. Upper and lower case do not matter</td></tr><tr><td>Button</td><td>Every song has a button on the Live tab</td></tr></tbody></table></div>
+<p>A song has up to four triggers.</p>
+<p>The track title comes from a text file or from OSC. Many now playing tools for DJ software write the current track into a file. Enter that file under Track titles, and NyrexVJ reads its first line once per second. By OSC, send the title as text to <code>/nyrexvj/dj/title</code>. Pro DJ Link gives only beats and tempo, and StageLinq gives nothing to the DJ show.</p>
+<h3 id="dj-show-start"><a class="anchor" href="#dj-show-start" aria-label="Link">#</a>When a song starts</h3>
+<ul><li><strong>At the next bar line:</strong> the song waits for the next bar of the beat clock and counts its beats from there. When the clock cannot be used, or the wait would be longer than 30 seconds, it starts at once.</li><li><strong>Right away:</strong> the song starts the moment it is chosen.</li><li>The song that already plays is not started again. Use the command Restart song for that. A second song within half a second is ignored, so a bouncing pedal does no harm.</li><li><strong>Launch clips and columns at the exact beat</strong> (on at the start) lets a cue land on its own beat. Without it a cue follows the launch quantize like your hand and can come up to a bar later.</li></ul>
+<h3 id="dj-show-commands"><a class="anchor" href="#dj-show-commands" aria-label="Link">#</a>Commands</h3>
+<p>Each command has a button on Live. On Sets, Add command: learn a trigger gives it a MIDI or OSC trigger of its own, for example a pedal for the next song.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Command</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Next song, Previous song, Restart song</td><td>Move through the set</td></tr><tr><td>Hold</td><td>Writes nothing more. Cues that come due are skipped</td></tr><tr><td>Resume</td><td>Writes again</td></tr><tr><td>Give hand moves back</td><td>The show may move the controls again that you moved</td></tr><tr><td>Manual only</td><td>Songs start only from buttons and commands</td></tr><tr><td>Automatic again</td><td>Triggers and timecode count again</td></tr></tbody></table></div>
+<h3 id="dj-show-hand"><a class="anchor" href="#dj-show-hand" aria-label="Link">#</a>Your hand and the show</h3>
+<p>Move a control that the show has moved and the show leaves it alone. It takes it back when you press Give hand moves back or when the next song starts. Tick Keep hand moves across songs until given back when you want to keep it longer. A cue that starts a clip or a column is never blocked.</p>
+<h3 id="dj-show-lost"><a class="anchor" href="#dj-show-lost" aria-label="Link">#</a>When the beat clock is gone</h3>
+<p>The cues carry on with the last tempo for the time in Hold after the clock is gone (s), 20 seconds at the start. After that the state shows Held: the clock is gone, and cues that come due are skipped, never played late. Carry on without the clock goes on with the free running clock. When the clock is back, the show finds its place again without a burst of late cues.</p>
+<p>When the DJ jumps far in a track, the cues in between are skipped. A jump back plays them again from there.</p>
+<h3 id="dj-show-limits"><a class="anchor" href="#dj-show-limits" aria-label="Link">#</a>Limits and saving</h3>
+<p>There is room for 16 sets. A set holds up to 64 songs, 32 cue sets with 256 cues each and 16 commands. A cue may not move the tempo. A set can be exported to a file and imported again. An import gets a free name and is never switched on by itself.</p>
+<p>The sets are saved in <code>djshow.json</code> in the data folder. They are not part of presets or show packages. A damaged file is kept as <code>djshow.json.damaged</code>. The Log is empty again after you close the program. Details are in docs/adr/0070 of the project.</p>
 <nav class="pager" aria-label="Pager"><a class="prev" href="sync.html"><small>Previous</small><span>Show sync and timecode</span></a><a class="next" href="show-tools.html"><small>Next</small><span>More control for big shows</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
@@ -343,10 +453,10 @@
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

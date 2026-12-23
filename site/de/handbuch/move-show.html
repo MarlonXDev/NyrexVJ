@@ -1,0 +1,353 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Show auf einen anderen PC bringen - NyrexVJ-Handbuch</title>
+<meta name="description" content="Du hast die Show zu Hause gebaut und spielst sie auf einem anderen Rechner. Ein Show-Paket trägt die Show mit allen Dateien in einer einzigen Datei.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/move-show.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/move-show.html" hreflang="en" lang="en">English</a></li></ul></details>
+<nav class="nav" aria-label="Navigation">
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a class="lang" href="../../manual/move-show.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html" aria-current="page">Show auf einen anderen PC bringen</a>
+<ul><li><a href="#move-what">Was mitkommt und was nicht</a></li><li><a href="#move-pack">Packen</a></li><li><a href="#move-open">Auf dem anderen PC öffnen</a></li><li><a href="#move-check">Dort prüfen</a></li><li><a href="#move-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html" aria-current="page">Show auf einen anderen PC bringen</a>
+<ul><li><a href="#move-what">Was mitkommt und was nicht</a></li><li><a href="#move-pack">Packen</a></li><li><a href="#move-open">Auf dem anderen PC öffnen</a></li><li><a href="#move-check">Dort prüfen</a></li><li><a href="#move-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Eigenes bauen</p>
+<h1>Show auf einen anderen PC bringen</h1>
+<p class="meta">Kapitel 49 von 60 &middot; 2 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#move-what">Was mitkommt und was nicht</a><a href="#move-pack">Packen</a><a href="#move-open">Auf dem anderen PC öffnen</a><a href="#move-check">Dort prüfen</a><a href="#move-trouble">Wenn es nicht klappt</a></nav>
+<p>Du hast die Show zu Hause gebaut und spielst sie auf einem anderen Rechner. Ein Show-Paket trägt die Show mit allen Dateien in einer einzigen Datei. Hier steht, wie du es packst, öffnest und prüfst. Alle Einzelheiten zum Paket stehen unter <a href="presets.html#show-packages">Show-Pakete</a>. Dazu passen: <a href="backup-pc.html">Ein Reserve-PC für den Abend</a>, <a href="files.html">Dateien und der Datenordner</a>.</p>
+<h2 id="move-what"><a class="anchor" href="#move-what" aria-label="Link">#</a>Was mitkommt und was nicht</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Kommt im Paket mit</th><th scope="col">Bleibt zurück</th></tr></thead><tbody><tr><td>Decks, Clips, Effekte, Farben, Makros</td><td>Plugins. Der andere PC braucht sie installiert</td></tr><tr><td>Deine Bilder, Videos, Shader, Modelle, Texte</td><td>Die Wahl von Audiogerät, Kamera, NDI-Sender</td></tr><tr><td>Presets und Venue-Setups, die du anhakst</td><td>OBS mit seinen Szenen und dem Stream-Schlüssel</td></tr><tr><td>Cue-Liste und Zeitleiste, wenn du sie anhakst</td><td>Grafiktreiber und FFmpeg</td></tr><tr><td>MIDI-, OSC- und DMX-Zuordnungen und Tastenkürzel, mit Meine Steuerung einpacken</td><td>Die Schalter für Spout und NDI</td></tr></tbody></table></div>
+<h2 id="move-pack"><a class="anchor" href="#move-pack" aria-label="Link">#</a>Packen</h2>
+<ol><li>Öffne Datei, Show-Paket exportieren....</li><li>Tipp einen Namen ein und drück Ort vorschlagen, oder tipp einen Pfad auf deinem USB-Stick ein.</li><li>Klapp Presets, die mitgepackt werden und Venue-Setups, die mitgepackt werden auf und hak an, was du brauchst.</li><li>Hak Cue-Liste mitpacken, Zeitleiste mitpacken und Meine Steuerung einpacken an, wenn du sie benutzt.</li><li>Drück Prüfen, was hineinkommt. Lies die Liste: Fehlende Dateien stehen hier.</li><li>Drück Paket erstellen. Am Ende sagt eine Zeile Show-Paket gespeichert und den Pfad.</li></ol>
+<h2 id="move-open"><a class="anchor" href="#move-open" aria-label="Link">#</a>Auf dem anderen PC öffnen</h2>
+<ol><li>Installier NyrexVJ, am besten dieselbe Version, und richte FFmpeg ein, siehe <a href="install.html#install-ffmpeg">FFmpeg für Video einrichten</a>.</li><li>Kopier das Paket vom Stick auf die Platte des PCs.</li><li>Zieh die Datei auf das NyrexVJ-Fenster oder öffne Datei, Show-Paket importieren.... Drück Paket prüfen.</li><li>Gibt es dort schon Dateien mit demselben Namen, wähl Meine behalten, Beide behalten oder Meine ersetzen, vorher sichern.</li><li>Drück Importieren, dann Show öffnen.</li></ol>
+<h2 id="move-check"><a class="anchor" href="#move-check" aria-label="Link">#</a>Dort prüfen</h2>
+<ul><li>Öffne Zeitleiste, Check vor der Show....</li><li>Wähl das Audiogerät und spiel Musik.</li><li>Wähl die Anzeige jeder Ausgabe, oder lad das Venue-Setup und schau in die Liste der Anzeigen. Die Nummer einer Anzeige ist auf jedem PC anders.</li><li>Lad das Controller-Profil und beweg jeden Fader einmal.</li><li>Spiel jede Spalte einmal und schau auf die Bildrate. Eine schwächere Karte braucht vielleicht Layer-Auflösung auf Ausgewogen.</li><li>Schalt Spout oder NDI wieder ein und schau in OBS nach.</li></ul>
+<h2 id="move-trouble"><a class="anchor" href="#move-trouble" aria-label="Link">#</a>Wenn es nicht klappt</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Einige Zellen sind leer oder sagen Datei fehlt</td><td>Drück Fehlende Dateien suchen und zeig auf die Platte mit den Originalen</td></tr><tr><td>Das Paket wird abgelehnt</td><td>Es kommt von einem neueren NyrexVJ. Aktualisier diesen PC</td></tr><tr><td>Videos laufen nicht</td><td>Auf diesem PC fehlt FFmpeg</td></tr><tr><td>Ein Effekt fehlt</td><td>Er gehört zu einem Plugin. Installier es unter Einstellungen, Plugins</td></tr><tr><td>Die Farben der Ausgabe sind anders</td><td>Die Einstellungen der Anzeige gehören zum Venue-Setup und zum Bildschirm, siehe <a href="color.html#color-display">Die Anzeige einer Ausgabe</a></td></tr></tbody></table></div>
+<nav class="pager" aria-label="Pager"><a class="prev" href="resolume-import.html"><small>Zurück</small><span>Show aus Resolume übernehmen</span></a><a class="next" href="troubleshooting.html"><small>Weiter</small><span>Fehlersuche und häufige Fragen</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

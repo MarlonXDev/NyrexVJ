@@ -1,6 +1,8 @@
 <!-- A comment that is ignored -->
 Text before the first chapter is ignored.
 
+<!-- part: Start here {#start} -->
+
 # First chapter {#first}
 
 Intro paragraph with **bold**, `code`, a [link](#second) and an [outside link](https://github.com/MarlonXDev/NyrexVJ).
@@ -36,6 +38,8 @@ code line 1
 > Note: plain note.
 
 ![A picture](assets/manual/main.webp)
+
+<!-- part: Straße und Ton -->
 
 # Straße, Überschrift
 

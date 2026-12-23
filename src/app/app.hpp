@@ -580,6 +580,8 @@ private:
     void importShowPackage(const std::string& path);
     void openManual(const std::string& target);
     void manualGo(size_t chapter, const std::string& section, bool remember);
+    void drawManualContents(const Manual& m);
+    void drawManualChapterList(const Manual& m, size_t first, size_t end);
     void drawTimelineToolbar();
     void drawTimelineSettings();
     void drawTimelineCanvas();

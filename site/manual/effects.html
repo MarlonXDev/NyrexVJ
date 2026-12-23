@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Effects - NyrexVJ Manual</title>
-<meta name="description" content="Effects change the picture of a layer or of the master. Every layer and the master have four effect slots. NyrexVJ has 92 built-in effects, and you can add your own....">
+<meta name="description" content="Effects change the picture. Every clip, layer and group and the master has its own chain of effects. NyrexVJ has 237 of them, and you can add your own.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/effects.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/effects.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -68,48 +59,68 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html" aria-current="page">Effects</a>
-<ul><li><a href="#slots">Effect slots</a></li><li><a href="#adding-effects">Adding effects</a></li><li><a href="#effect-presets">Presets of one effect</a></li><li><a href="#effect-react">Reacting to the music</a></li><li><a href="#effect-animation">Animating a value</a></li><li><a href="#effect-alpha">Transparent areas</a></li><li><a href="#effect-ref">Effect reference</a></li><li><a href="#ref-colour">Colour and tone</a></li><li><a href="#ref-blur">Blur, glow and light</a></li><li><a href="#ref-patterns">Mirrors, kaleidoscopes and patterns</a></li><li><a href="#ref-warps">Warps, waves and movement</a></li><li><a href="#ref-retro">Glitch, retro and texture</a></li><li><a href="#ref-edges">Edges and outlines</a></li><li><a href="#ref-audio">Effects drawn by the music</a></li><li><a href="#ref-3d">Effects with a 3D look</a></li><li><a href="#glass-effects">Glass effects</a></li><li><a href="#feedback-effects">Feedback effects</a></li><li><a href="#vibrance-mask-slit">Vibrance, Channel Mask and Slit Scan</a></li><li><a href="#chroma-key-edge-mask">Chroma Key and Edge Mask</a></li><li><a href="#person-effects">Person Key and Person Cutout</a></li><li><a href="#transform-effects">Transform effects</a></li><li><a href="#strokes-effect">Strokes</a></li><li><a href="#auto-mask">Auto Mask</a></li><li><a href="#mask-blend-effect">Mask Blend</a></li><li><a href="#depth-effects">Depth effects</a></li><li><a href="#effect-flow">Optical flow and flow effects</a></li><li><a href="#own-effects">Your own effects</a></li></ul>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html" aria-current="page">Effects</a>
+<ul><li><a href="#slots">Effect slots</a></li><li><a href="#adding-effects">Adding effects</a></li><li><a href="#effect-presets">Presets of one effect</a></li><li><a href="#effect-racks">Effect racks: a group of effects in one row</a></li><li><a href="#effect-react">Reacting to the music</a></li><li><a href="#effect-animation">Animating a value</a></li><li><a href="#effect-alpha">Transparent areas</a></li><li><a href="#effect-ref">Effect reference</a></li><li><a href="#ref-colour">Colour and tone</a></li><li><a href="#ref-blur">Blur, glow and light</a></li><li><a href="#ref-patterns">Mirrors, kaleidoscopes and patterns</a></li><li><a href="#ref-warps">Warps, waves and movement</a></li><li><a href="#ref-retro">Glitch, retro and texture</a></li><li><a href="#ref-edges">Edges and outlines</a></li><li><a href="#ref-audio">Effects drawn by the music</a></li><li><a href="#ref-3d">Effects with a 3D look</a></li><li><a href="#glass-effects">Glass effects</a></li><li><a href="#feedback-effects">Feedback effects</a></li><li><a href="#vibrance-mask-slit">Vibrance, Channel Mask and Slit Scan</a></li><li><a href="#chroma-key-edge-mask">Chroma Key and Edge Mask</a></li><li><a href="#person-effects">Person Key and Person Cutout</a></li><li><a href="#transform-effects">Transform effects</a></li><li><a href="#strokes-effect">Strokes</a></li><li><a href="#auto-mask">Auto Mask</a></li><li><a href="#mask-blend-effect">Mask Blend</a></li><li><a href="#text-effect">The Text effect</a></li><li><a href="#motion-mask">Motion Mask and Beat Stutter</a></li><li><a href="#depth-effects">Depth effects</a></li><li><a href="#effects-more">The other effects</a></li><li><a href="#effect-flow">Optical flow and flow effects</a></li><li><a href="#own-effects">Your own effects</a></li></ul>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -117,27 +128,49 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -180,48 +203,68 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html" aria-current="page">Effects</a>
-<ul><li><a href="#slots">Effect slots</a></li><li><a href="#adding-effects">Adding effects</a></li><li><a href="#effect-presets">Presets of one effect</a></li><li><a href="#effect-react">Reacting to the music</a></li><li><a href="#effect-animation">Animating a value</a></li><li><a href="#effect-alpha">Transparent areas</a></li><li><a href="#effect-ref">Effect reference</a></li><li><a href="#ref-colour">Colour and tone</a></li><li><a href="#ref-blur">Blur, glow and light</a></li><li><a href="#ref-patterns">Mirrors, kaleidoscopes and patterns</a></li><li><a href="#ref-warps">Warps, waves and movement</a></li><li><a href="#ref-retro">Glitch, retro and texture</a></li><li><a href="#ref-edges">Edges and outlines</a></li><li><a href="#ref-audio">Effects drawn by the music</a></li><li><a href="#ref-3d">Effects with a 3D look</a></li><li><a href="#glass-effects">Glass effects</a></li><li><a href="#feedback-effects">Feedback effects</a></li><li><a href="#vibrance-mask-slit">Vibrance, Channel Mask and Slit Scan</a></li><li><a href="#chroma-key-edge-mask">Chroma Key and Edge Mask</a></li><li><a href="#person-effects">Person Key and Person Cutout</a></li><li><a href="#transform-effects">Transform effects</a></li><li><a href="#strokes-effect">Strokes</a></li><li><a href="#auto-mask">Auto Mask</a></li><li><a href="#mask-blend-effect">Mask Blend</a></li><li><a href="#depth-effects">Depth effects</a></li><li><a href="#effect-flow">Optical flow and flow effects</a></li><li><a href="#own-effects">Your own effects</a></li></ul>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html" aria-current="page">Effects</a>
+<ul><li><a href="#slots">Effect slots</a></li><li><a href="#adding-effects">Adding effects</a></li><li><a href="#effect-presets">Presets of one effect</a></li><li><a href="#effect-racks">Effect racks: a group of effects in one row</a></li><li><a href="#effect-react">Reacting to the music</a></li><li><a href="#effect-animation">Animating a value</a></li><li><a href="#effect-alpha">Transparent areas</a></li><li><a href="#effect-ref">Effect reference</a></li><li><a href="#ref-colour">Colour and tone</a></li><li><a href="#ref-blur">Blur, glow and light</a></li><li><a href="#ref-patterns">Mirrors, kaleidoscopes and patterns</a></li><li><a href="#ref-warps">Warps, waves and movement</a></li><li><a href="#ref-retro">Glitch, retro and texture</a></li><li><a href="#ref-edges">Edges and outlines</a></li><li><a href="#ref-audio">Effects drawn by the music</a></li><li><a href="#ref-3d">Effects with a 3D look</a></li><li><a href="#glass-effects">Glass effects</a></li><li><a href="#feedback-effects">Feedback effects</a></li><li><a href="#vibrance-mask-slit">Vibrance, Channel Mask and Slit Scan</a></li><li><a href="#chroma-key-edge-mask">Chroma Key and Edge Mask</a></li><li><a href="#person-effects">Person Key and Person Cutout</a></li><li><a href="#transform-effects">Transform effects</a></li><li><a href="#strokes-effect">Strokes</a></li><li><a href="#auto-mask">Auto Mask</a></li><li><a href="#mask-blend-effect">Mask Blend</a></li><li><a href="#text-effect">The Text effect</a></li><li><a href="#motion-mask">Motion Mask and Beat Stutter</a></li><li><a href="#depth-effects">Depth effects</a></li><li><a href="#effects-more">The other effects</a></li><li><a href="#effect-flow">Optical flow and flow effects</a></li><li><a href="#own-effects">Your own effects</a></li></ul>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -229,41 +272,66 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Playing visuals</p>
+<p class="crumb"><a href="index.html">Manual</a> / Picture and effects</p>
 <h1>Effects</h1>
-<p class="meta">Chapter 17 of 47 &middot; 51 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#slots">Effect slots</a><a href="#adding-effects">Adding effects</a><a href="#effect-presets">Presets of one effect</a><a href="#effect-react">Reacting to the music</a><a href="#effect-animation">Animating a value</a><a href="#effect-alpha">Transparent areas</a><a href="#effect-ref">Effect reference</a><a href="#ref-colour">Colour and tone</a><a href="#ref-blur">Blur, glow and light</a><a href="#ref-patterns">Mirrors, kaleidoscopes and patterns</a><a href="#ref-warps">Warps, waves and movement</a><a href="#ref-retro">Glitch, retro and texture</a><a href="#ref-edges">Edges and outlines</a><a href="#ref-audio">Effects drawn by the music</a><a href="#ref-3d">Effects with a 3D look</a><a href="#glass-effects">Glass effects</a><a href="#feedback-effects">Feedback effects</a><a href="#vibrance-mask-slit">Vibrance, Channel Mask and Slit Scan</a><a href="#chroma-key-edge-mask">Chroma Key and Edge Mask</a><a href="#person-effects">Person Key and Person Cutout</a><a href="#transform-effects">Transform effects</a><a href="#strokes-effect">Strokes</a><a href="#auto-mask">Auto Mask</a><a href="#mask-blend-effect">Mask Blend</a><a href="#depth-effects">Depth effects</a><a href="#effect-flow">Optical flow and flow effects</a><a href="#own-effects">Your own effects</a></nav>
-<p>Effects change the picture of a layer or of the master. Every layer and the master have four effect slots. NyrexVJ has 92 built-in effects, and you can add your own. This chapter shows how the slots work, how an effect reacts to the music and what happens to transparent areas, and then lists every effect with its sliders, group by group.</p>
+<p class="meta">Chapter 19 of 60 &middot; 60 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#slots">Effect slots</a><a href="#adding-effects">Adding effects</a><a href="#effect-presets">Presets of one effect</a><a href="#effect-racks">Effect racks: a group of effects in one row</a><a href="#effect-react">Reacting to the music</a><a href="#effect-animation">Animating a value</a><a href="#effect-alpha">Transparent areas</a><a href="#effect-ref">Effect reference</a><a href="#ref-colour">Colour and tone</a><a href="#ref-blur">Blur, glow and light</a><a href="#ref-patterns">Mirrors, kaleidoscopes and patterns</a><a href="#ref-warps">Warps, waves and movement</a><a href="#ref-retro">Glitch, retro and texture</a><a href="#ref-edges">Edges and outlines</a><a href="#ref-audio">Effects drawn by the music</a><a href="#ref-3d">Effects with a 3D look</a><a href="#glass-effects">Glass effects</a><a href="#feedback-effects">Feedback effects</a><a href="#vibrance-mask-slit">Vibrance, Channel Mask and Slit Scan</a><a href="#chroma-key-edge-mask">Chroma Key and Edge Mask</a><a href="#person-effects">Person Key and Person Cutout</a><a href="#transform-effects">Transform effects</a><a href="#strokes-effect">Strokes</a><a href="#auto-mask">Auto Mask</a><a href="#mask-blend-effect">Mask Blend</a><a href="#text-effect">The Text effect</a><a href="#motion-mask">Motion Mask and Beat Stutter</a><a href="#depth-effects">Depth effects</a><a href="#effects-more">The other effects</a><a href="#effect-flow">Optical flow and flow effects</a><a href="#own-effects">Your own effects</a></nav>
+<p>Effects change the picture. Every clip, layer and group and the master has its own chain of effects. NyrexVJ has 237 of them, and you can add your own. This chapter shows how the slots work, how an effect reacts to the music and what happens to transparent areas, and then lists the effects with their sliders, group by group.</p>
+<p>Related: <a href="layers.html">Layers and blending</a>, <a href="audio.html#making-react">Making visuals react</a>, <a href="generators.html#effect-chains">Effect chains</a> and <a href="stutter.html">When it stutters</a>.</p>
 <h2 id="slots"><a class="anchor" href="#slots" aria-label="Link">#</a>Effect slots</h2>
-<p>Every layer has four effect slots and so does the master. Effects run from slot 1 to slot 4, so the order matters: a blur before a colour change looks different from a colour change before a blur. The effects of a layer change only that layer, the effects of the master change the final picture.</p>
-<p>Each slot is a coloured band like in Resolume with a small triangle, the list to choose the effect (type in the list to search it), the button B and the button X. The triangle folds the slot up and down, B bypasses the effect (the button lights up and the sliders turn grey) and X empties the slot. Under the band are up to four sliders and a row for the music reaction. With high contrast switched on the old tick box takes the place of B and X. Effects that draw in three dimensions carry a [3D] mark in the list.</p>
-<p>Right click the effect list of a slot for <strong>Copy effect</strong>, <strong>Paste effect</strong>, <strong>Move up</strong>, <strong>Move down</strong> and <strong>Remove this effect</strong>. To change the order you can also drag the small triangle of a slot (with high contrast the tick box) onto another slot, and the slots in between move along. <a href="presets.html#clipboard">Copy, paste and change the order</a> has the details.</p>
-<p>Under the sliders of an effect sit <strong>Opacity</strong> and <strong>Blend</strong>. Opacity says how much of the effect shows over the picture before it: at 0 the effect changes nothing, at 1 it shows fully. Blend says how the effect is laid over that picture before opacity is applied. Normal shows the effect alone, Add brightens the picture with it, Multiply darkens, Difference shows where the two differ, and so on: it is the list of the blend modes of a layer up to Difference I, 16 in all. Opacity can be played like a slider through MIDI, OSC and the API as <code>fx/N/opacity</code>, where N is the slot. The three transform effects (see <a href="effects.html#transform-effects">Transform effects</a>) have neither, and an effect in Gate mode shows as much as the music and the opacity allow together.</p>
+<p>A chain starts with four empty slots. The button + Effect slot adds more, up to 32. Effects run from the first slot to the last, so the order matters: a blur before a colour change looks different from a colour change before a blur. The effects of a layer change only that layer, the effects of the master change the final picture.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Part of a slot</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Small triangle</td><td>Folds the slot. Drag it onto another slot to change the order</td></tr><tr><td>List</td><td>Chooses the effect. Type in it to search. Effects that draw in three dimensions carry a [3D] mark</td></tr><tr><td><strong>B</strong></td><td>Bypasses the effect. The button lights up and the sliders turn grey</td></tr><tr><td><strong>X</strong></td><td>Empties the slot</td></tr><tr><td>Sliders</td><td>The values of the effect, up to 16</td></tr><tr><td><strong>Opacity</strong></td><td>How much of the effect shows over the picture before it. At 0 it changes nothing</td></tr><tr><td><strong>Blend</strong></td><td>How the effect is laid over that picture, with the blend modes of a layer. Normal shows the effect alone</td></tr><tr><td>Audio reaction</td><td>Lets the effect move with the music, see <a href="effects.html#effect-react">Reacting to the music</a></td></tr><tr><td>Random values, Default values</td><td>Rolls new values or puts them back</td></tr></tbody></table></div>
+<p>A right click on the effect list opens the menu of the slot:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Entry</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Copy effect, Paste effect</td><td>The effect with values, reactions and animations, also into another chain</td></tr><tr><td>Rename..., Colour</td><td>A name of your own and a coloured mark, so you find the effect in a long chain</td></tr><tr><td>Make a rack from here</td><td>See <a href="effects.html#effect-racks">Effect racks</a></td></tr><tr><td>Presets of this effect</td><td>See <a href="effects.html#effect-presets">Presets of one effect</a></td></tr><tr><td>Move up, Move down</td><td>Changes the order</td></tr><tr><td>Insert an empty slot above, Remove this slot</td><td>Makes room in the middle of the chain or takes a slot away</td></tr><tr><td>Remove this effect</td><td>Empties the slot</td></tr></tbody></table></div>
+<p>Copy effects, Paste effects and Add effects above the chain work on the whole chain, see <a href="show-tools.html#copy-chains">Copying effect chains</a>. With high contrast switched on a tick box takes the place of B, X and the triangle.</p>
+<p>Opacity can be played like a slider through MIDI, OSC and the API as <code>fx/N/opacity</code>, where N is the slot. The three <a href="effects.html#transform-effects">transform effects</a> have no Opacity and no Blend.</p>
 <h2 id="adding-effects"><a class="anchor" href="#adding-effects" aria-label="Link">#</a>Adding effects</h2>
 <ul><li>Open the Library, switch to Effects and click an effect: it goes into the first free slot of the selected layer.</li><li>Drag an effect from the Library onto a slot to put it exactly there.</li><li>Right click an effect in the Library to add it to a chosen layer or to the master.</li><li>Choose an effect from the list in the slot itself.</li></ul>
 <figure class="shot"><a href="../assets/manual/en/effects-library.webp"><img src="../assets/manual/en/effects-library.webp" width="350" height="417" loading="lazy" alt="The Library tab in the Effects view"></a><figcaption>The Library tab in the Effects view</figcaption></figure>
@@ -271,24 +339,32 @@
 <p>A setting of an effect that you like can be kept as a preset of that effect and used again on any layer, clip or the master. Right click the effect slot and open Presets of this effect.</p>
 <ul><li>Type a name under Save the current values as a preset and press Save or <code>Enter</code>. The preset keeps everything that Copy effect would copy: the values, the music reactions and the bypass.</li><li>The presets of the effect are listed above. A click loads one into the slot, as one step for Undo.</li><li>Right click a preset in the list and choose Delete this preset to remove its file.</li></ul>
 <p>A name has up to 40 letters, numbers, spaces, - or _. Saving under a name that exists replaces that preset. Each effect has its own list of up to 200 presets, so a preset of Blur only shows up for Blur. The files are kept in the folder <code>effect_presets</code> of the data folder, one folder per effect, with the extension <code>.nyxfxp</code>, and can be copied to another computer.</p>
+<h2 id="effect-racks"><a class="anchor" href="#effect-racks" aria-label="Link">#</a>Effect racks: a group of effects in one row</h2>
+<p>A rack is a group of effects with one header row, so you fade or switch the whole group with one control.</p>
+<ol><li>Right click the first effect of the group and pick Make a rack from here, then how many effects go into it.</li><li>Type a name into the header row.</li><li>Set how much of the rack shows with the slider in the row, and how it is mixed with the list next to it.</li></ol>
+<p>The tick in front of the row turns the whole rack on or off. The button ... has Save as a chain, which keeps the rack for other layers and shows, and Undo the rack, keep the effects. A saved chain comes in as a rack with Add as a rack in the window <a href="generators.html#effect-chains">Effect chains</a>.</p>
 <h2 id="effect-react"><a class="anchor" href="#effect-react" aria-label="Link">#</a>Reacting to the music</h2>
 <p>Under the sliders of a slot you find a band list, a mode and a target. Pick Bass, Mid, High, Level or Kick (or a macro, an LFO, Beat or Bar) as the band. <a href="modulation.html#all-sources">Every source in the lists</a> names all the choices. While the band is Off, the row only shows the words Audio reaction. Then choose how it acts:</p>
 <ul><li><strong>Parameter</strong> moves one value of the effect, the one you pick as target. The slider Amount says how much: the level of the band times Amount is added to the slider, and the result stays between 0 and 1. A slider that already sits at 1 cannot move up, so set it a little lower to leave room.</li><li><strong>Gate</strong> shows the effect only while the band is loud and fades it out in silence. The slider Sensitivity decides how sensitive the gate is. It is a fade and not a hard switch: at Sensitivity 0 even a full level shows only 40 % of the effect, and from about 0.23 a full level shows all of it.</li></ul>
 <aside class="note tip"><strong class="note-label">Tip</strong><p>Put one slow LFO on a parameter and Kick on a second effect. The picture then has a calm movement and a pulse at the same time.</p></aside>
 <h2 id="effect-animation"><a class="anchor" href="#effect-animation" aria-label="Link">#</a>Animating a value</h2>
-<p>Every value of an effect can also move by itself. Open Animation under the sliders of a slot. It lists the values of the effect, each with a list that starts at Off. Choose what drives the value:</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Source</th><th scope="col">What moves the value</th></tr></thead><tbody><tr><td>Time</td><td>A clock. Seconds per cycle sets how long one run takes, from 0.05 to 60 seconds</td></tr><tr><td>Beats</td><td>The beat grid. Beats per cycle sets how many beats one run takes, so the value stays in time with the music</td></tr><tr><td>Clip position</td><td>The play head of the video on the layer, from its In point to its Out point. A clip without a play head keeps the value where the curve starts</td></tr><tr><td>Music</td><td>A band such as Bass or Kick, from the same list as the music reaction. Gain lets a quiet band move the value further</td></tr><tr><td>Crossfader</td><td>The crossfader, from A to B</td></tr></tbody></table></div>
-<ul><li>Range sets the two numbers the value moves between. The slider of an animated value is greyed out and shows ~, because the animation sets it.</li><li>With Time and Beats you choose how a run repeats: Loop starts again at the beginning, Back and forth runs back the other way, Once stops at the end, and Random jumps to a new value at every cycle. Reverse runs the animation the other way.</li><li>The curve below shapes the run from left to right. Without points it is a straight line. Click into the curve to add a point (up to 16), drag a point to move it, and right click a point to choose the curve that leads to it (Linear, Smooth, Sine, Elastic, Bounce or Hold) or to delete it. Straight line removes all points.</li><li>Presets keeps an animation under a name and puts it on any other value, also of another effect. The files are kept in the folder <code>animation_presets</code> of the data folder, up to 200.</li><li>Off stops the animation, and the slider takes over again with the value it had.</li><li>With Time and Beats a second list says where the animation counts from. Runs all the time follows the clock of the layer or of the program as described below. Starts with the clip begins again each time a clip of this layer starts, also for Beats. Starts when the show is loaded begins again when a show, a preset or a deck is loaded.</li></ul>
-<p>In the effects of a layer, Time counts from the moment the clip started, so a run with Once begins again with every new clip. Everywhere else, on the master for example, it counts the running time of the program. An animation sets its value after the music reaction, so a value with an animation does not react to the music as well. The animations are saved with the effect, in the presets of the effect and in the composition. A program older than 0.123 ignores them and uses the value of the slider.</p>
+<p>Every value of an effect can also move by itself.</p>
+<ol><li>Open Animation under the sliders of a slot. It lists the values of the effect, each with a list that starts at Off.</li><li>Choose what drives the value. The slider turns grey and shows ~, because the animation sets it now.</li><li>Set the Range, the two numbers the value moves between.</li><li>Off stops the animation. The slider then has the value it had before.</li></ol>
+<h3 id="animation-sources"><a class="anchor" href="#animation-sources" aria-label="Link">#</a>What drives the value</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Source</th><th scope="col">What moves the value</th></tr></thead><tbody><tr><td>Time</td><td>A clock. Seconds per cycle sets how long one run takes, from 0.05 to 60 seconds</td></tr><tr><td>Beats</td><td>The beat grid. Beats per cycle sets the length, from 0.25 to 64 beats</td></tr><tr><td>Clip position</td><td>The play head of the video on the layer, from its In point to its Out point. A clip without a play head keeps the value where the curve starts</td></tr><tr><td>Music</td><td>The level of a band such as Bass or Kick, from the same list as the music reaction</td></tr><tr><td>Music sets the speed</td><td>A clock that runs faster when the band is loud and slower when it is quiet</td></tr><tr><td>Crossfader</td><td>The crossfader, from A to B</td></tr><tr><td>Mouse X, Mouse Y</td><td>The place of the mouse in the window</td></tr><tr><td>Clip transition</td><td>The change from one deck to the next, while it runs</td></tr></tbody></table></div>
+<h3 id="animation-run"><a class="anchor" href="#animation-run" aria-label="Link">#</a>How it runs</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Loop, Back and forth, Once, Random</td><td>Start again, run back, stop at the end, or jump to a new value at every cycle</td></tr><tr><td>Runs all the time, Starts with the clip, Starts when the show is loaded, Starts when a column is triggered</td><td>From where the animation counts</td></tr><tr><td>Phase lock</td><td>Beats only, and not with Runs all the time. On, the animation stays on the beat grid. Off, it starts exactly at the moment of the start and keeps only the tempo</td></tr><tr><td>Reverse</td><td>Runs the other way round</td></tr><tr><td>Own range</td><td>Music only. Takes the level of a part of the spectrum that you choose, instead of a band</td></tr><tr><td>Gain</td><td>Lets a quiet band move the value further</td></tr><tr><td>Fall</td><td>Music only. How slowly the value sinks after a peak, up to 4 seconds. Off follows the music at once</td></tr></tbody></table></div>
+<h3 id="animation-curve"><a class="anchor" href="#animation-curve" aria-label="Link">#</a>The curve and presets</h3>
+<ul><li>The curve below the settings shapes the run from left to right. Without points it is a straight line.</li><li>Click into the curve to add a point (up to 16), drag a point to move it. A right click on a point deletes it or sets how the curve comes to it: Linear, Smooth, Sine, Elastic, Bounce, Hold, and In, Out and In/Out versions of these and of Quadratic, Circular, Exponential and Back.</li><li>Straight line removes all points.</li><li>Presets keeps an animation under a name and puts it on any other value, also of another effect. The files are in the folder <code>animation_presets</code> of the data folder, up to 200.</li></ul>
+<p>In the effects of a layer, Time counts from the moment the clip started. Everywhere else, for example on the master, it counts the running time of the program. An animated value does not react to the music as well. The animation is saved with the effect, its presets and the composition.</p>
 <h2 id="effect-alpha"><a class="anchor" href="#effect-alpha" aria-label="Link">#</a>Transparent areas</h2>
-<p>A layer can have transparent areas, for example a 3D scene with Transparent background or a picture with an alpha channel. Most effects do not know about transparency, and that matters when you put one on such a layer.</p>
-<aside class="note note"><strong class="note-label">Note</strong><p>on a layer whose source has alpha (a 3D scene with Transparent background, a video with alpha) the effects keep the transparent area transparent where they can: warps, mirrors, tunnels and blurs move the object together with its alpha, colour effects such as Invert or Duotone change only the object. 17 of the 92 effects still put something into the empty area: the light effects Glow, Light Rays, Anamorphic Streak, Star Burst, Oscilloscope, Line Art and Hyperspace on purpose, and Radial Blur, Shockwave, Infinite Zoom, Color Echo, Prism, Glass Orb, Shatter, Time Echo, Feedback Transform and Slit Scan, which repeat or smear the object there. Three effects cut with their own alpha. On an opaque layer nothing changed.</p></aside>
-<p>The end of every effect works like this: where the layer is fully opaque, the result is opaque. Where it is not, the result keeps the larger of the old alpha and the brightest colour channel of what the effect drew. So an effect that makes colour where the layer is empty also makes it visible there, and an effect that leaves black there leaves it transparent.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">What the effect does with a transparent area</th><th scope="col">Effects</th></tr></thead><tbody><tr><td>Keeps it (41)</td><td>Mirror, Pixelate, RGB Split, Blur, Zoom Pulse, Rotate, Glitch, Scanlines, Vignette, Edge Detect, Posterize, Trails, Strobe, Fisheye, Hue Cycle, Chromatic Aberration, CRT, Halftone, Hex Mosaic, Ripple, Solarize, Neon Edge, Sharpen, Camera Shake, Threshold, Spectrum Warp, Dither, Block Glitch, Cylinder Wrap, Plane 3D, Mirror Corridor, Relief Light, Tilt Shift, Hue Feedback, Person Key, Accumulate, Transform, Slice Transform, Vibrance, Smooth Transform, Person Cutout</td></tr><tr><td>Fills it with colour (48)</td><td>All the other effects, except the three below</td></tr><tr><td>Cuts with its own alpha (3)</td><td>Channel Mask, Chroma Key, Edge Mask</td></tr></tbody></table></div>
-<p>The lists come from a test that put every effect in turn on a 3D scene layer with a transparent background and counted the pixels. The rule is the same on every layer, but the lists were not measured on other layers. A few effects in the first row still fill a little at the edge: Blur and Trails fill about 1.5 % of the empty pixels. Invert, Duotone, Chrome Liquid, Frosted Glass, Image Terrain, Infinite Zoom and Kaleido Neon fill all of it. Channel Mask, Chroma Key and Edge Mask are keyers: making parts of the picture transparent is what they are for, and how much depends on the picture. The live outputs (the output window, Spout, NDI and a live recording) show a transparent area as black, whatever the effects do. The test ran on a software renderer and not on a graphics card.</p>
-<p>The lists were measured with the 92 effects that NyrexVJ had then. The effects added since (LUT, Strokes, Mask Blend, Auto Mask and the seven depth effects) were not measured. Mask Blend, Depth Mask and Auto Mask are made to cut with their own alpha.</p>
+<p>A layer can have transparent areas, for example a 3D scene with Transparent background or a picture with an alpha channel. An effect on such a layer does one of three things there.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">What the effect does with a transparent area</th><th scope="col">Examples</th></tr></thead><tbody><tr><td>Keeps it</td><td>Warps, mirrors and blurs move the object together with its transparency. Colour effects such as Posterize or Vibrance change only the object</td></tr><tr><td>Puts light or copies into it</td><td>Glow, Light Rays, Anamorphic Streak, Star Burst and Line Art add light there on purpose. Time Echo, Radial Blur, Prism and Shatter repeat or smear the object there</td></tr><tr><td>Cuts by itself</td><td>Channel Mask, Chroma Key, Edge Mask, Mask Blend, Depth Mask, Auto Mask and Person Cutout make parts of the picture transparent</td></tr></tbody></table></div>
+<p>The rule behind it: where the layer is empty, the brightest colour that the effect draws becomes its opacity. Colour makes the place visible, black leaves it transparent.</p>
+<aside class="note tip"><strong class="note-label">Tip</strong><p>If an effect fills the empty area and you do not want that, put it on a layer below or into the master chain. The live outputs show transparent areas as black in any case.</p></aside>
 <h2 id="effect-ref"><a class="anchor" href="#effect-ref" aria-label="Link">#</a>Effect reference</h2>
-<p>The next sections list every built-in effect in groups. Effect names stay English in every language. Each effect has up to four sliders. Every slider runs from 0 to 1, and the tables say what the real range is, for example "from 2 to 16". Many effects have a Beat Pulse or Beat Flash slider that adds a short movement on every beat, and the beat comes from the beat clock, see <a href="modulation.html#tempo">Tempo and the beat clock</a>. Opacity, Blend and the music reaction are the same for every effect and are not repeated in the tables.</p>
+<p>The next sections list every built-in effect in groups. Effect names stay English in every language.</p>
+<ul><li>Every slider runs from 0 to 1, and the tables say what the real range is, for example "from 2 to 16".</li><li>Beat Pulse and Beat Flash add a short movement on every beat of the <a href="modulation.html#tempo">beat clock</a>.</li><li>Opacity, Blend and the music reaction are the same for every effect and are not repeated in the tables.</li></ul>
 <p>Everything in the tables was read from the program code. No effect was compared with a similar effect of another program, and the look of the effects was not checked on a graphics card.</p>
 <h2 id="ref-colour"><a class="anchor" href="#ref-colour" aria-label="Link">#</a>Colour and tone</h2>
 <p>These effects change colours and tones and leave the shape of the picture alone. Vibrance, which also belongs here, is in <a href="effects.html#vibrance-mask-slit">Vibrance, Channel Mask and Slit Scan</a>.</p>
@@ -318,29 +394,37 @@
 <p>The two glass effects fill transparent areas, see <a href="effects.html#effect-alpha">Transparent areas</a>.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Frosted Glass</td><td>Blurs the picture like frosted glass with fine grain and a milky veil.</td><td><strong>Frost:</strong> Blur, from 0.2 % to 3 % of the picture height. <strong>Grain:</strong> Fine grain and a small random shift of the picture. <strong>Milk:</strong> A bright veil that lifts the picture. <strong>Beat Pulse:</strong> On every beat the blur swells up to two and a half times and then falls back.</td></tr><tr><td>Prism Glass</td><td>Breaks the picture into prism facets that bend it and split its colours.</td><td><strong>Facets:</strong> Number of facets across the picture height, from 3 to 14. <strong>Refraction:</strong> How far each facet bends the picture, from 0.4 % to 6 %. <strong>Dispersion:</strong> How strongly red and blue split at the bend. <strong>Shine:</strong> Brightness of the facet edges and highlights. The edges flash on the beat.</td></tr></tbody></table></div>
 <h2 id="feedback-effects"><a class="anchor" href="#feedback-effects" aria-label="Link">#</a>Feedback effects</h2>
-<p>A feedback effect remembers the picture it made a moment ago and mixes it into the next one. That is how trails, echoes and tunnels are made. Trails and Hue Feedback are the older ones, and Time Echo, Motion Smear, Feedback Transform and Accumulate came later.</p>
-<p>The half-lives of the newer effects are real seconds, measured from the time between two frames. A trail lasts as long at 30, 60 or 144 frames per second and holds still while the show is paused. Trails and Hue Feedback fade the old way unless Settings, Performance, Feedback has <strong>Trails and Hue Feedback fade by time</strong> switched on (off by default). Feedback pictures hold 8 bit colour, so a slow Trails can stop a few steps above black and leave a faint grey. The newer effects round at random and fade all the way to black.</p>
-<p>The fade by time has two limits. A frame that takes longer than 0.1 seconds counts as 0.1 seconds, so after a hitch a trail stays brighter than the clock says. And at 60 frames per second and below, Trails and Hue Feedback still stop at a faint grey. <strong>Exact fade by time</strong> in the same place (off by default, greyed out while the fade by time is off) removes both for these two effects, but the picture then differs a little from the one without it, which is why it is off. This was measured on a software renderer and not on a graphics card.</p>
-<p><strong>Freeze and Reset.</strong> When a layer or the master has a feedback effect, the effect rack shows <strong>Freeze feedback</strong> and <strong>Reset feedback</strong>. Freeze holds every feedback picture where it is while the live picture is still drawn over it. Reset clears them at once. Freeze is not saved with the show. Both can be mapped to MIDI and OSC (<code>master/feedback-freeze</code> and <code>master/feedback-reset</code>) and appear in the web interface. Freeze does not hold the buffers of shader clips and shader filters, Reset clears those too.</p>
-<p><strong>Memory.</strong> Each feedback effect keeps one picture of the size of its layer. Settings, Performance, Feedback shows how many buffers are in use and how much memory they take. <strong>Feedback budget</strong> (256 MB at the start, at least 64 MB, 0 turns it off) is the most they may use together. When it is used up, a new buffer is made smaller (three quarters, half, down to a quarter of the picture) and the effect still works. If even that does not fit, the effect shows the live picture without trails until memory is free, and the page counts the refused buffers. <strong>Reuse feedback buffers</strong> keeps a released buffer for a few seconds, so that switching an effect off and on does not ask the graphics card for new memory.</p>
-<aside class="note warning"><strong class="note-label">Warning</strong><p>With the default budget a four layer show at 4K output can have feedback buffers that run smaller than the picture. Raise the budget if you have the memory, or lower the layer resolution.</p></aside>
+<p>A feedback effect remembers the picture it made a moment ago and mixes it into the next one. That is how trails, echoes and tunnels are made.</p>
+<h3 id="feedback-freeze"><a class="anchor" href="#feedback-freeze" aria-label="Link">#</a>Freeze and reset</h3>
+<p>When a layer or the master has a feedback effect, the effect rack shows two controls. They work for all feedback effects at once and can be put on MIDI and OSC as <code>master/feedback-freeze</code> and <code>master/feedback-reset</code>.</p>
+<ul><li><strong>Freeze feedback</strong> holds every feedback picture where it is, while the live picture is still drawn over it. It is not saved with the show.</li><li><strong>Reset feedback</strong> clears them at once.</li></ul>
+<h3 id="feedback-time"><a class="anchor" href="#feedback-time" aria-label="Link">#</a>How long a trail lasts</h3>
+<p>A trail lasts as long at 30, 60 or 144 frames per second and holds still while the show is paused. The two oldest effects, Trails and Hue Feedback, count frames instead, unless you switch on Trails and Hue Feedback fade by time in Settings, Performance. A slow Trails can leave a faint grey instead of black. Exact fade by time in the same place removes that, but the picture then differs a little from older shows.</p>
+<h3 id="feedback-memory"><a class="anchor" href="#feedback-memory" aria-label="Link">#</a>Memory</h3>
+<p>Each feedback effect keeps one picture of the size of its layer. Feedback budget in Settings, Performance is the most they may use together: 256 MB at the start, at least 64 MB, 0 turns it off. When it is used up, a new picture is kept smaller and the effect still works. If even that does not fit, the effect shows the live picture without trails.</p>
+<aside class="note warning"><strong class="note-label">Warning</strong><p>With the default budget a show with four layers at 4K can have trails that are smaller than the picture. Raise the budget if you have the memory, or lower the layer resolution.</p></aside>
 <div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Trails</td><td>Keeps the brightest parts of the earlier pictures, so moving things leave a trail.</td><td><strong>Feedback:</strong> How much of the old picture stays. 0 means no trail. <strong>Zoom:</strong> 0.5 is neutral. Above, the trail grows outwards at every frame, below it shrinks to the middle. At most 6 % per frame. <strong>Rotate:</strong> 0.5 is neutral. Turns the trail at every frame, up to about 3 degrees.</td></tr><tr><td>Hue Feedback</td><td>A feedback effect: it keeps the earlier pictures and turns their colours a little at every frame, so trails change colour.</td><td><strong>Feedback:</strong> How much of the old picture stays. 0 means no trail. <strong>Zoom:</strong> 0.5 is neutral. Above, the trail grows outwards, below it shrinks to the middle. <strong>Twist:</strong> 0.5 is neutral. Turns the trail and bends it with a slow wobble. <strong>Hue Drift:</strong> 0.5 is neutral. Turns the colour of the trail at every frame, up to about 10 degrees of hue.</td></tr><tr><td>Time Echo</td><td>A feedback effect: it leaves a fading copy of everything that moved.</td><td><strong>Half-life:</strong> Time the copy needs to fade to half, from 0.04 to 3 seconds. <strong>Distance:</strong> How far the copy is pushed away, up to 10 % of the picture. <strong>Angle:</strong> Direction of the push, one full turn over the slider. <strong>Softness:</strong> Blurs the copy a little.</td></tr><tr><td>Motion Smear</td><td>A feedback effect: it blends the picture slowly towards the new one, so fast motion smears.</td><td><strong>Smear:</strong> Half-life of the smear, from 0.01 to 1.2 seconds. <strong>Slide:</strong> How far the old picture slides, up to 3 % of the picture per frame at 60 frames per second. <strong>Angle:</strong> Direction of the slide, one full turn over the slider. <strong>Detail:</strong> Lets more of the sharp live picture through.</td></tr><tr><td>Feedback Transform</td><td>A feedback effect that makes a tunnel: the old picture is zoomed, turned and slid at every frame.</td><td><strong>Half-life:</strong> Time the trails need to fade to half, from 0.05 to 4 seconds. <strong>Zoom:</strong> 0.5 is neutral. Above, the trails grow outwards, below they shrink to the middle. A kick adds a small zoom. <strong>Rotate:</strong> 0.5 is neutral. Turns the trails. <strong>Drift:</strong> 0.5 is neutral. Slides the trails along a direction that turns slowly.</td></tr><tr><td>Accumulate</td><td>A feedback effect that collects light over time, like a long photograph.</td><td><strong>Exposure:</strong> Length of the window, from 0.1 to 10 seconds. <strong>Mode:</strong> Three equal parts: average, keep the brightest, and expose (builds up and can reach white). <strong>Gain:</strong> Makes the picture up to three times brighter before it is collected. <strong>Kick Flush:</strong> How strongly a kick wipes what was collected. 0 means never.</td></tr></tbody></table></div>
 <h2 id="vibrance-mask-slit"><a class="anchor" href="#vibrance-mask-slit" aria-label="Link">#</a>Vibrance, Channel Mask and Slit Scan</h2>
-<p>Three effects at the end of the Effects list in the Library work a little differently from the rest.</p>
-<p>Vibrance adds colour where there is little and leaves strong colours alone, so a picture gets livelier without turning garish. The Saturation of the master changes all colours by the same amount, Vibrance does not. Channel Mask cuts the picture by its own values. What is cut becomes transparent: the layers below show through, and on the lowest layer or in the master chain it shows as black. It cuts with the picture it sits on and does not load a second picture, so it is not the Mask effect of Resolume.</p>
-<p>Slit Scan scrolls whole pixels, so the picture stays sharp and the distance after one second is the same at 30, 60 or 144 frames per second. It holds still while the show is paused, starts black and fills with the first seconds of the show. Like the feedback effects it keeps one picture per slot, follows the Feedback budget, stops with Freeze feedback and starts again with Reset feedback. If the budget has no room for the picture, the effect shows the live picture instead. If the budget makes the picture smaller, the scroll is no longer exact and the streaks blur quickly: raise the budget or lower the layer resolution. At the start budget the picture has the full size at 1080p and at 4K (one picture takes 31.6 MiB at 4K). This was checked on a software renderer, not on a graphics card.</p>
+<p>Vibrance adds colour where there is little and leaves strong colours alone, so a picture gets livelier without turning garish.</p>
+<p>Channel Mask cuts the picture by its own values. What is cut becomes transparent, so the layers below show through. On the lowest layer or in the master chain it shows as black.</p>
+<p>Slit Scan scrolls one column of the picture across the screen. It starts black, fills in the first seconds and holds still while the show is paused. Like the feedback effects it keeps one picture per slot and follows the Feedback budget. If the streaks blur quickly, raise that budget or lower the layer resolution.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Vibrance</td><td>Adds colour where there is little and leaves strong colours alone.</td><td><strong>Vibrance:</strong> 0.5 changes nothing, higher adds colour, lower takes it away. <strong>Protect Skin:</strong> 0 treats skin tones like every other colour, 1 leaves them as they are. <strong>Mix:</strong> Blends the result with the picture before it.</td></tr><tr><td>Channel Mask</td><td>Cuts the picture by one of its own values. What is cut becomes transparent.</td><td><strong>Channel:</strong> Five equal parts: Brightness, Red, Green, Blue and Alpha. <strong>Threshold:</strong> Where the cut is. <strong>Softness:</strong> How soft the edge of the cut is. <strong>Invert:</strong> From 0.5 up the kept and the cut part swap.</td></tr><tr><td>Slit Scan</td><td>Reads one column of the picture and scrolls it across the screen, so movement is drawn as a streak.</td><td><strong>Slit:</strong> Where the column (or the row) is read. <strong>Speed:</strong> Scroll speed, from 0.02 to 2 picture widths per second. <strong>Direction:</strong> Four equal parts: left, right, up and down.</td></tr></tbody></table></div>
 <h2 id="chroma-key-edge-mask"><a class="anchor" href="#chroma-key-edge-mask" aria-label="Link">#</a>Chroma Key and Edge Mask</h2>
-<p>Two more effects are at the end of the Effects list in the Library. Both cut the picture they sit on and make what is cut transparent, so the layers below show through, and on the lowest layer or in the master chain it shows as black. Chroma Key judges a colour without its brightness, so a dark and a bright green are cut alike, and a half transparent picture keeps its transparency. It has no spill removal and no clean-up of the edge, so a person in front of a green screen can keep a green fringe. Both effects work with Opacity and Blend like every effect and look the same at every frame rate. They were compared with a calculation of the same formulas on a software renderer (at most 1 level of 255 apart), not on a graphics card.</p>
+<p>Both effects cut the picture they sit on and make what is cut transparent, so the layers below show through.</p>
+<p>Chroma Key takes out a colour, for example the green of a green screen. It judges the colour without its brightness, so a dark and a bright green are cut alike. It does not clean the edge, so a person can keep a green fringe. Raise Softness and Tolerance a little then.</p>
+<p>Edge Mask keeps only the lines of a picture.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Chroma Key</td><td>Cuts one colour out of the picture. What is cut becomes transparent.</td><td><strong>Hue:</strong> The colour to cut, round the colour wheel. 0.33 is green, 0.66 is blue, 0 is red. <strong>Tolerance:</strong> How far from that colour a part may be before it stays. <strong>Softness:</strong> How soft the edge between cut and kept is. <strong>Invert:</strong> Keeps only that colour and cuts the rest.</td></tr><tr><td>Edge Mask</td><td>Keeps the picture only where it has edges. Flat areas become transparent.</td><td><strong>Threshold:</strong> How strong an edge must be to stay. <strong>Softness:</strong> How soft the limit is. <strong>Width:</strong> How far apart the compared points are, from 1 to 6 pixels at 1080p. The width looks the same at other sizes. <strong>Invert:</strong> Keeps everything except the edges.</td></tr></tbody></table></div>
 <h2 id="person-effects"><a class="anchor" href="#person-effects" aria-label="Link">#</a>Person Key and Person Cutout</h2>
-<p>Two effects use the person mask of the person detection, see <a href="live-sources.html#person-detection">Finding people in the camera picture</a>. <strong>Person Key</strong> puts the person on a backdrop or the backdrop on the person. The area outside is not transparent, it is the backdrop. <strong>Person Cutout</strong> makes real transparency: the layer is visible only where the person is, and the layers below show through everywhere else. Person detection is experimental and off by default. While it is off, both effects let the picture pass unchanged. The mask follows the camera picture, so use them on an unscaled camera layer, and expect the mask to be up to about a fifth of a second old.</p>
+<p>Two effects use the mask of the person detection, see <a href="live-sources.html#person-detection">Finding people in the camera picture</a>. Without person detection both let the picture pass unchanged.</p>
+<ul><li><strong>Person Key</strong> puts the person on a backdrop or the backdrop on the person. The area outside is not transparent, it is the backdrop.</li><li><strong>Person Cutout</strong> makes real transparency. The layer is visible only where the person is, and the layers below show through everywhere else.</li></ul>
+<p>Use them on an unscaled camera layer, because the mask follows the camera picture. It can be up to about a fifth of a second late.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Person Key</td><td>Uses the person mask of the person detection to keep, replace or outline the person. It needs person detection to be on; otherwise the picture passes unchanged.</td><td><strong>Mode:</strong> Four equal parts: the picture only where the person is, the picture only where the person is not, the person as a flat colour, and the outline of the person. <strong>Softness:</strong> Softness of the mask edge. In the outline mode it also sets the width of the line. <strong>Backdrop:</strong> From black (0) to a dark tint of the colour (1) for the area that is not shown. The area is not transparent. <strong>Color:</strong> The tint, chosen round the colour wheel. It colours the backdrop, the flat person and the outline.</td></tr><tr><td>Person Cutout</td><td>Keeps the layer only where the person is. Everywhere else it becomes transparent, so the layers below show through. It needs person detection to be on.</td><td><strong>Softness:</strong> Softness of the edge of the cut. <strong>Invert:</strong> Shows the layer everywhere except where the person is.</td></tr></tbody></table></div>
 <aside class="note note"><strong class="note-label">Note</strong><p>Both effects were tried with computer-made pictures and software rendering only, not with a real camera, real stage lights or a graphics card.</p></aside>
 <h2 id="transform-effects"><a class="anchor" href="#transform-effects" aria-label="Link">#</a>Transform effects</h2>
 <p>Transform, Slice Transform and Smooth Transform move the picture instead of recolouring it. They are the same transform that a clip, a layer, a group and the master have, put into an effect slot, so you can place it anywhere in the chain, for example before a feedback effect. <a href="layers.html#transform">Moving, scaling and turning pictures</a> describes the values, the fit modes and the gizmo, and the file <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/TRANSFORM.md" target="_blank" rel="noopener noreferrer">docs/TRANSFORM.md</a> of the project has the details.</p>
 <p>They show fields with real values in place of sliders from 0 to 1, and they have no Opacity, no Blend and no row for the music reaction. The values have no MIDI or OSC targets. A transform that sits at its neutral values draws nothing and costs nothing. Every value that is not neutral costs one more picture pass.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Values</th></tr></thead><tbody><tr><td>Transform</td><td>Moves, scales and turns the picture at this place in the chain.</td><td><strong>Position X</strong> and <strong>Position Y</strong> run from -200 % to 200 % of the picture, and positive Y moves up. <strong>Scale</strong> runs from 0.05 to 8 (with Link scale off there are Scale X and Scale Y). <strong>Rotation</strong> runs from -360 to 360 degrees. <strong>Anchor X</strong> and <strong>Anchor Y</strong> (0 to 1) set the point it turns and scales round. These are fields with real values, not sliders from 0 to 1.</td></tr><tr><td>Slice Transform</td><td>Puts the picture at this place in the chain into the rectangle of one slice of an output.</td><td><strong>Slice</strong> chooses the slice, listed as Output 1 / Slice name. <strong>Fit mode</strong> is Fit, Fill, Stretch or Original size. Below them are the same fields as in Transform.</td></tr><tr><td>Smooth Transform</td><td>The Transform effect with a delay: the picture glides to the values instead of jumping.</td><td><strong>Glide:</strong> <strong>Glide</strong> is the half-life of the glide, from 0 to 4 seconds (4 seconds times the square of the slider): 0 follows at once, 0.25 is 0.25 seconds, 0.5 is 1 second and 1 is 4 seconds. Below it are the same fields as in Transform.</td></tr></tbody></table></div>
+<ul><li>Slice Transform works on one slice, on several slices of an output (with B and S per slice) or on the whole output, and has four mirror modes and the modes Mask and Inverted mask.</li></ul>
 <h2 id="strokes-effect"><a class="anchor" href="#strokes-effect" aria-label="Link">#</a>Strokes</h2>
 <p>Strokes repaints the picture with short brush strokes, like a quick painting. The strokes follow the edges of the picture, so outlines stay readable.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Control</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Brush Size</td><td>How wide a stroke is</td></tr><tr><td>Stroke Length</td><td>How long a stroke is drawn along the edges</td></tr><tr><td>Direction</td><td>The angle of the strokes in flat areas, where the picture has no edge to follow</td></tr><tr><td>Detail</td><td>How much of the fine structure of the picture shows through the strokes</td></tr></tbody></table></div>
@@ -352,27 +436,51 @@
 <p>Mask Blend cuts the picture with a black and white image. White keeps the picture, black makes it see-through and grey lets it shine through in part. Put the images into the folder <code>masks</code> of the data folder (PNG or JPEG, up to 16 MB each). The button Masks folder under the sliders opens it, and the list next to it chooses the image.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Control</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Amount</td><td>How strongly the image cuts. At zero nothing is cut</td></tr><tr><td>Invert</td><td>Swaps black and white</td></tr><tr><td>Softness</td><td>Blurs the edge of the mask</td></tr><tr><td>Scale</td><td>Makes the mask smaller or larger around the middle of the picture. At 0.50 it fills the picture, and outside a smaller mask the picture is cut away</td></tr></tbody></table></div>
 <p>The image is saved by its file name. On another computer the file has to be in the masks folder there too. Until it is, the effect shows This image is not in the masks folder and lets the picture through. To use another layer as the mask instead of an image, see <a href="layers.html#layer-mask">Masking the layers below</a>.</p>
+<h2 id="text-effect"><a class="anchor" href="#text-effect" aria-label="Link">#</a>The Text effect</h2>
+<ul><li>The Text effect animates per character, word or line, from the start, the end, the middle or in random order, with a delay between the parts, and has Spin in, Zoom in, Drop in and Rotation.</li></ul>
+<h2 id="motion-mask"><a class="anchor" href="#motion-mask" aria-label="Link">#</a>Motion Mask and Beat Stutter</h2>
+<ul><li>Motion Mask learns the still background and keeps only what moves. Learn sets how fast it follows changes, Show mask shows the mask in black and white.</li><li>Beat Stutter repeats single frames; it does not repeat a stretch of the video.</li></ul>
 <h2 id="depth-effects"><a class="anchor" href="#depth-effects" aria-label="Link">#</a>Depth effects</h2>
-<p>Depth Blur, Depth Fog, Depth Displace, Depth Mask and Depth View use how far away each part of the picture is. NyrexVJ works that out from the flat picture with a small AI model, MiDaS v2.1 small. It is experimental and off by default. While it is off, the five effects let the picture through unchanged.</p>
-<p>To switch it on, open Settings, Performance, Depth for effects and tick Work out depth for the depth effects (experimental). The model file is not part of NyrexVJ. It is 64 MB and has the MIT licence. The page shows its source, licence and size, and nothing is downloaded until you tick I agree that NyrexVJ connects to github.com once to download this file and press Download the model. NyrexVJ then checks the size and a fixed checksum and does not use a file that does not match. Nothing from your computer is sent.</p>
+<p>The effects whose name begins with Depth use how far away each part of the picture is. NyrexVJ works that out from the flat picture with a small AI model, MiDaS v2.1 small. It is experimental and off by default. While it is off, these effects let the picture through unchanged.</p>
+<ol><li>Open Settings, Performance, Depth for effects and tick Work out depth for the depth effects (experimental).</li><li>The model is not part of NyrexVJ, it has 64 MB and the MIT licence. Tick I agree that NyrexVJ connects to github.com once to download this file.</li><li>Press Download the model. NyrexVJ checks the size and a fixed checksum and refuses a file that does not match. Nothing from your computer is sent.</li><li>Put one of the effects on a layer.</li></ol>
 <div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Depth Blur</td><td>Keeps one distance sharp and blurs what lies in front of it or behind it. Focus is the sharp distance, Range how deep the sharp zone is, Amount how strong the blur gets, Quality how smooth it is</td></tr><tr><td>Depth Fog</td><td>Lays a fog over the parts that are far away. Distance sets where the fog starts, Density how thick it gets, Hue and Brightness its colour</td></tr><tr><td>Depth Displace</td><td>Shifts near and far parts in different directions, which gives a flat picture a little room. Amount is the strength, Direction the angle, Center the distance that stays in place, Smooth how soft the shift is</td></tr><tr><td>Depth Mask</td><td>Keeps only the parts between two distances and makes the rest see-through. Near and Far set the two distances, Softness the edge, Invert swaps inside and outside</td></tr><tr><td>Depth View</td><td>Shows the depth itself, near in light and far in dark. Contrast spreads it, Colors turns the grey into a colour scale, Mix blends it with the picture</td></tr><tr><td>Depth Pixelation</td><td>Pixelates near and far parts with different cell sizes. Cells Near and Cells Far set the two sizes, Center where near turns into far, Smooth how soft the depth is taken</td></tr><tr><td>Depth Shift</td><td>Shifts the picture by its depth, with an optional colour split. Amount is the strength, Direction the angle, Split the distance that stays still, Colour Split pulls red and blue apart</td></tr></tbody></table></div>
-<ul><li>The depth is relative. The nearest part of each picture is 1 and the farthest is 0, so the same distance can get another value when something comes closer to the camera.</li><li>The model runs on the processor in its own thread, on a copy of 256 x 256 pixels. On the 2-core test computer one depth picture took about 0.46 seconds. Depth pictures per second (1 to 30, 5 at first) sets how often it tries; between two depth pictures the last one stays, so a fast mover trails behind. The page shows how long the last depth picture took.</li><li>There is one depth picture at a time. With depth effects on several layers, the picture of the first one that is drawn is used for all of them, so put them on one layer or on the master.</li></ul>
+<ul><li>The depth is relative. The nearest part of each picture is 1 and the farthest is 0, so the same distance can get another value when something comes closer to the camera.</li><li>Depth pictures per second (1 to 30, 5 at first) sets how often a new one is made. Until then the last one stays, so something fast trails behind.</li><li>The model runs on the processor in its own thread, on a copy of 256 x 256 pixels. The page shows how long the last depth picture took. On a test computer with 2 cores it was about 0.46 seconds.</li><li>There is one depth picture for all. With depth effects on several layers the first one that is drawn decides, so put them on one layer or on the master.</li></ul>
 <aside class="note note"><strong class="note-label">Note</strong><p>The depth effects were tried only with computer-made pictures and a software renderer on one Linux computer. They were not tried on a graphics card, on Windows, with a camera or in an offline render, and how good the depth looks in a show is not known.</p></aside>
+<h2 id="effects-more"><a class="anchor" href="#effects-more" aria-label="Link">#</a>The other effects</h2>
+<p>The tables above explain the older effects slider by slider. The effects here came later, most of them with 0.128, 0.129 and 0.131. Each row says what the effect does and names its sliders. All sliders run from 0 to 1, and a slider with Beat or Kick in its name adds movement on the beat.</p>
+<h3 id="fx-neon"><a class="anchor" href="#fx-neon" aria-label="Link">#</a>Neon, light and glow</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Neon Bloom</td><td>The soft, wide glow of neon footage. Best as the last effect of the master or on one layer.</td><td>Threshold, Radius, Intensity, Tint, Saturation, Streaks, Beat Pulse</td></tr><tr><td>Audio Bloom</td><td>A glow that grows with the music.</td><td>Amount, Radius, Threshold, Tint</td></tr><tr><td>Neon Contour</td><td>Draws the outlines as neon lines whose colour can run.</td><td>Threshold, Thickness, Glow, Hue, Hue Speed, Beat Flash, Keep Image, Saturation</td></tr><tr><td>Reactor Glow</td><td>A warm, flickering glow that pumps with the kick.</td><td>Threshold, Intensity, Radius, Warmth, Kick Pulse, Flicker</td></tr><tr><td>Laser Grid</td><td>Lays a grid of laser lines that runs to a horizon over the picture.</td><td>Density, Speed, Hue, Width, Horizon, Glow, Beat Flash</td></tr><tr><td>Light Sweep</td><td>A band of light that wanders over the picture, in time with the beat if you like.</td><td>Angle, Speed, Width, Intensity, Hue, Beat Sync</td></tr><tr><td>Eclipse Ring</td><td>A dark disc with a glowing ring in front of the picture.</td><td>Size, Glow, Darkness, Color</td></tr><tr><td>SearchLight</td><td>Dark picture with search lights that wander over it.</td><td>Count, Size, Speed, Darkness, Softness, Tint</td></tr><tr><td>Lens Flare</td><td>Lens reflections that start at the bright parts.</td><td>Intensity, Threshold, Ghosts, Tint, Streak</td></tr><tr><td>Bokeh</td><td>Blur with round light spots, like a wide open lens.</td><td>Size, Highlights, Threshold, Mix</td></tr><tr><td>Sparkle</td><td>Small stars twinkle on the bright parts.</td><td>Amount, Threshold, Size, Speed, Hue</td></tr><tr><td>Haze</td><td>Glowing haze that lies in the lower part of the picture.</td><td>Amount, Height, Colour, Glow</td></tr><tr><td>Hologram</td><td>Turns the picture into a flickering blue hologram.</td><td>Hue, Scan Lines, Flicker, Jitter, Edge Glow, See-through, Noise</td></tr><tr><td>Sci-Fi HUD</td><td>Rings, scales and crosshair of a control display over the picture.</td><td>Size, Hue, Rings, Ticks, Data Bars, Crosshair, Spin, Opacity</td></tr></tbody></table></div>
+<h3 id="fx-break"><a class="anchor" href="#fx-break" aria-label="Link">#</a>Glitch, slices and blocks</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Glitch Riot</td><td>Strong glitch from blocks, colour flips and lines, with a burst on the beat.</td><td>Amount, Block Size, Rate, RGB Split, Colour Flip, Scan Lines, Beat Burst, Noise</td></tr><tr><td>Meltdown</td><td>Blocks slip and burn out, more with every beat.</td><td>Chaos, Blocks, Color Burn, Beat</td></tr><tr><td>Bit Crush</td><td>Few pixels and few colours, like an old computer.</td><td>Resolution, Colors, Jitter, Beat</td></tr><tr><td>Block Blur</td><td>Blurs the picture block by block.</td><td>Block Size, Blur, Edges, Beat</td></tr><tr><td>Datamosh</td><td>Smears moving parts like a broken video file.</td><td>Hold, Block Size, Drift, Beat Reset</td></tr><tr><td>Pixel Sort</td><td>Sorts bright pixels into streaks.</td><td>Threshold, Length, Direction, Reverse</td></tr><tr><td>Beat Drops</td><td>Drops hit the picture on the beat and make rings.</td><td>Amount, Drops, Size, Speed</td></tr><tr><td>Snake Slices</td><td>Strips crawl through the picture like a snake.</td><td>Slices, Length, Speed, Gap</td></tr><tr><td>Frame Slices</td><td>Nested frames that turn against each other.</td><td>Frames, Shrink, Spin, Beat Push</td></tr><tr><td>Melt</td><td>The picture runs down like wax.</td><td>Amount, Drip, Speed, Shine</td></tr><tr><td>Prism Shards</td><td>Shards that shift the picture and split its colours.</td><td>Shards, Offset, Rotation, Rainbow, Beat Shuffle, Mix</td></tr><tr><td>Shattered Pane</td><td>A broken pane of glass whose pieces shift with the kick.</td><td>Cells, Offset, Edge Glow, Shift, Beat Kick</td></tr><tr><td>Static</td><td>Noise and rolling lines of a television without signal.</td><td>Amount, Size, Roll, Mono</td></tr><tr><td>Interlace</td><td>Lines and offset of an old interlaced picture.</td><td>Lines, Offset, Darkness, Speed</td></tr><tr><td>Rolling Shutter</td><td>Bends the picture like a shaking phone camera.</td><td>Amount, Speed, Shake, Beat Push</td></tr><tr><td>Delay RGB</td><td>Red, green and blue each leave a trail of their own length.</td><td>Red, Green, Blue, Mix</td></tr><tr><td>UV Offset</td><td>Moves the whole picture or one colour channel.</td><td>Position X, Position Y, Channel, Amount</td></tr></tbody></table></div>
+<h3 id="fx-tiles"><a class="anchor" href="#fx-tiles" aria-label="Link">#</a>Tiles, mosaics and kaleidoscopes</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Fractal Kaleido</td><td>A kaleidoscope that folds into itself again and again.</td><td>Folds, Zoom, Rotation, Speed, Offset, Beat Push</td></tr><tr><td>Bendoscope</td><td>A round kaleidoscope with bent wedges.</td><td>Segments, Twist, Rotation, Zoom, Spin</td></tr><tr><td>Circles</td><td>Cuts the picture into rings that turn against each other.</td><td>Rings, Gap, Center X, Center Y, Spin</td></tr><tr><td>Grid Cloner</td><td>A grid of copies that can swap places on the beat.</td><td>Count, Gap, Zoom, Rotation, Offset, Beat Shuffle</td></tr><tr><td>Linear Cloner</td><td>Copies in a row.</td><td>Count, Spacing, Size, Angle, Scroll</td></tr><tr><td>Radial Cloner</td><td>Copies in a ring.</td><td>Count, Radius, Size, Spin, Face Centre</td></tr><tr><td>Triangle Mosaic</td><td>Mosaic of triangles.</td><td>Size, Edges, Beat Pulse</td></tr><tr><td>Image Mosaic</td><td>Mosaic of small pictures from the masks folder.</td><td>Tiles, Tint, Gap, Variation</td></tr><tr><td>Split Flap</td><td>Flaps turn like on an old departure board.</td><td>Columns, Rows, Flip Every, Shading</td></tr><tr><td>LED Screen</td><td>Shows the picture as a wall of LED dots.</td><td>Pitch, Dot Size, Gap Darkness, Glow</td></tr><tr><td>Hex Bevel Pixels</td><td>Hexagon tiles with a lit edge.</td><td>Size, Bevel, Light Angle, Gap, Beat Flash</td></tr><tr><td>ASCII</td><td>Draws the picture with letters and signs.</td><td>Size, Colour, Contrast, Background</td></tr><tr><td>Droste Spiral</td><td>The picture winds into itself in an endless spiral.</td><td>Zoom, Speed, Twist, Repeat, Rotation</td></tr><tr><td>Tiny Planet</td><td>Bends the picture into a small planet.</td><td>Zoom, Spin, Center, Twist, Beat Push</td></tr><tr><td>Echo Zoom Burst</td><td>Copies shoot towards you with the kick.</td><td>Echoes, Zoom, Decay, Spin, Hue Shift, Beat Kick</td></tr></tbody></table></div>
+<h3 id="fx-warp"><a class="anchor" href="#fx-warp" aria-label="Link">#</a>Bending and pushing</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Suckr</td><td>Pulls the picture into a point.</td><td>Strength, Radius, Center X, Center Y, Twist, Beat Pulse</td></tr><tr><td>Bulge Pinch</td><td>A bump or a dent in the picture.</td><td>Amount, Radius, Position X, Position Y, Beat Push</td></tr><tr><td>Blow</td><td>Keeps the middle and smears it outwards to the edges.</td><td>Amount, Direction, Beat Push</td></tr><tr><td>Goo</td><td>The picture flows like slime.</td><td>Strength, Speed, Size, Detail</td></tr><tr><td>Twist</td><td>Twists the picture round its long axis.</td><td>Amount, Axis, Speed, Beat Push</td></tr><tr><td>Kick Shockwave</td><td>A pressure wave with every kick.</td><td>Strength, Width, Speed, Colour Split, Center X, Center Y</td></tr><tr><td>Flag Wave</td><td>The picture hangs on a pole and waves in the wind.</td><td>Amount, Waves, Speed, Shading, Pole</td></tr><tr><td>Reeded Glass</td><td>Behind ribbed glass.</td><td>Ribs, Refraction, Blur, Highlight, Angle</td></tr><tr><td>Rain Glass</td><td>Behind a pane with running raindrops.</td><td>Drops, Size, Speed, Refraction, Fog, Shine</td></tr><tr><td>Displace Map</td><td>Shifts the picture by a picture from the masks folder.</td><td>Amount, Direction, Scale, Scroll</td></tr><tr><td>Keystone</td><td>Moves the four corners by themselves.</td><td>Top Left X, Top Left Y, Top Right X, Top Right Y, Bottom Left X, Bottom Left Y, Bottom Right X, Bottom Right Y</td></tr><tr><td>Bounce</td><td>The picture bounces off the edges like an old screen saver.</td><td>Size, Speed, Colour Change, Trail</td></tr></tbody></table></div>
+<h3 id="fx-3dmore"><a class="anchor" href="#fx-3dmore" aria-label="Link">#</a>More 3D shapes and rooms</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Cube Screen 3D</td><td>The picture on a turning cube with a backdrop.</td><td>Size, Speed, Tilt, Distance, Glow, Beat Kick, Backdrop</td></tr><tr><td>Sphere Screen 3D</td><td>The picture on a ball.</td><td>Size, Speed, Tilt, Glow, Backdrop, Beat Push</td></tr><tr><td>Torus Screen 3D</td><td>The picture on a ring.</td><td>Size, Speed, Tilt, Repeat, Glow, Backdrop</td></tr><tr><td>Twisted Pillar 3D</td><td>The picture round a twisted pillar.</td><td>Twist, Speed, Width, Glow, Backdrop</td></tr><tr><td>Video Wall 3D</td><td>A wall of many small screens.</td><td>Cells, Tilt, Gap, Flicker, Hue Shift, Beat Flash</td></tr><tr><td>Screen Tunnel 3D</td><td>You fly through frames that show the picture.</td><td>Speed, Size, Gap, Glow, Fog, Twist</td></tr><tr><td>Square Tunnel Map</td><td>A tunnel with edges, the picture on its walls.</td><td>Depth, Speed, Rotation, Sides, Fog, Beat Jump</td></tr><tr><td>Vortex Funnel 3D</td><td>The picture swirls down a funnel.</td><td>Twist, Speed, Depth, Repeat, Glow, Beat Push</td></tr><tr><td>Hologram Stage 3D</td><td>A tilted hologram over a stage.</td><td>Hue, Scan Lines, Flicker, Tilt, Glow, Jitter</td></tr><tr><td>Mirror Ball 3D</td><td>A mirror ball that throws the picture around.</td><td>Size, Facets, Spin, Spots, Shine, Beat Flash</td></tr><tr><td>Mirror Floor 3D</td><td>The picture stands on a shiny floor.</td><td>Size, Tilt, Reflection, Horizon, Glow, Spin</td></tr><tr><td>Water Mirror 3D</td><td>The picture stands over water.</td><td>Horizon, Ripple, Speed, Reflection, Tint</td></tr><tr><td>Voxel City 3D</td><td>Bright parts become towers of a city.</td><td>Height, Size, Tilt, Rotation, Glow, Beat Push</td></tr><tr><td>Voxelize</td><td>The picture made of cubes with light from the side.</td><td>Size, Depth, Light Angle, Edges, Beat Push, Colour Steps</td></tr><tr><td>Luma Mesh 3D</td><td>A net whose height follows the brightness.</td><td>Height, Density, Tilt, Spin, Glow, Keep Image</td></tr><tr><td>Luma Waves</td><td>Lines whose height follows the brightness.</td><td>Height, Lines, Tilt, Thickness, Keep Image, Speed</td></tr><tr><td>Point Cloud 3D</td><td>The picture as a cloud of points in space.</td><td>Density, Depth, Spin, Tilt, Size, Beat Push, Glow</td></tr><tr><td>Point Grid</td><td>A grid of points with depth.</td><td>Density, Size, Depth, Tilt, Spin, Keep Image</td></tr><tr><td>Pixels In Space</td><td>Blocks float in space, higher where it is bright.</td><td>Size, Height, Tilt, Spin, Light Angle, Gap</td></tr><tr><td>Pixel Explode 3D</td><td>Blocks fly apart with the kick.</td><td>Blocks, Explode, Depth, Spin, Beat Kick, Gap</td></tr><tr><td>Shard Burst 3D</td><td>Shards fly towards you with the kick.</td><td>Shards, Explode, Spin, Depth, Beat Kick, Edge Glow</td></tr><tr><td>Flip Tiles 3D</td><td>Tiles turn round in a wave.</td><td>Cells, Rotation, Speed, Spread, Beat Flash, Depth</td></tr><tr><td>Cube Tiles</td><td>Many small turning cubes.</td><td>Count, Zoom, Tilt X, Tilt Y, Spin, Beat Shuffle</td></tr><tr><td>Fragment</td><td>Turning copies of the picture in space.</td><td>Copies, Radius, Size, Tilt, Spin</td></tr><tr><td>Iterate</td><td>Copies one behind the other, each a bit smaller and turned.</td><td>Copies, Zoom, Rotate, Position X, Position Y, Fade</td></tr><tr><td>Layer Dive 3D</td><td>You dive through copies of the picture.</td><td>Layers, Speed, Spread, Fade, Spin, Beat Push</td></tr><tr><td>Slice Depth 3D</td><td>Strips stand at different depths.</td><td>Slices, Depth, Speed, Tilt, Beat Kick, Colour Split</td></tr><tr><td>Accordion Fold 3D</td><td>The picture folds like an accordion.</td><td>Folds, Angle, Speed, Shadows, Beat Push</td></tr><tr><td>Ribbon Twist 3D</td><td>The picture on a twisting ribbon.</td><td>Twist, Speed, Width, Shine, Backdrop, Beat Push</td></tr><tr><td>Cloth Wave 3D</td><td>The picture on moving cloth.</td><td>Amount, Frequency, Speed, Light, Tilt, Beat Push</td></tr><tr><td>Crystal Prism 3D</td><td>A turning prism that splits the picture into colours.</td><td>Size, Refraction, Dispersion, Spin, Shine, Beat Push</td></tr><tr><td>Glass Orbs 3D</td><td>Several glass balls float in front of the picture.</td><td>Count, Size, Refraction, Speed, Shine, Beat Push</td></tr><tr><td>Spike Sphere</td><td>A ball with spikes made of the picture.</td><td>Size, Spikes, Length, Spin</td></tr><tr><td>Sphere Dots 3D</td><td>Every dot of the picture is a small lit ball.</td><td>Size, Light Angle, Shine, Gap, Beat Pulse</td></tr><tr><td>Anaglyph Depth 3D</td><td>Red and cyan picture for paper 3D glasses.</td><td>Depth, Offset, Mono, Beat Push, Contrast</td></tr></tbody></table></div>
+<h3 id="fx-colourmore"><a class="anchor" href="#fx-colourmore" aria-label="Link">#</a>Colour and drawing styles</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Colorize</td><td>Paints the picture in one colour.</td><td>Hue, Saturation, Mix</td></tr><tr><td>Colour Pass</td><td>Keeps one colour and makes the rest grey.</td><td>Hue, Tolerance, Softness, Invert</td></tr><tr><td>Recolour</td><td>Maps the picture to one of eight palettes and can run through them.</td><td>Palette, Cycle, Speed, Contrast, Mix</td></tr><tr><td>Add Subtract</td><td>Adds or takes away red, green and blue.</td><td>Red, Green, Blue, Mix</td></tr><tr><td>Temperature</td><td>Warmer or colder light.</td><td>Warmth, Tint, Strength</td></tr><tr><td>Colour Match</td><td>Takes over the colours of a picture from the masks folder.</td><td>Strength, Contrast Match, Keep Brightness</td></tr><tr><td>Heat</td><td>False colours like a thermal camera.</td><td>Contrast, Offset, Mix</td></tr><tr><td>Night Vision</td><td>Green picture of a night vision device.</td><td>Gain, Noise, Scanlines, Vignette</td></tr><tr><td>X-Ray</td><td>Inverted, bluish picture like an X-ray.</td><td>Contrast, Hue, Edges, Mix</td></tr><tr><td>Old Film</td><td>Scratches, dust and sepia.</td><td>Scratches, Dust, Flicker, Sepia, Jitter, Vignette</td></tr><tr><td>Cartoon</td><td>Few colours with dark outlines.</td><td>Levels, Edges, Edge Width, Saturation</td></tr><tr><td>Watercolour</td><td>Runs like watercolour on paper.</td><td>Flow, Edges, Paper, Bleed</td></tr><tr><td>Crosshatch</td><td>Drawn with a pen in crossed lines.</td><td>Spacing, Line Width, Colour, Paper</td></tr><tr><td>Kuwahara</td><td>Smooth areas like an oil painting.</td><td>Size, Mix</td></tr><tr><td>Emboss</td><td>Raised picture as if pressed into metal.</td><td>Strength, Angle, Colour, Mix</td></tr><tr><td>Dilate</td><td>Bright or dark parts grow.</td><td>Size, Mode, Mix</td></tr><tr><td>Pixel High Pass</td><td>Keeps only fine detail.</td><td>Red, Green, Blue, Gain, Mix</td></tr><tr><td>Snow</td><td>Snow falls over the picture.</td><td>Density, Size, Speed, Keep Image, Sway</td></tr><tr><td>Warp Stars</td><td>Stars fly past, faster with the kick.</td><td>Speed, Density, Zoom, Mix, Kick Pulse</td></tr></tbody></table></div>
+<h3 id="fx-masks"><a class="anchor" href="#fx-masks" aria-label="Link">#</a>Masks, frames and transparency</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Soft Crop</td><td>Cuts the edges off, with a soft border if you like.</td><td>Left, Right, Top, Bottom, Softness, Roundness</td></tr><tr><td>Shape Mask</td><td>Keeps only a circle, star or another shape.</td><td>Shape, Size, Softness, Position X, Position Y, Width, Angle, Invert</td></tr><tr><td>Wipe Mask</td><td>Uncovers the picture bit by bit.</td><td>Progress, Shape, Softness, Angle, Beat Sync, Invert</td></tr><tr><td>Letterbox</td><td>Black bars for another picture format.</td><td>Aspect, Position, Softness, Vertical</td></tr><tr><td>Frame</td><td>A glowing frame with a light that runs round.</td><td>Thickness, Margin, Roundness, Hue, Brightness, Light Run, Light Speed</td></tr><tr><td>Edge Blur</td><td>Sharp in the middle, blurred at the edge.</td><td>Amount, Focus Size, Shape, Darken</td></tr><tr><td>Drop Shadow</td><td>A shadow behind a cut out picture.</td><td>Distance, Angle, Softness, Darkness</td></tr><tr><td>Long Shadow</td><td>A long hard shadow, good for logos.</td><td>Length, Angle, Darkness, Fade</td></tr><tr><td>Alpha Outline</td><td>An outline round a cut out picture.</td><td>Width, Hue, Brightness, Only Outline</td></tr><tr><td>Alpha Glow</td><td>A glow round a cut out picture.</td><td>Size, Intensity, Hue, Saturation</td></tr><tr><td>Alpha Feather</td><td>Makes the edge of a cut out picture soft.</td><td>Softness, Shrink</td></tr><tr><td>Depth Field</td><td>Keeps the parts at one distance and makes the rest grey or lets them glow. Needs <a href="effects.html#depth-effects">Depth for effects</a>.</td><td>Mode, Distance, Thickness, Darkness, Glow, Hue, Invert</td></tr></tbody></table></div>
+<h3 id="fx-time"><a class="anchor" href="#fx-time" aria-label="Link">#</a>Time and safety</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Effect</th><th scope="col">What it does</th><th scope="col">Sliders</th></tr></thead><tbody><tr><td>Freeze</td><td>Holds the whole picture or blocks of it.</td><td>Amount, Block Size, Rate</td></tr><tr><td>Stop Motion</td><td>Fewer pictures per second, on the beat if you like.</td><td>Rate, Beat Sync, Jitter</td></tr><tr><td>Slice Delay</td><td>Strips of the picture arrive later and later.</td><td>Slices, Decay, Direction</td></tr><tr><td>Beat Stutter</td><td>Repeats single pictures in a grid on the beat.</td><td>Grid, Hold, Every Bar</td></tr><tr><td>Flash Guard</td><td>Limits fast changes, brightness and red flashes. Put it last in the master chain.</td><td>Max Change, Max Brightness, Red Flash Limit</td></tr><tr><td>Guide Grid</td><td>Grid, safe area and centre to set things up.</td><td>Grid, Safe Area, Centre, Circle, Brightness, Hue</td></tr></tbody></table></div>
 <h2 id="effect-flow"><a class="anchor" href="#effect-flow" aria-label="Link">#</a>Optical flow and flow effects</h2>
-<p>No effect in the list measures the motion of a video. <strong>Flow Displace</strong> pushes the picture round with a noise field that moves by itself and does not follow the motion in the picture. Optical flow, which measures how a video moves between two frames, is a setting for videos and not an effect. It can draw the pictures in between, add motion blur or show the measured motion, it is experimental and off by default, and it is described in <a href="video.html#video-flow">Smoother motion with optical flow</a>.</p>
+<p>Two things have flow in their name, and they do different jobs:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Name</th><th scope="col">What it is</th></tr></thead><tbody><tr><td>Flow Displace</td><td>An effect. It pushes the picture round with a noise field that moves by itself. It does not follow the motion in the picture</td></tr><tr><td>Optical flow</td><td>A setting for videos. It measures how a video moves between two frames, and it can draw the pictures in between, add motion blur or show the motion. It is experimental and off by default, see <a href="video.html#video-flow">Smoother motion with optical flow</a></td></tr></tbody></table></div>
+<p>No effect in the list measures the motion of a video.</p>
 <h2 id="own-effects"><a class="anchor" href="#own-effects" aria-label="Link">#</a>Your own effects</h2>
-<p>Besides the built-in effects there are effects that you make or install yourself: node effects from the node editor (shown as Node: name) and ISF filters from your shader folder (shown as ISF: name). See <a href="nodes.html">The node effect editor</a> and <a href="shaders.html">Your own shaders</a>. A plugin can add video effects too, see <a href="plugins.html#plugin-effects">Video effects</a>. To keep a set of four effects together, save it as a chain, see <a href="generators.html#effect-chains">Effect chains</a>.</p>
-<nav class="pager" aria-label="Pager"><a class="prev" href="clip-window.html"><small>Previous</small><span>The Clip window</span></a><a class="next" href="library.html"><small>Next</small><span>The Library</span></a></nav>
+<p>Besides the built-in effects there are effects that you make or install yourself: node effects from the node editor (shown as Node: name) and ISF filters from your shader folder (shown as ISF: name). See <a href="nodes.html">The node effect editor</a> and <a href="shaders.html">Your own shaders</a>. A plugin can add video effects too, see <a href="plugins.html#plugin-effects">Video effects</a>. To keep a set of effects together, save it as a chain, see <a href="generators.html#effect-chains">Effect chains</a>.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="modulation.html"><small>Previous</small><span>Macros, LFOs and the beat grid</span></a><a class="next" href="video.html"><small>Next</small><span>Video and image clips</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

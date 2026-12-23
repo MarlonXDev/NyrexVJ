@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Wenn es ruckelt - NyrexVJ-Handbuch</title>
+<meta name="description" content="Ein flüssiges Bild braucht jedes Einzelbild pünktlich: Bei 60 Bildern pro Sekunde sind das 16,7 Millisekunden für alles zusammen. Dauert etwas länger, siehst du es.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/stutter.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/stutter.html" hreflang="en" lang="en">English</a></li></ul></details>
+<nav class="nav" aria-label="Navigation">
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a class="lang" href="../../manual/stutter.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html" aria-current="page">Wenn es ruckelt</a>
+<ul><li><a href="#stutter-now">Jetzt sofort, während der Show</a></li><li><a href="#stutter-where">Liegt es wirklich an NyrexVJ?</a></li><li><a href="#stutter-find">Die Ursache finden</a></li><li><a href="#stutter-vrchat">Einstellungen für eine RTX-Karte neben VRChat</a></li><li><a href="#stutter-later">Was auf Dauer hilft</a></li></ul>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html" aria-current="page">Wenn es ruckelt</a>
+<ul><li><a href="#stutter-now">Jetzt sofort, während der Show</a></li><li><a href="#stutter-where">Liegt es wirklich an NyrexVJ?</a></li><li><a href="#stutter-find">Die Ursache finden</a></li><li><a href="#stutter-vrchat">Einstellungen für eine RTX-Karte neben VRChat</a></li><li><a href="#stutter-later">Was auf Dauer hilft</a></li></ul>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Einstellungen und Hilfe</p>
+<h1>Wenn es ruckelt</h1>
+<p class="meta">Kapitel 51 von 60 &middot; 4 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#stutter-now">Jetzt sofort, während der Show</a><a href="#stutter-where">Liegt es wirklich an NyrexVJ?</a><a href="#stutter-find">Die Ursache finden</a><a href="#stutter-vrchat">Einstellungen für eine RTX-Karte neben VRChat</a><a href="#stutter-later">Was auf Dauer hilft</a></nav>
+<p>Ein flüssiges Bild braucht jedes Einzelbild pünktlich: Bei 60 Bildern pro Sekunde sind das 16,7 Millisekunden für alles zusammen. Dauert etwas länger, siehst du es. Diese Seite hilft dir zuerst mitten in der Show, dann beim Suchen in Ruhe, und nennt Einstellungen für einen PC, auf dem auch VRChat läuft. Der Hintergrund steht unter <a href="performance.html">Leistung</a>. Dazu passen: <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>, <a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>.</p>
+<h2 id="stutter-now"><a class="anchor" href="#stutter-now" aria-label="Link">#</a>Jetzt sofort, während der Show</h2>
+<p>Mach das in dieser Reihenfolge und schau nach jedem Schritt auf die Bildrate in der Statusleiste.</p>
+<ol><li>Stopp die oberste Ebene mit X in der Ebenenleiste oder geh auf eine ruhige Spalte.</li><li>Nimm den Effekt, den du zuletzt dazugetan hast, wieder weg. Sein Knopf B reicht.</li><li>Öffne Einstellungen, Leistung und stell Layer-Auflösung auf Ausgewogen. Den Unterschied sieht kaum jemand, aber die Grafikkarte hat bei Clips und Effekten 44 Prozent weniger zu tun.</li><li>Immer noch zu langsam: Layer-Auflösung auf Leistung.</li><li>Schließ Fenster mit zusätzlichen Bildern: Multiview, Monitore, Scopes, den Bühnen-Simulator, den Clip Creator.</li><li>Beende die Aufnahme, falls eine läuft.</li><li>Schalt in VRChat Spiegel aus, blende Avatare aus und schau auf den Boden.</li></ol>
+<h2 id="stutter-where"><a class="anchor" href="#stutter-where" aria-label="Link">#</a>Liegt es wirklich an NyrexVJ?</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Wo es ruckelt</th><th scope="col">Wer schuld ist</th></tr></thead><tbody><tr><td>Im Fenster Ausgabe, und in der Statusleiste ist die Zahl orange</td><td>NyrexVJ oder die Grafikkarte, lies hier weiter</td></tr><tr><td>NyrexVJ zeigt grüne 60, OBS ruckelt</td><td>OBS. Öffne seine Statistik: Verlorene Bilder beim Rendern heißt Grafikkarte voll, beim Encodieren heißt Encoder, beim Netzwerk heißt Upload</td></tr><tr><td>Auch OBS läuft sauber, nur die Welt ruckelt</td><td>Der Server, die Leitung des Gastes oder VRChat selbst</td></tr><tr><td>Nur ein Bildschirm oder Projektor ruckelt</td><td>Seine Bildwiederholrate ist anders als die des Hauptbildschirms</td></tr><tr><td>Nur ein Clip ruckelt</td><td>Der Clip: ein großes Video, ein schwerer Shader oder eine 3D-Szene</td></tr></tbody></table></div>
+<h2 id="stutter-find"><a class="anchor" href="#stutter-find" aria-label="Link">#</a>Die Ursache finden</h2>
+<ol><li>Öffne Einstellungen, Leistung und schau auf die Tabelle Gemessen. Ist die Zeile GPU hoch, ist die Grafikkarte die Grenze. Ist die Zeile CPU-Arbeit hoch, ist es der Prozessor.</li><li>Drück Messung neu starten, spiel den Moment, der ruckelt, und schau noch einmal hin.</li><li>Bei der Grafikkarte hak Jeden Render-Durchlauf messen an. Die Tabelle darunter nennt den Clip oder Effekt, der am meisten braucht. Nimm den Haken danach wieder weg.</li><li>Beim Prozessor schau dir die Videos an. Die Liste Videos auf derselben Seite zeigt Größe, Codec und wie jedes dekodiert wird.</li></ol>
+<p><strong>Die üblichen Ursachen, die häufigste zuerst</strong></p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Ursache</th><th scope="col">Woran du sie erkennst</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>VRChat nimmt sich die Grafikkarte</td><td>Es läuft sauber, sobald VRChat zu ist</td><td>Die Einstellungen im nächsten Abschnitt, weniger in VRChat</td></tr><tr><td>Ein schwerer Effekt</td><td>Star Burst, Image Terrain, Pixel Smear, Shatter, Light Rays oder Glow auf mehreren Ebenen</td><td>Nimm ihn einmal auf dem Master oder einen leichteren</td></tr><tr><td>Ein schwerer 3D-Clip</td><td>Clips mit 3D im Namen, dazu Mandelbox Fly oder Tesseract</td><td>Nur einen davon gleichzeitig, Layer-Auflösung auf Ausgewogen</td></tr><tr><td>Große Videos</td><td>4K, oder viele Videos auf einmal</td><td>HAP und 1920 x 1080, siehe <a href="video.html#batch-converter">Stapelkonverter</a></td></tr><tr><td>Der Grafikspeicher ist voll</td><td>Es wird mit der Zeit schlimmer, Clips kommen spät</td><td>Speicherbudget, siehe unten. Schließ den Browser</td></tr><tr><td>Aufnahme oder Stream</td><td>Es fing zusammen damit an</td><td>Den Encoder der Grafikkarte, 30 Bilder pro Sekunde</td></tr><tr><td>Programme im Hintergrund</td><td>Kurze Hänger alle paar Sekunden</td><td>Launcher, Updates, Cloud-Abgleich und Overlays schließen</td></tr><tr><td>Der Laptop läuft auf Akku</td><td>Alles ist langsam</td><td>Netzteil, beste Leistung</td></tr><tr><td>Experimentelle Schalter</td><td>Personenerkennung, Tiefe, optischer Fluss oder GPU-Partikel sind an</td><td>Schalt sie für die Show aus</td></tr></tbody></table></div>
+<h2 id="stutter-vrchat"><a class="anchor" href="#stutter-vrchat" aria-label="Link">#</a>Einstellungen für eine RTX-Karte neben VRChat</h2>
+<p>Das sind gute Startwerte für eine Karte der Mittelklasse mit 8 GB, zum Beispiel eine RTX 5060 oder 4060, wenn NyrexVJ, OBS und VRChat auf einem PC laufen. Ändere immer nur eine Sache und beobachte die Bildrate ein paar Minuten.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Wo</th><th scope="col">Einstellung</th><th scope="col">Wert</th></tr></thead><tbody><tr><td>Einstellungen, Ausgabe</td><td>Auflösung</td><td>1920 x 1080</td></tr><tr><td>Einstellungen, Ausgabe</td><td>Bildratenbegrenzung</td><td>60, oder 30, wenn der Stream ohnehin 30 Bilder hat und VRChat die Karte braucht</td></tr><tr><td>Einstellungen, Leistung</td><td>Ziel-Bildrate</td><td>Dieselbe Zahl wie die Begrenzung</td></tr><tr><td>Einstellungen, Leistung</td><td>Layer-Auflösung</td><td>Automatisch, oder Ausgewogen, wenn sie ständig wechselt</td></tr><tr><td>Einstellungen, Leistung</td><td>Video-Decoder</td><td>Automatisch</td></tr><tr><td>Einstellungen, Leistung</td><td>Nächsten Clip jeder Ebene vorbereiten</td><td>An. Aus, wenn der Grafikspeicher knapp ist</td></tr><tr><td>Einstellungen, Leistung</td><td>Speicherbudget (0 = aus)</td><td>2500 MB</td></tr><tr><td>Einstellungen, Leistung</td><td>Nicht benutzte Clips freigeben, wenn das Budget überschritten ist</td><td>An</td></tr><tr><td>Einstellungen, Leistung</td><td>Rückkopplungs-Budget (0 = aus)</td><td>256 MB</td></tr><tr><td>Einstellungen, Leistung</td><td>Partikel-Obergrenze pro Ebene</td><td>2048, GPU-Partikel aus</td></tr><tr><td>Einstellungen, Leistung</td><td>Optischer Fluss, Personenerkennung, Tiefe</td><td>Aus</td></tr><tr><td>OBS</td><td>Encoder</td><td>NVENC, 30 Bilder pro Sekunde, Vorschau während der Show aus</td></tr><tr><td>OBS</td><td>Start</td><td>Als Administrator. Windows gibt ihm dann seinen Anteil an der Grafikkarte</td></tr><tr><td>VRChat</td><td>Grafik</td><td>Niedrig oder mittel, Spiegel aus, weniger angezeigte Avatare</td></tr><tr><td>VRChat</td><td>Bildrate auf dem Desktop</td><td>Auf 60 oder weniger begrenzt</td></tr><tr><td>Windows</td><td>Grafikeinstellungen</td><td>NyrexVJ, OBS und VRChat alle auf Höchstleistung</td></tr></tbody></table></div>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Diese Werte sind ein Vorschlag und keine Messung auf deiner Karte. Eine halbe Stunde Probe mit Stream, Licht und VRChat sagt mehr als jede Tabelle.</p></aside>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Wenn du die Wahl hast, lass VRChat auf einem zweiten PC laufen. Das hilft mehr als alle Einstellungen zusammen.</p></aside>
+<h2 id="stutter-later"><a class="anchor" href="#stutter-later" aria-label="Link">#</a>Was auf Dauer hilft</h2>
+<ul><li>Wandle Videos, die du oft benutzt, in HAP um.</li><li>Bau Looks aus drei oder vier Ebenen. Die siebte sieht kein Gast.</li><li>Teste bei der Probe jede Spalte mit allem, was am Abend auch läuft.</li><li>Schalt unter Einstellungen, Leistung Bei knappem Speicher warnen und Ausgabebild überwachen ein.</li></ul>
+<nav class="pager" aria-label="Pager"><a class="prev" href="troubleshooting.html"><small>Zurück</small><span>Fehlersuche und häufige Fragen</span></a><a class="next" href="performance.html"><small>Weiter</small><span>Leistung</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

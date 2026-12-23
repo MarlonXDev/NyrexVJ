@@ -53,7 +53,7 @@
 <div><h3>Übergänge</h3><p>Von Deck zu Deck blendest du mit einem von <span data-fact="transitions">20</span> Übergängen, in Sekunden oder Beats. Eine Shaderdatei oder ein Knotengraph kann dein eigener Übergang sein. <a href="handbuch/decks.html#transitions">Übergänge</a></p></div>
 <div><h3>Clips, die von selbst weitergehen</h3><p>Ein Clip kann festlegen, was danach spielt: der nächste, ein zufälliger oder ein bestimmter, nach seinem Ende oder nach einer Zahl von Beats oder Bildern. Autopiloten machen das für Ebenen und Spalten. <a href="handbuch/clip-window.html#clip-transport">Folgeaktionen</a></p></div>
 <div><h3>Crossfader und Gruppen</h3><p>Leg Ebenen auf Seite A oder B und misch sie mit einem Crossfader. Bis zu acht Gruppen haben eigene Deckkraft, Mischmodus und Effekte. <a href="handbuch/layers.html#crossfader-mixer">Crossfader und Gruppen</a></p></div>
-<div><h3>Zellen, die du schützen kannst</h3><p>Sperr eine Zelle, gib ihr eine Notiz, eine Farbe und einen Namen oder speichere sie als Datei. Eine Ebene, etwa ein Logo, kann beim Deckwechsel bleiben. <a href="handbuch/new-131.html#new-131-grid">Raster, Zellen und Spalten</a></p></div>
+<div><h3>Zellen, die du schützen kannst</h3><p>Sperr eine Zelle, gib ihr eine Notiz, eine Farbe und einen Namen oder speichere sie als Datei. Eine Ebene, etwa ein Logo, kann beim Deckwechsel bleiben. <a href="handbuch/clip-grid.html#menu-cell">Raster, Zellen und Spalten</a></p></div>
 </div>
 </section>
 <section class="group" id="effects">
@@ -64,7 +64,7 @@
 <div><h3><span data-fact="effects">237</span> Effekte</h3><p>Leuchten, Unschärfe, Glitch, Kaleidoskope, Farbe, Masken, Feedback-Spuren und Effekte, die das Bild auf einen Würfel, eine Kugel, einen Tunnel oder eine Spiegelkugel legen. <a href="handbuch/effects.html#effect-ref">Alle Effekte</a></p></div>
 <div><h3>Ketten und Racks</h3><p>Eine Kette fasst bis zu 32 Effekte, jeder mit Deckkraft und Mischmodus. Ein Rack fasst einige davon unter einem Schalter zusammen. Ketten lassen sich speichern und weitergeben. <a href="handbuch/effects.html#slots">Effektplätze</a></p></div>
 <div><h3>Animierte Werte</h3><p>Ein Wert kann auch einer Kurve folgen, die du zeichnest, angetrieben von Sekunden, Beats, der Clip-Position oder der Maus. <a href="handbuch/effects.html#effect-animation">Einen Wert animieren</a></p></div>
-<div><h3>Effekt-Clips</h3><p>Zieh einen Effekt auf eine leere Zelle, dann wirkt er auf alle Ebenen darunter, solange die Zelle spielt. <a href="handbuch/new-127.html#new-127-grid">Effekt-Clips</a></p></div>
+<div><h3>Effekt-Clips</h3><p>Zieh einen Effekt auf eine leere Zelle, dann wirkt er auf alle Ebenen darunter, solange die Zelle spielt. <a href="handbuch/clip-grid.html#filling">Effekt-Clips</a></p></div>
 <div><h3><span data-fact="looks">42</span> Werks-Looks</h3><p>Fertige Decks als Ausgangspunkt, mit Clips, Farben und Effekten. Deine eigenen Looks speicherst du als Presets. <a href="handbuch/presets.html#factory-looks">Werks-Looks</a></p></div>
 <div><h3>Farbe</h3><p>.cube-LUTs mit zehn eingebauten Looks, HDR-Videos als SDR, Komposition mit 16 Bit und Farbeinstellungen je Ausgang. <a href="handbuch/color.html">Farbe</a></p></div>
 </div>
@@ -79,7 +79,7 @@
 <div><h3>LFOs</h3><p>Wellen im Takt, auch mit Stufen, die du selbst setzt. Eine Verzögerung je Ebene lässt eine Welle über die Ebenen laufen. <a href="handbuch/modulation.html#lfos">LFOs</a></p></div>
 <div><h3>Dashboard</h3><p>64 Regler mit Namen. Ein Regler bewegt bis zu 16 Werte, jeden mit eigenem Bereich und eigener Kurve. <a href="handbuch/modulation.html#dashboard">Dashboard</a></p></div>
 <div><h3>Clip-Ton</h3><p>Videos und Audiodateien spielen ihren Ton über einen Mixer mit Equalizer, Filter, Kompressor, Delay und Hall. Aus, bis du ihn einschaltest. <a href="handbuch/video.html#clip-sound">Clip-Ton</a></p></div>
-<div><h3>Vorhören und weitere Tonausgänge</h3><p>Hör eine Ebene zuerst im Kopfhörer und schick Ebenen an bis zu vier weitere Tonausgänge. <a href="handbuch/new-132.html#new-132-sound">Weitere Tonausgänge</a></p></div>
+<div><h3>Vorhören und weitere Tonausgänge</h3><p>Hör eine Ebene zuerst im Kopfhörer und schick Ebenen an bis zu vier weitere Tonausgänge. <a href="handbuch/video.html#sound-outputs">Weitere Tonausgänge</a></p></div>
 </div>
 </section>
 <section class="group" id="media">
@@ -102,7 +102,7 @@
 <figure><img src="../assets/pictures/de/nodes.webp" width="1054" height="645" loading="lazy" alt="Der Node-Editor mit einem Graphen, der das Bild in Wellen biegt und die Farben verschiebt"><figcaption>Der Node-Editor</figcaption></figure>
 <div class="pair">
 <div><h3>Clip Creator</h3><p>Bau Szenen aus Formen, .glb- und .gltf-Modellen, Lichtern und bis zu acht Kameras. Größe, Leuchten, Farbe und Oberfläche können auf die Musik reagieren. <a href="handbuch/creator.html">Der Clip Creator</a></p></div>
-<div><h3>Glas</h3><p>Objekte aus Glas brechen das Bild der Ebenen darunter und spalten es in Farben auf. <a href="handbuch/new-135.html#new-135-glass">Glas über einem Video</a></p></div>
+<div><h3>Glas</h3><p>Objekte aus Glas brechen das Bild der Ebenen darunter und spalten es in Farben auf. <a href="handbuch/creator.html#glass-over-video">Glas über einem Video</a></p></div>
 <div><h3>Gemeinsame 3D-Welten</h3><p>Ebenen können in denselben Raum zeichnen, sodass sich Objekte verschiedener Ebenen verdecken. <a href="handbuch/creator.html#shared-worlds">Gemeinsame 3D-Welten</a></p></div>
 <div><h3>Node-Editor</h3><p>Verbinde über hundert Arten von Knoten für Bild, Ton, Beat, Mathematik, Farbe und Formen. Aus dem Graphen wird ein Shader: ein Effekt, eine Quelle, ein Mischer oder ein Übergang. <a href="handbuch/nodes.html">Der Node-Editor</a></p></div>
 <div><h3>Shader-Editor</h3><p>GLSL im Stil von Shadertoy, ISF-Dateien und Material-Shader für 3D-Objekte, mit Live-Vorschau und den Meldungen des Compilers. Ein Fehler hält den laufenden Clip nicht an. <a href="handbuch/shaders.html#shader-editor">Der Shader-Editor</a></p></div>
@@ -130,9 +130,9 @@
 <div><h3>MIDI</h3><p>Regler wählen, Knopf bewegen, fertig. Mit acht Seiten Zuordnungen, Lichtern am Controller und Profilen für Akai APC mini, APC40 mk2 und Korg nanoKONTROL2. <a href="handbuch/control.html#midi">MIDI</a></p></div>
 <div><h3>OSC</h3><p>Empfang auf Port 9010, Senden von Pegeln, Spektrum, Beat und eigenen Werten an andere Programme. OSCQuery zeigt Apps wie TouchOSC alle Regler. <a href="handbuch/control.html#osc">OSC-Eingang</a></p></div>
 <div><h3>Handy und Web</h3><p>Eine Webseite für Master, Blackout, Decks, Spalten, Ebenen und Presets, geschützt mit einem Token. Derselbe Server bietet eine REST-API, einen WebSocket-Stream und einen MCP-Zugang. <a href="handbuch/control.html#web">Die Weboberfläche</a></p></div>
-<div><h3>Stream Deck und Gamepads</h3><p>Ein Elgato Stream Deck läuft ohne die Elgato-Software, als Clip-Raster mit Bildern oder mit eigenen Tasten. Gamepads kommen als MIDI an. <a href="handbuch/new-132.html#new-132-streamdeck">Stream Deck</a></p></div>
+<div><h3>Stream Deck und Gamepads</h3><p>Ein Elgato Stream Deck läuft ohne die Elgato-Software, als Clip-Raster mit Bildern oder mit eigenen Tasten. Gamepads kommen als MIDI an. <a href="handbuch/control.html#stream-deck">Stream Deck</a></p></div>
 <div><h3>DMX-Eingang</h3><p>Ein Lichtpult kann über Art-Net jeden Regler bewegen. <a href="handbuch/control.html#dmx-in">DMX-Eingang</a></p></div>
-<div><h3>Twitch-Chat</h3><p>Befehle im Chat können eine Aktion auslösen, mit einer Pause zwischen zwei Aufrufen. <a href="handbuch/new-131.html#new-131-control">Modulation und Steuerung</a></p></div>
+<div><h3>Twitch-Chat</h3><p>Befehle im Chat können eine Aktion auslösen, mit einer Pause zwischen zwei Aufrufen. <a href="handbuch/control.html#twitch-chat">Modulation und Steuerung</a></p></div>
 </div>
 </section>
 <section class="group" id="shows">
@@ -143,7 +143,7 @@
 <div><h3>Show-Zeitleiste</h3><p>Spuren für Clips, Effekte, Spalten und Ton und Kurven für jeden Regler. Sie läuft allein oder folgt LTC- oder MTC-Timecode. <a href="handbuch/timeline.html">Die Show-Zeitleiste</a></p></div>
 <div><h3>DJ-Show</h3><p>Gib einem Song einen Auslöser oder einen Teil seines Titels, dann spielt eine Liste von Cues ab dem Songanfang im Takt. <a href="handbuch/timeline.html#timeline-dj-show">DJ-Show-Automation</a></p></div>
 <div><h3>Regeln</h3><p>Wenn etwas passiert, tu etwas: bei jedem vierten Takt, wenn ein Wert eine Grenze überschreitet, wenn der Timecode weg ist. <a href="handbuch/timeline.html#timeline-events">Ereignis-Automatik</a></p></div>
-<div><h3>Showplan</h3><p>Spalten können eine geplante Zeit haben. Ein Fenster zeigt, wie früh oder spät du bist, und zählt bis zur nächsten herunter. <a href="handbuch/new-131.html#new-131-grid">Geplante Zeiten</a></p></div>
+<div><h3>Showplan</h3><p>Spalten können eine geplante Zeit haben. Ein Fenster zeigt, wie früh oder spät du bist, und zählt bis zur nächsten herunter. <a href="handbuch/show-tools.html#show-schedule">Geplante Zeiten</a></p></div>
 <div><h3>Show-Pakete</h3><p>Eine .nyxshow-Datei mit der Show und allen Dateien, die sie braucht, für einen anderen Computer. Der Import zeigt vorher, was passiert. <a href="handbuch/presets.html#show-packages">Show-Pakete</a></p></div>
 <div><h3>Import aus Resolume</h3><p>ResoPort übernimmt Medienclips, Ebenen, Mischmodi und Decknamen aus einer .avc-Datei und meldet, was fehlt. <a href="handbuch/presets.html#resoport">ResoPort</a></p></div>
 </div>
@@ -156,7 +156,7 @@
 <div><h3>Art-Net und sACN</h3><p>Bis zu 128 Kanäle in vier Universen, jeder aus einem festen Wert, der Musik, einem LFO, einem Makro oder dem Beat. <a href="handbuch/stage.html#artnet">Art-Net</a></p></div>
 <div><h3>VRSL-Streifen</h3><p>Dieselben Kanäle als graue Blöcke im Video, für die Lichter in VRChat-Welten. <a href="vrchat.html#light">Licht in der Welt</a></p></div>
 <div><h3>LED-Pixel-Mapping</h3><p>Matrizen, Streifen, Ringe und einzelne Punkte lesen das Bild und schicken es per Art-Net an LED-Controller. Bis zu 64 Geräte. <a href="handbuch/stage.html#pixelmap">LED-Pixel-Mapping</a></p></div>
-<div><h3>Laser</h3><p>Der Umriss des Bildes oder eine Form geht an einen Ether Dream oder einen Helios DAC. Der Laser bleibt dunkel, bis du ihn scharf schaltest. <a href="handbuch/new-132.html#new-132-laser">Laser-Ausgabe</a></p></div>
+<div><h3>Laser</h3><p>Der Umriss des Bildes oder eine Form geht an einen Ether Dream oder einen Helios DAC. Der Laser bleibt dunkel, bis du ihn scharf schaltest. <a href="handbuch/stage.html#laser">Laser-Ausgabe</a></p></div>
 <div><h3>Bühnen-Simulator</h3><p>Ein 3D-Raum zeigt, wo Projektoren, Wände und LED-Flächen landen, bevor du aufbaust. <a href="handbuch/stage.html#stagesim">Bühnen-Simulator</a></p></div>
 </div>
 </section>
@@ -176,7 +176,7 @@
 <p class="lead">Hilfe, Sprachen, Fenster, Plugins und Updates.</p>
 <figure><img src="../assets/pictures/de/manual-window.webp" width="1042" height="704" loading="lazy" alt="Das Handbuch im Programm mit der Kapitelliste und der Seite über die erste Show"></figure>
 <div class="pair">
-<div><h3>Ein Handbuch im Programm</h3><p>Drück F1. <span data-fact="chapters">47</span> Kapitel mit Suche und Bildern, auf Englisch und Deutsch, ohne Internet. Derselbe Text steht auf dieser Seite. <a href="handbuch/index.html">Das Handbuch</a></p></div>
+<div><h3>Ein Handbuch im Programm</h3><p>Drück F1. <span data-fact="chapters">60</span> Kapitel mit Suche und Bildern, auf Englisch und Deutsch, ohne Internet. Derselbe Text steht auf dieser Seite. <a href="handbuch/index.html">Das Handbuch</a></p></div>
 <div><h3>Sprachen und Farben</h3><p><span data-fact="languages">45</span> Sprachen für die Oberfläche, <span data-fact="themes">11</span> Farbschemata, Größen von 70 bis 250 Prozent und hoher Kontrast. Außer Englisch und Deutsch sind die Übersetzungen maschinell entstanden. <a href="handbuch/languages.html">Sprachen</a></p></div>
 <div><h3>Arbeitsbereiche und Tasten</h3><p>Speichere Anordnungen der Fenster, ändere jede Taste und finde jede Aktion über ihren Namen mit Strg+Umschalt+P. <a href="handbuch/interface.html">Oberfläche und Arbeitsbereiche</a></p></div>
 <div><h3>Rückgängig</h3><p>Änderungen an Clips, Effekten, Ebenen und Decks lassen sich zurücknehmen, und das Fenster Rückgängig-Schritte listet sie auf. <a href="handbuch/presets.html#undo">Rückgängig und Wiederholen</a></p></div>

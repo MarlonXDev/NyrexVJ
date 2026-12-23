@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Installation und erster Start - NyrexVJ-Handbuch</title>
-<meta name="description" content="Dieses Kapitel bringt NyrexVJ auf deinen Computer und durch den ersten Start. Es sagt, was du für Windows, macOS und Linux herunterlädst, wie du den Download prüfst, was...">
+<meta name="description" content="Dieses Kapitel bringt NyrexVJ auf deinen Rechner: Download, erster Start, FFmpeg für Videos und Updates. Unter Windows brauchst du dafür etwa fünf Minuten.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../../assets/icon.png">
 <link rel="icon" href="../../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
@@ -19,57 +19,46 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/install.html" hreflang="en" lang="en">English</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Überblick</a>
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
 <a href="index.html" aria-current="page">Handbuch</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Doku</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../../manual/install.html" hreflang="en" lang="en">English</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Inhalt">
-<h4>Erste Schritte</h4><ul>
+<p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html" aria-current="page">Installation und erster Start</a>
-<ul><li><a href="#windows">Windows</a></li><li><a href="#linux">Linux</a></li><li><a href="#macos">macOS</a></li><li><a href="#install-checksums">Prüfe deinen Download</a></li><li><a href="#install-no-start">Wenn das Programm nicht startet</a></li><li><a href="#first-start">Der erste Start</a></li><li><a href="#install-data">Wohin deine Dateien kommen</a></li><li><a href="#install-ffmpeg">FFmpeg für Video einrichten</a></li><li><a href="#updates-intro">Updates</a></li></ul>
+<ul><li><a href="#windows">Windows</a></li><li><a href="#linux">Linux</a></li><li><a href="#macos">macOS</a></li><li><a href="#first-start">Der erste Start</a></li><li><a href="#install-ffmpeg">FFmpeg für Video einrichten</a></li><li><a href="#updates-intro">Updates</a></li><li><a href="#install-data">Wohin deine Dateien kommen</a></li><li><a href="#install-checksums">Prüf deinen Download</a></li><li><a href="#install-no-start">Wenn das Programm nicht startet</a></li></ul>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
 </li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -77,39 +66,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -117,27 +128,49 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
@@ -145,43 +178,31 @@
 <p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Inhalt</summary><h4>Erste Schritte</h4><ul>
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
 <li><a href="welcome.html">Willkommen bei NyrexVJ</a>
 </li>
 <li><a href="install.html" aria-current="page">Installation und erster Start</a>
-<ul><li><a href="#windows">Windows</a></li><li><a href="#linux">Linux</a></li><li><a href="#macos">macOS</a></li><li><a href="#install-checksums">Prüfe deinen Download</a></li><li><a href="#install-no-start">Wenn das Programm nicht startet</a></li><li><a href="#first-start">Der erste Start</a></li><li><a href="#install-data">Wohin deine Dateien kommen</a></li><li><a href="#install-ffmpeg">FFmpeg für Video einrichten</a></li><li><a href="#updates-intro">Updates</a></li></ul>
+<ul><li><a href="#windows">Windows</a></li><li><a href="#linux">Linux</a></li><li><a href="#macos">macOS</a></li><li><a href="#first-start">Der erste Start</a></li><li><a href="#install-ffmpeg">FFmpeg für Video einrichten</a></li><li><a href="#updates-intro">Updates</a></li><li><a href="#install-data">Wohin deine Dateien kommen</a></li><li><a href="#install-checksums">Prüf deinen Download</a></li><li><a href="#install-no-start">Wenn das Programm nicht startet</a></li></ul>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
 </li>
 <li><a href="tour.html">Das Fenster im Überblick</a>
 </li>
-<li><a href="first-show.html">Deine erste Show in fünf Minuten</a>
-</li>
-<li><a href="recipes.html">Schritt für Schritt: häufige Aufgaben</a>
-</li>
-<li><a href="new-127.html">Neu in 0.127</a>
-</li>
-<li><a href="new-129.html">Neu in 0.129</a>
-</li>
-<li><a href="new-130.html">Neu in 0.130</a>
-</li>
-<li><a href="new-131.html">Neu in 0.131</a>
-</li>
-<li><a href="new-132.html">Neu in 0.132</a>
-</li>
-<li><a href="new-133.html">Neu in 0.133</a>
-</li>
-<li><a href="new-135.html">Neu in 0.135</a>
-</li>
 </ul>
-<h4>Visuals spielen</h4><ul>
+<p class="toc-h">Live spielen</p><ul>
 <li><a href="clip-grid.html">Das Clip-Raster</a>
 </li>
 <li><a href="decks.html">Decks und Übergänge</a>
 </li>
-<li><a href="layers.html">Layer und Mischmodi</a>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
 </li>
 <li><a href="clip-window.html">Das Clip-Fenster</a>
-</li>
-<li><a href="effects.html">Effekte</a>
 </li>
 <li><a href="library.html">Die Bibliothek</a>
 </li>
@@ -189,39 +210,61 @@
 </li>
 <li><a href="master.html">Das Master-Fenster</a>
 </li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
 </ul>
-<h4>Musik und Bewegung</h4><ul>
+<p class="toc-h">Ton und Beat</p><ul>
 <li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
 </li>
 <li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
 </li>
 </ul>
-<h4>Eigene Inhalte</h4><ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
 <li><a href="video.html">Video- und Bild-Clips</a>
 </li>
-<li><a href="shaders.html">Deine eigenen Shader</a>
-</li>
-<li><a href="models.html">3D-Modelle</a>
-</li>
-<li><a href="creator.html">Der Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, Partikel und Effektketten</a>
-</li>
-<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
 </li>
 <li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
 </li>
 </ul>
-<h4>Ausgabe und Aufnahme</h4><ul>
-<li><a href="outputs.html">Ausgänge, Mapping und OBS</a>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
 </li>
-<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
 </li>
 <li><a href="recording.html">Aufnahme</a>
 </li>
 </ul>
-<h4>Live-Steuerung und Shows</h4><ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
 <li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
 </li>
 <li><a href="sync.html">Show-Sync und Timecode</a>
 </li>
@@ -229,92 +272,123 @@
 </li>
 <li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
 </li>
-<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
 </ul>
-<h4>Nachschlagen und Hilfe</h4><ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
 <li><a href="settings.html">Einstellungen im Überblick</a>
 </li>
 <li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
 </li>
-<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+<li><a href="languages.html">Sprachen</a>
 </li>
-<li><a href="performance.html">Leistung</a>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
 </li>
 <li><a href="files.html">Dateien und der Datenordner</a>
 </li>
-<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
-</li>
 <li><a href="cli.html">Die Befehlszeile</a>
 </li>
-<li><a href="languages.html">Sprachen</a>
+<li><a href="versions.html">Was mit welcher Version kam</a>
 </li>
 <li><a href="glossary.html">Glossar</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Handbuch</a> / Erste Schritte</p>
+<p class="crumb"><a href="index.html">Handbuch</a> / Hier anfangen</p>
 <h1>Installation und erster Start</h1>
-<p class="meta">Kapitel 2 von 47 &middot; 12 Min. Lesezeit</p>
-<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#windows">Windows</a><a href="#linux">Linux</a><a href="#macos">macOS</a><a href="#install-checksums">Prüfe deinen Download</a><a href="#install-no-start">Wenn das Programm nicht startet</a><a href="#first-start">Der erste Start</a><a href="#install-data">Wohin deine Dateien kommen</a><a href="#install-ffmpeg">FFmpeg für Video einrichten</a><a href="#updates-intro">Updates</a></nav>
-<p>Dieses Kapitel bringt NyrexVJ auf deinen Computer und durch den ersten Start. Es sagt, was du für Windows, macOS und Linux herunterlädst, wie du den Download prüfst, was du tust, wenn das Programm nicht startet, wohin deine Dateien kommen, wie du FFmpeg für Videos einrichtest und wie Updates und ihre farbigen Hinweise funktionieren.</p>
+<p class="meta">Kapitel 2 von 60 &middot; 7 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#windows">Windows</a><a href="#linux">Linux</a><a href="#macos">macOS</a><a href="#first-start">Der erste Start</a><a href="#install-ffmpeg">FFmpeg für Video einrichten</a><a href="#updates-intro">Updates</a><a href="#install-data">Wohin deine Dateien kommen</a><a href="#install-checksums">Prüf deinen Download</a><a href="#install-no-start">Wenn das Programm nicht startet</a></nav>
+<p>Dieses Kapitel bringt NyrexVJ auf deinen Rechner: Download, erster Start, FFmpeg für Videos und Updates. Unter Windows brauchst du dafür etwa fünf Minuten. Dazu passen: <a href="first-show.html">Schnellstart in 10 Minuten</a>, <a href="files.html">Dateien und der Datenordner</a>, <a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>.</p>
 <h2 id="windows"><a class="anchor" href="#windows" aria-label="Link">#</a>Windows</h2>
-<p>Lade <code>NyrexVJ.exe</code> von der <a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases-Seite</a> des Projekts auf GitHub herunter. Es ist eine einzelne Datei und braucht keinen Installer: Leg sie in einen beliebigen Ordner und starte sie. Du brauchst Windows 10 oder neuer (64 Bit) und einen Grafiktreiber mit OpenGL 3.3, sonst nichts. Windows SmartScreen warnt eventuell, weil das Programm nicht signiert ist. Wähle Weitere Informationen und dann Trotzdem ausführen.</p>
-<p>Das Release enthält außerdem <code>NyrexVJ-windows-x64.zip</code> mit dem Programm, den Changelogs und den Readmes sowie <code>SHA256SUMS.txt</code>, siehe <a href="install.html#install-checksums">Prüfe deinen Download</a>.</p>
-<p>Die Größe der Oberfläche folgt von selbst der Skalierung, die Windows für den Bildschirm einstellt (in Windows unter System, Anzeige, Skalierung: 100, 125, 150, 200 Prozent und so weiter), und sie folgt einer Änderung, wenn du das Fenster auf einen anderen Bildschirm ziehst. Das erste Fenster wird so viel größer, wie die Skalierung und die empfohlene Größe sagen, damit Texte und Knöpfe ihren Platz behalten. Ist das dir noch zu klein oder zu groß, hat Einstellungen, Aussehen, Skalierung zusätzlich den Regler Oberflächengröße (auch <code>Strg+=</code>, <code>Strg+-</code> und <code>Strg+0</code>), und das Kästchen Bildschirmskalierung übernehmen lässt sich ausschalten.</p>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Das Windows-Programm wird gebaut und seine automatischen Tests laufen auf einem Build-Server durch, aber niemand hat in den Tests des Projekts gesehen, dass <code>NyrexVJ.exe</code> auf einem echten Windows-PC startet und zeichnet. Alles, was es nur unter Windows gibt, zum Beispiel Spout, der Windows-Updater und das Anstecken von Bildschirmen im Betrieb, gilt deshalb als nicht ausprobiert. <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/KNOWN_ISSUES.md" target="_blank" rel="noopener noreferrer">docs/KNOWN_ISSUES.md</a> hat die vollständige Liste der offenen Grenzen.</p></aside>
+<p>Du brauchst Windows 10 oder neuer (64 Bit) und eine Grafikkarte mit aktuellem Treiber (OpenGL 3.3).</p>
+<ol><li>Öffne die <a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases-Seite</a> auf GitHub und lad <code>NyrexVJ.exe</code> herunter.</li><li>Leg die Datei in einen eigenen Ordner, zum Beispiel <code>C:\NyrexVJ</code>. Einen Installer gibt es nicht.</li><li>Starte sie mit einem Doppelklick.</li><li>Vielleicht warnt Windows SmartScreen, weil das Programm nicht signiert ist. Klick auf Weitere Informationen und dann auf Trotzdem ausführen.</li><li>Richte <a href="install.html#install-ffmpeg">FFmpeg</a> ein, wenn du Videos abspielen, Kameras nutzen oder aufnehmen willst. Das ist ein Klick.</li></ol>
+<p>Texte zu klein oder zu groß? NyrexVJ übernimmt die Skalierung, die Windows für den Bildschirm einstellt. Unter Einstellungen, Aussehen, Skalierung gibt es dazu den Regler Oberflächengröße, und <code>Strg+=</code>, <code>Strg+-</code> und <code>Strg+0</code> tun dasselbe.</p>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Im Release liegt auch <code>NyrexVJ-windows-x64.zip</code> mit dem Programm, den Changelogs und den Readmes. Du brauchst nur eins von beiden.</p></aside>
 <h2 id="linux"><a class="anchor" href="#linux" aria-label="Link">#</a>Linux</h2>
-<p>Lade <code>NyrexVJ-linux-x64</code> herunter und mach die Datei mit <code>chmod +x NyrexVJ-linux-x64</code> ausführbar, oder nimm <code>NyrexVJ-linux-x64.tar.gz</code>, das das Programm mit den Lizenzen, den Changelogs und einer Liste seiner Bibliotheken enthält. Du brauchst glibc 2.35 oder neuer (Ubuntu 22.04 oder neuer, Debian 12 oder neuer, Fedora oder Arch), eine X11- oder XWayland-Sitzung und einen Grafiktreiber mit OpenGL 3.3. Das Linux-Programm wird ohne eigene Wayland-Unterstützung gebaut, unter Wayland läuft es also über XWayland.</p>
-<p>Zum Starten des Programms selbst muss nichts installiert werden. Jede der folgenden Bibliotheken wird erst geladen, wenn du die passende Funktion benutzt. Fehlt eine, ist nur diese Funktion aus, und das Programm sagt dir, welche Datei es nicht gefunden hat.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Funktion</th><th scope="col">Was sie braucht</th></tr></thead><tbody><tr><td>Ton vom Computer, von einem Mikrofon oder LTC-Timecode</td><td>PulseAudio, oder PipeWire mit seinem PulseAudio-Server (<code>libpulse-simple.so.0</code>, <code>libpulse.so.0</code>)</td></tr><tr><td>MIDI-Eingang, MIDI-Clock und MTC</td><td>ALSA (<code>libasound.so.2</code>)</td></tr><tr><td>Video-Clips, Kameras und Netzwerk-Streams</td><td>Die FFmpeg-Bibliotheken, siehe <a href="install.html#install-ffmpeg">FFmpeg für Video einrichten</a></td></tr><tr><td>Updates und der FFmpeg-Download</td><td><code>libcurl.so.4</code></td></tr><tr><td>Ordner und Webseiten öffnen</td><td><code>xdg-open</code></td></tr><tr><td>NDI</td><td>Die NDI-Runtime (<code>libndi.so.6</code>, <code>libndi.so.5</code> oder <code>libndi.so</code>), die nicht zu NyrexVJ gehört</td></tr></tbody></table></div>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Spout, der Weg, das Bild ohne Fensteraufnahme an OBS zu schicken, gibt es nur unter Windows. Nutze unter Linux das Ausgabefenster oder NDI. Auch die Rückmeldung an einen MIDI-Controller (leuchtende Pads, bewegte Fader) gibt es in dieser Version nur unter Windows. NDI wurde nie mit der echten NDI-Runtime ausprobiert.</p></aside>
+<p>Du brauchst glibc 2.35 oder neuer (Ubuntu 22.04, Debian 12, ein aktuelles Fedora oder Arch), eine X11- oder XWayland-Sitzung und einen Treiber mit OpenGL 3.3.</p>
+<ol><li>Lad <code>NyrexVJ-linux-x64</code> von der <a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases-Seite</a> herunter, oder <code>NyrexVJ-linux-x64.tar.gz</code> mit den Lizenzen und Changelogs.</li><li>Mach die Datei ausführbar: <code>chmod +x NyrexVJ-linux-x64</code>.</li><li>Starte sie: <code>./NyrexVJ-linux-x64</code>.</li></ol>
+<p>Mehr braucht das Programm nicht. Diese Bibliotheken werden erst geladen, wenn du die Funktion benutzt, und fehlt eine, nennt NyrexVJ sie.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Funktion</th><th scope="col">Was sie braucht</th></tr></thead><tbody><tr><td>Ton vom Rechner, Mikrofon, LTC-Timecode</td><td>PulseAudio, oder PipeWire mit seinem PulseAudio-Server (<code>libpulse-simple.so.0</code>, <code>libpulse.so.0</code>)</td></tr><tr><td>MIDI-Eingang, MIDI-Clock und MTC</td><td>ALSA (<code>libasound.so.2</code>)</td></tr><tr><td>Videos, Kameras und Netzwerk-Streams</td><td>FFmpeg, siehe <a href="install.html#install-ffmpeg">FFmpeg für Video einrichten</a></td></tr><tr><td>Updates und der FFmpeg-Download</td><td><code>libcurl.so.4</code></td></tr><tr><td>Ordner und Webseiten öffnen</td><td><code>xdg-open</code></td></tr><tr><td>NDI</td><td>Die NDI-Runtime (<code>libndi.so.6</code>, <code>libndi.so.5</code> oder <code>libndi.so</code>), die nicht zu NyrexVJ gehört</td></tr></tbody></table></div>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Spout gibt es nur unter Windows. Unter Linux bringst du das Bild mit einer Fensteraufnahme des Ausgabefensters oder per NDI nach OBS. Die Lichter an einem MIDI-Controller funktionieren unter Linux in dieser Version nicht.</p></aside>
 <h2 id="macos"><a class="anchor" href="#macos" aria-label="Link">#</a>macOS</h2>
-<p>Lade <code>NyrexVJ-macos.zip</code>, öffne sie und zieh NyrexVJ in den Ordner Programme. Es ist eine App für Macs mit Apple Silicon und mit Intel und braucht macOS 11 (Big Sur) oder neuer. Die FFmpeg-Bibliotheken für Videoclips, Kameras und Aufnahmen stecken in der App, für Video musst du also nichts einrichten.</p>
-<p>Die App ist nicht von Apple signiert. Beim ersten Start sagt macOS, dass es die App nicht prüfen kann. Öffne Systemeinstellungen, Datenschutz &amp; Sicherheit, scroll runter zur Meldung über NyrexVJ, wähle Trotzdem öffnen und bestätige. Auf älteren macOS-Versionen macht ein Rechtsklick auf die App und Öffnen dasselbe. Das machst du einmal.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Funktion</th><th scope="col">Unter macOS</th></tr></thead><tbody><tr><td>Ton von einem Mikrofon oder Interface</td><td>Jeder Core-Audio-Eingang. macOS fragt einmal, ob NyrexVJ das Mikrofon benutzen darf</td></tr><tr><td>Ton anderer Programme (Systemton)</td><td>macOS gibt Programmen den Systemton nicht von selbst. Installiere ein Loopback-Gerät wie BlackHole, schick den Ton dorthin und wähle es als Eingang. Sein Name kennzeichnet es als Systemton</td></tr><tr><td>Clip-Ton und Cue-Ausgang</td><td>Jeder Core-Audio-Ausgang</td></tr><tr><td>MIDI-Eingang, -Ausgang, Clock und MTC</td><td>Core MIDI, jeder Port, den macOS zeigt</td></tr><tr><td>Bild zu und von anderen Programmen</td><td>Syphon statt Spout. Per Spout an OBS senden in Einstellungen, Ausgabe sendet per Syphon, und OBS hat die Quelle Syphon Client schon eingebaut. Aus dem Spout-Eingang wird der Syphon-Eingang</td></tr><tr><td>Video-Dekodierung in Hardware</td><td>VideoToolbox</td></tr><tr><td>Grafik</td><td>OpenGL 3.3 oder neuer vom Grafikchip. Gibt es keinen, zum Beispiel in einer virtuellen Maschine, nimmt NyrexVJ den Software-Renderer von macOS, der viel langsamer ist. Das Log sagt, welcher benutzt wird</td></tr><tr><td>NDI</td><td>Die NDI-Runtime oder das NDI SDK for Apple, die nicht zu NyrexVJ gehören</td></tr><tr><td>Verschlüsselte Zusammenarbeit</td><td>OpenSSL 3 aus Homebrew (<code>brew install openssl@3</code>)</td></tr></tbody></table></div>
-<p>Nimm <code>Cmd</code>, wo dieses Handbuch <code>Strg</code> sagt. Der Datenordner ist <code>~/Library/Application Support/NyrexVJ</code>.</p>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die macOS-App wird auf den Mac-Build-Maschinen von GitHub gebaut, mit ihren automatischen Tests geprüft und gestartet. Diese Maschinen haben keine echte Grafikkarte, kein Audiogerät und kein MIDI-Gerät. Auf einem echten Mac hat sie noch niemand laufen lassen. Syphon, Core Audio, Core MIDI und das Selbst-Update unter macOS wurden nie mit echten Programmen und Geräten ausprobiert.</p></aside>
-<h2 id="install-checksums"><a class="anchor" href="#install-checksums" aria-label="Link">#</a>Prüfe deinen Download</h2>
-<p><code>SHA256SUMS.txt</code> auf der Release-Seite hat eine Zeile für jedes Programm, <code>NyrexVJ.exe</code>, <code>NyrexVJ-linux-x64</code> und <code>NyrexVJ-macos.zip</code>: die SHA-256-Summe, zwei Leerzeichen und den Dateinamen. Berechne die Summe deines Downloads und vergleiche sie mit dieser Zeile.</p>
-<ol><li>Öffne unter Windows PowerShell im Ordner der Datei und führe <code>Get-FileHash .\NyrexVJ.exe -Algorithm SHA256</code> aus.</li><li>Führe unter Linux <code>sha256sum NyrexVJ-linux-x64</code> im Ordner der Datei aus.</li><li>Führe unter macOS im Terminal im Ordner der Datei <code>shasum -a 256 NyrexVJ-macos.zip</code> aus.</li><li>Sind die beiden Summen nicht gleich, lösche die Datei und lade sie neu herunter.</li></ol>
-<p>Der Updater macht dieselbe Prüfung von selbst, bevor er etwas installiert. Die Summe zeigt, dass die Datei vollständig und gegenüber der Liste auf derselben Release-Seite unverändert ist. Sie zeigt nicht, wer die Datei veröffentlicht hat. Nimm die Dateien deshalb nur von der Releases-Seite des Projekts.</p>
-<h2 id="install-no-start"><a class="anchor" href="#install-no-start" aria-label="Link">#</a>Wenn das Programm nicht startet</h2>
-<p>Die meisten Startprobleme kommen vom Grafiktreiber. NyrexVJ braucht ein Fenster mit einem OpenGL-3.3-Core-Kontext. Kann der Treiber keinen liefern, öffnet sich kein Fenster, die Zeile "Could not create a window with an OpenGL 3.3 core context" kommt ins Log und das Programm endet mit dem Exit-Code 1. Das Windows-Programm hat keine Konsole, lies unter Windows also das Log: <code>nyrexvj.log</code> im Datenordner, und <code>nyrexvj.previous.log</code> ist das vom Lauf davor. Unter Linux erscheinen dieselben Zeilen auch im Terminal, wenn du das Programm von dort startest.</p>
-<ul><li><strong>Aktualisiere den Grafiktreiber</strong> beim Hersteller deiner Karte. Ein sehr alter oder fehlender Treiber und eine Sitzung ohne 3D-Beschleunigung, zum Beispiel manche Remote-Desktops und virtuelle Maschinen, können OpenGL 3.3 vermissen lassen.</li><li><strong>Keine Grafikkarte.</strong> Unter Linux reicht der Software-Renderer von Mesa (llvmpipe), um NyrexVJ zu starten, und die automatischen Tests des Projekts laufen darauf. Er zeichnet mit dem Prozessor, nimm für eine Show also eine echte Grafikkarte. Bisher wurde keine echte Grafikkarte mit NyrexVJ ausprobiert.</li><li><strong>Virenschutz.</strong> Das Programm ist nicht signiert, und manche Virenschutzprogramme misstrauen solchen Dateien. Blockiert deines die Datei oder schiebt sie in Quarantäne, prüfe zuerst die Summe wie oben beschrieben. Stimmt sie, kannst du die Datei in deinem Virenschutz zulassen. Kein Virenschutzprodukt wurde mit NyrexVJ getestet.</li><li><strong>Das Programm startet und scheitert dann.</strong> Starte es mit <code>--fresh</code>, das die gespeicherte Sitzung ignoriert, oder mit <code>--reset-interface</code>, das auch das Fensterlayout zurücksetzt. Siehe <a href="cli.html#cli-common">Startoptionen</a>.</li><li><strong>Ein Absturz.</strong> Der nächste Start bietet an, deine Arbeit wiederherzustellen, siehe <a href="install.html#first-start">Der erste Start</a>.</li></ul>
+<p>Du brauchst macOS 11 (Big Sur) oder neuer. Eine App läuft auf Apple Silicon und auf Intel. FFmpeg steckt schon drin.</p>
+<ol><li>Lad <code>NyrexVJ-macos.zip</code> herunter, öffne sie und zieh NyrexVJ in den Ordner Programme.</li><li>Starte die App. macOS sagt, dass es sie nicht prüfen kann, weil sie nicht von Apple signiert ist.</li><li>Öffne Systemeinstellungen, Datenschutz &amp; Sicherheit, scroll zur Meldung über NyrexVJ und wähl Trotzdem öffnen. Das machst du einmal. Auf älteren Versionen geht es auch mit Rechtsklick auf die App und Öffnen.</li></ol>
+<p>Wo dieses Handbuch <code>Strg</code> sagt, drückst du <code>Cmd</code>. Der Datenordner ist <code>~/Library/Application Support/NyrexVJ</code>.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Funktion</th><th scope="col">Unter macOS</th></tr></thead><tbody><tr><td>Mikrofon oder Interface</td><td>Jeder Core-Audio-Eingang. macOS fragt einmal um Erlaubnis</td></tr><tr><td>Ton anderer Programme</td><td>Braucht ein Loopback-Gerät wie BlackHole. Schick den Ton dorthin und wähl es als Eingang</td></tr><tr><td>Clip-Ton und Cue-Ausgang</td><td>Jeder Core-Audio-Ausgang</td></tr><tr><td>MIDI-Eingang, -Ausgang, Clock und MTC</td><td>Jeder Port, den macOS zeigt</td></tr><tr><td>Bild zu und von anderen Programmen</td><td>Syphon statt Spout. Der Schalter Per Spout an OBS senden sendet per Syphon, und OBS empfängt es mit der Quelle Syphon Client</td></tr><tr><td>Videos in Hardware dekodieren</td><td>VideoToolbox</td></tr><tr><td>Grafik</td><td>OpenGL 3.3 vom Grafikchip. Gibt es keinen, zeichnet NyrexVJ mit dem Prozessor, und das ist viel langsamer</td></tr><tr><td>NDI</td><td>Die NDI-Runtime oder das NDI SDK for Apple, die nicht zu NyrexVJ gehören</td></tr><tr><td>Verschlüsselte Zusammenarbeit</td><td>OpenSSL 3 aus Homebrew (<code>brew install openssl@3</code>)</td></tr></tbody></table></div>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die macOS-App startet auf den Build-Maschinen von GitHub und besteht dort ihre Tests. Diese Maschinen haben keine echte Grafikkarte, kein Audiogerät und kein MIDI-Gerät. Probier sie zu Hause aus, bevor du dich auf sie verlässt.</p></aside>
 <h2 id="first-start"><a class="anchor" href="#first-start" aria-label="Link">#</a>Der erste Start</h2>
-<p>Beim ersten Start lädt NyrexVJ einen Look namens Neon Club und zeigt das Fenster Willkommen bei NyrexVJ mit einem kurzen Schnellstart und der Liste dessen, was neu ist. Ein Feld oben rechts ändert die Sprache, und Hilfe, Sprache macht dasselbe später. Schließe das Fenster mit Los geht's. Nach jedem Update erscheint das Fenster wieder, jetzt mit dem Namen Was ist neu in NyrexVJ, und die Änderungen der neuen Version sind mit NEU markiert. Öffne es jederzeit über Hilfe, Was ist neu.</p>
-<p>Jede Zeile der Liste beginnt mit ihrer Art in Farbe, und eine Legende über der Liste sagt, was jede bedeutet.</p>
+<p>NyrexVJ lädt einen Look namens Neon Club, damit sich gleich etwas bewegt, und öffnet das Fenster Willkommen bei NyrexVJ.</p>
+<ol><li>Wähl oben rechts deine Sprache. Hilfe, Sprache ändert sie später.</li><li>Lies den kurzen Schnellstart.</li><li>Schließ das Fenster mit Los geht's.</li><li>Mach weiter mit <a href="first-show.html">Schnellstart in 10 Minuten</a>.</li></ol>
+<p>Nach jedem Update erscheint das Fenster wieder, dann als Was ist neu in NyrexVJ. Änderungen der neuen Version sind mit NEU markiert, und Hilfe, Was ist neu öffnet die Liste jederzeit.</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Art</th><th scope="col">Farbe</th><th scope="col">Bedeutung</th></tr></thead><tbody><tr><td>Neu</td><td>Grün</td><td>Etwas Neues</td></tr><tr><td>Änderung</td><td>Gelb</td><td>Funktioniert jetzt anders</td></tr><tr><td>Fix</td><td>Blau</td><td>Ein behobener Fehler</td></tr><tr><td>Entfernt</td><td>Hellrot</td><td>Herausgenommen</td></tr><tr><td>Hinweis</td><td>Grau</td><td>Grenzen, Tests, Dokumente</td></tr></tbody></table></div>
-<p>Innerhalb einer Version stehen die Zeilen in dieser Reihenfolge: Neu, Änderung, Fix, Entfernt, Hinweis. Bei deutscher Oberfläche zeigt das Willkommensfenster die deutschen Hinweise mit den deutschen Namen der Arten. Die Hinweise eines Updates unter Einstellungen, Updates nutzen immer die englischen Namen.</p>
-<p>Wurde das Programm nicht sauber beendet, lädt der nächste Start die alte Sitzung nicht von selbst. Er öffnet das Fenster Arbeit wiederherstellen. Es sagt, ob ein Absturzbericht geschrieben wurde, und listet die automatischen Sicherungen mit ihrer Zeit. Wähle eine und drücke Auswahl wiederherstellen, oder drücke Neu beginnen, um mit der Standard-Show anzufangen. Gibt es eine ungespeicherte Creator-Szene, bietet es Ungespeicherte Creator-Szene öffnen an. Details kopieren unter Details für Fehlerberichte gibt dir das Ende des Logs, das du einem Fehlerbericht anhängen kannst.</p>
-<aside class="note tip"><strong class="note-label">Tipp</strong><p>Willst du ohne das Willkommensfenster starten, nutze <code>--no-welcome</code>. Willst du die gespeicherte Sitzung einmal ignorieren, nutze <code>--fresh</code>. Siehe <a href="cli.html#cli-common">Startoptionen</a>.</p></aside>
-<h2 id="install-data"><a class="anchor" href="#install-data" aria-label="Link">#</a>Wohin deine Dateien kommen</h2>
-<p>NyrexVJ legt beim ersten Start seinen Datenordner an. Unter Windows ist das <code>%APPDATA%\NyrexVJ</code>, unter macOS <code>~/Library/Application Support/NyrexVJ</code>, unter Linux <code>~/.config/NyrexVJ</code> oder <code>$XDG_CONFIG_HOME/NyrexVJ</code>. Die Variable <code>NYREXVJ_DATA_DIR</code> nennt einen anderen Ordner. Darin liegen deine Einstellungen, Presets, deine eigenen Shader und Modelle, Kopien der Bilder und Videos, die du hinzufügst, Aufnahmen und das Log. Datei, Datenordner öffnen öffnet ihn. Updates ersetzen keine Dateien darin. <a href="files.html">Dateien und der Datenordner</a> listet alles auf und zeigt, wie du ihn sicherst.</p>
+<p>Wurde das Programm beim letzten Mal nicht sauber beendet, öffnet der nächste Start Arbeit wiederherstellen statt der alten Sitzung. Siehe <a href="interface.html#crash-recovery">Nach einem Absturz: Arbeit wiederherstellen</a>.</p>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p><code>--no-welcome</code> startet ohne das Fenster, <code>--fresh</code> ignoriert einmal die gespeicherte Sitzung. Siehe <a href="cli.html#cli-common">Startoptionen</a>.</p></aside>
 <h2 id="install-ffmpeg"><a class="anchor" href="#install-ffmpeg" aria-label="Link">#</a>FFmpeg für Video einrichten</h2>
-<p>Unter macOS stecken die FFmpeg-Bibliotheken in der App, und dieser Abschnitt gilt dort nicht. Unter Windows und Linux enthält NyrexVJ kein FFmpeg. Es lädt die FFmpeg-Bibliotheken erst im Betrieb, startet und arbeitet also auch ohne sie. Ohne sie gibt es keine Video-Clips, keine Kameras, keine Netzwerk-Streams, keine Aufnahme und keine Umwandlung von DXV-Videos. Bilder, Generatoren, Shader und 3D-Modelle brauchen kein FFmpeg.</p>
-<p>Es wird nichts heruntergeladen, bevor du es verlangst. Öffne Einstellungen, Leistung, geh zum Abschnitt FFmpeg und drücke FFmpeg herunterladen und einrichten. NyrexVJ macht dann diese Schritte, jeweils mit Fortschrittsbalken und einer Schaltfläche Abbrechen.</p>
-<ol><li>Es lädt die Prüfsummenliste des Releases und prüft, dass sie die Datei nennt, die es gleich herunterlädt.</li><li>Es lädt einen LGPL-Shared-Build von FFmpeg über HTTPS aus den BtbN-Builds auf GitHub herunter. Die Größe ist auf 400 MB begrenzt.</li><li>Es vergleicht die SHA-256-Summe des Downloads mit der veröffentlichten. Eine andere Summe stoppt die Einrichtung, und nichts wird installiert.</li><li>Es entpackt nur die fünf Bibliotheken und den Lizenztext in einen temporären Ordner.</li><li>Es lehnt einen Build ab, der nicht LGPL ist, einen, der als GPL oder Non-free gekennzeichnet ist, und einen, der nicht sagt, was er ist.</li><li>Es verschiebt die Bibliotheken in den Ordner <code>ffmpeg</code> des Datenordners und lädt sie. Einen Neustart brauchst du nicht.</li></ol>
-<p>Fehlt FFmpeg, kann im Fenster eine Karte namens FFmpeg fehlt erscheinen. FFmpeg einrichten öffnet den Abschnitt, und Jetzt nicht blendet die Karte dauerhaft aus. Der Abschnitt zeigt für FFmpeg-Bibliotheken, DXV-Decoder, HAP-Encoder und QuickTime-(MOV-)Schreiber, ob jedes Funktioniert oder Fehlt, dazu die Version, die Lizenz und woher es geladen wurde. Erneut prüfen schaut noch einmal nach, FFmpeg-Ordner öffnen öffnet den Ordner, und Von Hand einrichten erklärt, wie du einen selbst gewählten Build dorthin kopierst. Ein FFmpeg, das schon auf deinem Computer liegt, wird nie verändert. Lösche den Ordner <code>ffmpeg</code> im Datenordner, und NyrexVJ verhält sich, als wäre FFmpeg nie eingerichtet worden.</p>
-<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die Prüfsumme beweist, dass die Datei die ist, die auf dieser Release-Seite veröffentlicht wurde. Sie beweist nicht, dass der Herausgeber ehrlich ist, und die Builds sind nicht signiert. Ist dir das wichtig, nimm Von Hand einrichten mit einem Build, den du selbst geprüft hast. Der Download wurde nur unter Linux ausprobiert. Der Windows-Download und das Laden der DLLs unter Windows liefen nie. Mehr dazu in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FFMPEG.md" target="_blank" rel="noopener noreferrer">docs/FFMPEG.md</a> und unter <a href="video.html#ffmpeg">FFmpeg</a> im Video-Kapitel.</p></aside>
+<p>FFmpeg spielt Videodateien ab und nimmt sie auf. Unter macOS steckt es in der App. Unter Windows und Linux holt NyrexVJ es erst, wenn du es verlangst, weil es zu einem anderen Projekt gehört.</p>
+<p><strong>Ohne FFmpeg</strong> hast du keine Videoclips, keine Kameras, keine Netzwerk-Streams und keine Aufnahme. Bilder, Generatoren, Shader und 3D-Modelle funktionieren.</p>
+<ol><li>Öffne Einstellungen, Leistung und geh zum Abschnitt FFmpeg. Steht die Karte FFmpeg fehlt auf dem Bildschirm, klick stattdessen dort auf FFmpeg einrichten.</li><li>Drück FFmpeg herunterladen und einrichten.</li><li>Wart auf den Balken. Abbrechen stoppt jederzeit.</li><li>Der Abschnitt zeigt jetzt Funktioniert. Neu starten musst du nicht.</li></ol>
+<p>NyrexVJ prüft die Datei, bevor es sie benutzt, siehe <a href="video.html#ffmpeg-checks">Was der Download prüft</a>. Ein FFmpeg, das schon auf deinem Rechner ist, bleibt unverändert.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Knopf oder Karte</th><th scope="col">Was sie tun</th></tr></thead><tbody><tr><td>Erneut prüfen</td><td>Sucht noch einmal nach den Bibliotheken</td></tr><tr><td>FFmpeg-Ordner öffnen</td><td>Öffnet den Ordner, in den sie gehören</td></tr><tr><td>Von Hand einrichten</td><td>Erklärt, wie du einen selbst gewählten Build benutzt</td></tr><tr><td>Jetzt nicht auf der Karte</td><td>Blendet die Karte für immer aus</td></tr></tbody></table></div>
+<p>Willst du FFmpeg wieder loswerden, lösch den Ordner <code>ffmpeg</code> im Datenordner. Mehr unter <a href="video.html#ffmpeg">FFmpeg</a> und in <a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/FFMPEG.md" target="_blank" rel="noopener noreferrer">docs/FFMPEG.md</a>.</p>
 <h2 id="updates-intro"><a class="anchor" href="#updates-intro" aria-label="Link">#</a>Updates</h2>
-<p>NyrexVJ prüft beim Start GitHub, weil Beim Start nach Updates suchen standardmäßig an ist, und Updates automatisch herunterladen ist es auch. Gibt es eine neuere Version, wird sie im Hintergrund geladen und vorbereitet, und oben rechts erscheint eine Karte: Update verfügbar für einen Moment, Update wird geladen mit einem Balken, dann Update installiert mit Jetzt neu starten und Später. Später verkleinert die Karte zu einem kleinen Abzeichen, Update bereit, das bis zum Neustart bleibt. Die Statusleiste zeigt rechts Update verfügbar oder Update bereit. Der Download wird nur installiert, wenn seine SHA-256-Summe zu der in <code>SHA256SUMS.txt</code> des Releases passt und die Datei wirklich ein Programm für dein System ist. Ein Release ohne diese Liste wird nicht installiert.</p>
-<p>Einstellungen, Updates hat die Optionen. Kanal bietet Neuester Build (jeder Commit), das ist der Standard und folgt jedem Commit auf dem Hauptzweig, und Stabile Releases, das den veröffentlichten Releases folgt. Ist Updates automatisch herunterladen aus, bietet die Karte Herunterladen und installieren an. Jetzt prüfen und Hilfe, Nach Updates suchen starten sofort eine Prüfung. Gibt es ein Update, zeigt der Teil Status seine Hinweise in den farbigen Arten von oben, immer mit den englischen Namen. Schlägt der Download fehl, führt Download-Seite öffnen zur Release-Seite deines Kanals, und die Meldung sagt, warum.</p>
-<p>Unter Linux ersetzt der Updater die laufende Datei <code>NyrexVJ-linux-x64</code> an Ort und Stelle und braucht <code>libcurl.so.4</code>. Ohne sie sagt die Seite, dass automatische Updates auf diesem System nicht verfügbar sind. Unter macOS lädt er <code>NyrexVJ-macos.zip</code>, entpackt sie neben der App und tauscht die ganze <code>NyrexVJ.app</code> aus; die App muss dafür in einem Ordner liegen, in den du schreiben darfst, etwa Programme. Die Updater von Windows und macOS wurden nicht ausprobiert.</p>
-<p>Du kannst auf eine ältere Version zurückgehen und später wieder vor: Einstellungen, Updates, Versionen. Drücke Versionsliste laden. Die Liste beginnt mit dem neuesten Build, danach folgt jede fertige Version von der neuesten zur ältesten, und die Version, die gerade läuft, ist als aktuell markiert. Wähle eine aus und drücke den Knopf darunter: Zurück auf Version mit der Nummer, Auf Version mit der Nummer wechseln oder Neuesten Build installieren. NyrexVJ kopiert vorher <code>settings.json</code> nach <code>settings.before-&lt;Version&gt;.json</code> im Datenordner, damit du deine Einstellungen von Hand zurückholen kannst. Schlägt die Kopie fehl, wird nichts gewechselt. Danach wird die Programmdatei wie bei einem Update ausgetauscht, und Jetzt neu starten startet die gewählte Version. Gehst du zurück, wird die automatische Update-Suche ausgeschaltet, weil sich die ältere Version sonst sofort wieder auf die neueste aktualisieren würde. Um wieder die neueste Version zu bekommen, schalte die Suche unter Updates wieder ein, drücke Jetzt prüfen oder wähle in der Liste den neuesten Build. Ein Update berührt deinen Datenordner nicht, aber eine ältere Version liest Dateien einer neueren nur so weit, wie sie sie kennt. Jede Version hat ein Release auf der Releases-Seite von GitHub mit dem Programm, den Prüfsummen und dem Änderungsprotokoll; die Liste liest diese Releases und installiert eine Version nur, wenn ihre SHA-256-Summe stimmt.</p>
-<aside class="note tip"><strong class="note-label">Tipp</strong><p>Wähle für eine Show Stabile Releases und aktualisiere zu Hause, einen Tag vorher, nicht im Veranstaltungsort. Neuester Build ändert sich mit jedem Commit.</p></aside>
-<aside class="note warning"><strong class="note-label">Warnung</strong><p>Starte für ein Update nicht mitten in einer Show neu. Die Karte wartet auf dich, und Später gibt es nicht ohne Grund.</p></aside>
-<nav class="pager" aria-label="Pager"><a class="prev" href="welcome.html"><small>Zurück</small><span>Willkommen bei NyrexVJ</span></a><a class="next" href="tour.html"><small>Weiter</small><span>Das Fenster im Überblick</span></a></nav>
+<p>NyrexVJ sucht beim Start nach einer neuen Version, lädt sie im Hintergrund und zeigt oben rechts eine Karte.</p>
+<ol><li>Auf der Karte steht Update installiert.</li><li>Klick auf Jetzt neu starten oder auf Später. Später macht aus der Karte das kleine Abzeichen Update bereit.</li><li>Nach dem nächsten Start läuft die neue Version.</li></ol>
+<aside class="note warning"><strong class="note-label">Warnung</strong><p>Starte für ein Update nicht mitten in einer Show neu. Die Karte wartet auf dich.</p></aside>
+<h3 id="updates-options"><a class="anchor" href="#updates-options" aria-label="Link">#</a>Einstellen, wie Updates kommen</h3>
+<p>Alle Optionen stehen unter Einstellungen, Updates.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Option</th><th scope="col">Was sie tut</th></tr></thead><tbody><tr><td>Beim Start nach Updates suchen</td><td>Am Anfang an</td></tr><tr><td>Updates automatisch herunterladen</td><td>Am Anfang an. Aus: die Karte fragt mit Herunterladen und installieren</td></tr><tr><td>Kanal</td><td>Neuester Build (jeder Commit) ist der Standard und bekommt jede Änderung sofort. Stabile Releases bekommt nur fertige Versionen</td></tr><tr><td>Jetzt prüfen</td><td>Sucht sofort, wie Hilfe, Nach Updates suchen</td></tr><tr><td>Download-Seite öffnen</td><td>Erscheint, wenn ein Download scheitert</td></tr></tbody></table></div>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Wähl Stabile Releases, wenn du Events spielst, und aktualisier zu Hause einen Tag vorher, nie vor Ort.</p></aside>
+<p>Ein Download wird nur installiert, wenn seine SHA-256-Summe zur Liste des Releases passt. Unter Linux braucht der Updater <code>libcurl.so.4</code>. Unter macOS muss die App in einem Ordner liegen, in den du schreiben darfst, etwa Programme.</p>
+<h3 id="updates-versions"><a class="anchor" href="#updates-versions" aria-label="Link">#</a>Zurück auf eine ältere Version</h3>
+<ol><li>Öffne Einstellungen, Updates, Versionen und drück Versionsliste laden.</li><li>Wähl eine Version. Die, die gerade läuft, ist als aktuell markiert.</li><li>Drück den Knopf unter der Liste, zum Beispiel Zurück auf Version mit der Nummer.</li><li>Drück Jetzt neu starten.</li></ol>
+<p>NyrexVJ kopiert vorher deine Einstellungen nach <code>settings.before-&lt;Version&gt;.json</code> im Datenordner. Gehst du zurück, wird die automatische Suche nach Updates ausgeschaltet, sonst würde sich die alte Version sofort wieder aktualisieren. Schalt sie wieder ein, wenn du die neueste Version willst. Shows und Presets bleiben, aber eine ältere Version liest Dateien einer neueren nur so weit, wie sie sie kennt.</p>
+<h2 id="install-data"><a class="anchor" href="#install-data" aria-label="Link">#</a>Wohin deine Dateien kommen</h2>
+<p>Einstellungen, Presets, Shader, Kopien deiner Medien, Aufnahmen und das Protokoll liegen im Datenordner. Datei, Datenordner öffnen öffnet ihn. Updates ersetzen darin nie etwas.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">System</th><th scope="col">Datenordner</th></tr></thead><tbody><tr><td>Windows</td><td><code>%APPDATA%\NyrexVJ</code></td></tr><tr><td>macOS</td><td><code>~/Library/Application Support/NyrexVJ</code></td></tr><tr><td>Linux</td><td><code>~/.config/NyrexVJ</code>, oder <code>$XDG_CONFIG_HOME/NyrexVJ</code></td></tr></tbody></table></div>
+<p><a href="files.html">Dateien und der Datenordner</a> listet alles darin auf und zeigt, wie du ihn sicherst.</p>
+<h2 id="install-checksums"><a class="anchor" href="#install-checksums" aria-label="Link">#</a>Prüf deinen Download</h2>
+<p>Du kannst prüfen, ob deine Datei vollständig und unverändert angekommen ist. <code>SHA256SUMS.txt</code> auf der Release-Seite enthält die richtige Summe für jede Datei.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">System</th><th scope="col">Befehl, im Ordner der Datei</th></tr></thead><tbody><tr><td>Windows, PowerShell</td><td><code>Get-FileHash .\NyrexVJ.exe -Algorithm SHA256</code></td></tr><tr><td>Linux</td><td><code>sha256sum NyrexVJ-linux-x64</code></td></tr><tr><td>macOS, Terminal</td><td><code>shasum -a 256 NyrexVJ-macos.zip</code></td></tr></tbody></table></div>
+<p>Sind die Summen verschieden, lösch die Datei und lad sie neu herunter. Der Updater macht diese Prüfung von selbst. Nimm die Dateien nur von der Releases-Seite des Projekts.</p>
+<h2 id="install-no-start"><a class="anchor" href="#install-no-start" aria-label="Link">#</a>Wenn das Programm nicht startet</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Gar kein Fenster</td><td>Aktualisier den Grafiktreiber. NyrexVJ braucht OpenGL 3.3, und manche Remote-Desktops und virtuelle Maschinen haben es nicht. Im Protokoll steht dann "Could not create a window with an OpenGL 3.3 core context"</td></tr><tr><td>Das Antivirenprogramm blockiert die Datei</td><td>Es misstraut Dateien, die nicht signiert sind. Prüf die Summe wie oben. Stimmt sie, lass die Datei zu</td></tr><tr><td>Das Fenster erscheint und schließt sich wieder</td><td>Starte einmal mit <code>--fresh</code>, das ignoriert die gespeicherte Sitzung, oder mit <code>--reset-interface</code>, das auch die Fensteranordnung zurücksetzt. Siehe <a href="cli.html#cli-common">Startoptionen</a></td></tr><tr><td>Es ist abgestürzt</td><td>Starte neu. NyrexVJ bietet an, deine Arbeit wiederherzustellen, siehe <a href="interface.html#crash-recovery">Nach einem Absturz: Arbeit wiederherstellen</a></td></tr><tr><td>Es läuft, aber sehr langsam</td><td>Der Rechner zeichnet ohne seine Grafikkarte. Siehe <a href="stutter.html">Wenn es ruckelt</a></td></tr></tbody></table></div>
+<p>Das Protokoll ist <code>nyrexvj.log</code> im Datenordner, und <code>nyrexvj.previous.log</code> ist das vom Lauf davor. Unter Linux erscheinen dieselben Zeilen im Terminal.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="welcome.html"><small>Zurück</small><span>Willkommen bei NyrexVJ</span></a><a class="next" href="first-show.html"><small>Weiter</small><span>Schnellstart in 10 Minuten</span></a></nav>
 <p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Überblick</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Lernen</h4><ul><li><a href="index.html">Handbuch</a></li><li><a href="first-show.html">Deine erste Show</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li></ul></div>
-<div><h4>Projekt</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
-<div><h4>Über</h4><ul><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li><li><a href="../docs.html">Alle Dokumente</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
 </div>

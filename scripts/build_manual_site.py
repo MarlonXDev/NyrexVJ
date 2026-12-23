@@ -20,17 +20,69 @@ SITE = ROOT / "site"
 GITHUB = "https://github.com/MarlonXDev/NyrexVJ"
 BLOB = GITHUB + "/blob/main/"
 ALLOWED_HOSTS = {"github.com", "docs.github.com"}
-MAX_MANUAL_BYTES = 1 << 20
+MAX_MANUAL_BYTES = 2 << 20
 
-PARTS = [
-    ("start", ["welcome", "install", "tour", "first-show", "recipes", "new-127", "new-129", "new-130", "new-131", "new-132", "new-133", "new-135"]),
-    ("play", ["clip-grid", "decks", "layers", "clip-window", "effects", "library", "presets", "master"]),
-    ("music", ["audio", "modulation"]),
-    ("content", ["video", "shaders", "models", "creator", "generators", "nodes", "live-sources"]),
-    ("output", ["outputs", "color", "recording"]),
-    ("shows", ["control", "sync", "timeline", "show-tools", "stage", "plugins"]),
-    ("reference", ["settings", "interface", "shortcuts", "performance", "files", "troubleshooting", "cli", "languages", "glossary"]),
-]
+SPLIT_CHAPTERS = {
+    "new-127": {
+        "new-127-grid": ("clip-grid/grid-menus", "clip-grid/filling", "clip-window/clip-effects", "clip-grid/grid-size"),
+        "new-127-effects": ("effects/text-effect", "effects/transform-effects", "modulation/dashboard", "library/library-effects"),
+        "new-127-outputs": ("outputs/output-editor", "outputs/warp-masks", "outputs/blending", "outputs/output-windows"),
+        "new-127-control": ("control/control-monitor", "control/control-targets", "control/midi-profiles", "control/osc-out", "show-tools/column-pilot"),
+        "new-127-creator": ("creator/creator-tools", "nodes/nodes-graph", "timeline/timeline-lanes"),
+        "new-127-media": ("video/batch-converter", "audio/multi-input", "show-tools/deep-compose"),
+        "new-128-content": ("effects/effects-more", "presets/factory-looks", "library/library-modes"),
+        "new-127-limits": ("outputs/ndi-output",),
+    },
+    "new-129": {
+        "new-129-content": ("effects/effects-more", "decks/transitions", "layers/opacity-blend"),
+        "new-129-grid": ("clip-grid/grid-menus", "clip-window/clip-effects", "layers/layer-transition"),
+        "new-129-outputs": ("outputs/polygon-slices", "show-tools/monitors", "outputs/video-routing"),
+        "new-129-media": ("recording/record-what", "video/sound-outputs", "show-tools/animations", "control/web-api"),
+        "new-129-nodes": ("nodes/nodes-sources",),
+        "new-129-limits": ("nodes/nodes-limits", "audio/devices"),
+    },
+    "new-130": {
+        "new-130-macos": ("install/macos",),
+        "new-130-report": ("troubleshooting/trouble-report",),
+        "new-130-limits": ("install/macos",),
+    },
+    "new-131": {
+        "new-131-content": ("effects/effect-racks", "library/clip-lists", "effects/motion-mask", "generators/text-clips"),
+        "new-131-grid": ("clip-grid/grid-menus", "library/library-more", "show-tools/show-schedule", "show-tools/cue-points"),
+        "new-131-control": ("control/midi-pages", "control/twitch-chat", "show-tools/shared-playhead", "modulation/slots", "timeline/timeline-events"),
+        "new-131-outputs": ("outputs/output-editor", "outputs/warp-masks", "outputs/dome", "outputs/virtual-webcam", "stage/sacn"),
+        "new-131-windows": ("show-tools/show-windows", "interface/crash-recovery", "video/proxy-copies"),
+        "new-131-limits": ("outputs/outputs-tried", "control/control-tried"),
+    },
+    "new-132": {
+        "new-132-laser": ("stage/laser",),
+        "new-132-omt": ("outputs/omt",),
+        "new-132-streamdeck": ("control/stream-deck",),
+        "new-132-sound": ("video/sound-outputs",),
+        "new-132-limits": ("outputs/outputs-tried", "control/control-tried"),
+    },
+    "new-133": {
+        "new-133-timeline": ("timeline/timeline-tracks",),
+        "new-133-nodes": ("nodes/nodes-graph", "nodes/nodes-share"),
+        "new-133-creator": ("creator/creator-tools",),
+        "new-133-keys": ("shortcuts",),
+        "new-133-plugins": ("plugins/official-plugins",),
+        "new-133-more": ("effects/slots", "video/batch-converter", "presets/undo", "recording/snapshot", "outputs/frame-lock"),
+        "new-133-limits": ("timeline/timeline-limits", "nodes/nodes-limits"),
+    },
+    "new-135": {
+        "new-135-glass": ("creator/glass-over-video",),
+        "new-135-values": ("creator/glass-values",),
+        "new-135-shader": ("creator/glass-shader",),
+        "new-135-more": ("creator/glass-more",),
+        "new-135-limits": ("creator/glass-limits",),
+    },
+}
+KEPT_ANCHORS = {
+    "recipes/tasks-picture": ("recipe-obs", "recipe-projector", "recipe-record"),
+    "recipes/tasks-control": ("recipe-midi",),
+    "recipes/tasks-own": ("recipe-resolume", "recipe-package"),
+}
 
 TEXT = {
     "en": {
@@ -40,15 +92,6 @@ TEXT = {
         "site_prefix": "",
         "manual": "Manual",
         "title": "NyrexVJ Manual",
-        "parts": {
-            "start": "Getting started",
-            "play": "Playing visuals",
-            "music": "Music and motion",
-            "content": "Your own content",
-            "output": "Output and recording",
-            "shows": "Live control and shows",
-            "reference": "Reference and help",
-        },
         "chapter_of": "Chapter {n} of {total}",
         "minutes": "{m} min read",
         "prev": "Previous",
@@ -62,12 +105,15 @@ TEXT = {
         "mistake": "Found a mistake or something missing?",
         "mistake_link": "Tell us on GitHub",
         "index_title": "The NyrexVJ manual",
-        "index_lead": "Everything about NyrexVJ in one place: how to install it, how to play your first show, where every window and setting is, and what to do when something does not work.",
-        "index_desc": "The complete NyrexVJ manual: installing, first show, clips, layers, effects, audio, outputs, MIDI and OSC, timeline, DMX and settings.",
+        "index_lead": "From the first start to a whole night at an event: short guides for what you want to do, a chapter for every window, and quick help when something does not work.",
+        "index_desc": "The complete NyrexVJ manual: quick start, streaming to VRChat, VRSL light, clips, layers, effects, audio, outputs, MIDI and OSC, timeline, checklists and troubleshooting.",
         "start_here": "Start here",
-        "quick": [("first-show", "Your first show in five minutes"), ("troubleshooting", "Something does not work"), ("shortcuts", "Keyboard and mouse"), ("outputs", "Send the picture to OBS and projectors")],
+        "quick": [("first-show", "Quick start in 10 minutes"), ("recipes", "What do you want to do?"), ("stream-to-vrchat", "Stream into a VRChat world"), ("event-checklists", "Checklists for the event"), ("cheat-sheet", "Cheat sheet with all keys"), ("troubleshooting", "Something does not work")],
         "toc_open": "Contents",
         "skip": "Skip to content",
+        "split_title": "This page was split up",
+        "split": "What stood here is now in the chapters it belongs to.",
+        "split_all": "All versions in one list:",
         "figure": "Picture",
         "tip": "Tip",
         "warning": "Warning",
@@ -86,15 +132,6 @@ TEXT = {
         "site_prefix": "de/",
         "manual": "Handbuch",
         "title": "NyrexVJ-Handbuch",
-        "parts": {
-            "start": "Erste Schritte",
-            "play": "Visuals spielen",
-            "music": "Musik und Bewegung",
-            "content": "Eigene Inhalte",
-            "output": "Ausgabe und Aufnahme",
-            "shows": "Live-Steuerung und Shows",
-            "reference": "Nachschlagen und Hilfe",
-        },
         "chapter_of": "Kapitel {n} von {total}",
         "minutes": "{m} Min. Lesezeit",
         "prev": "Zurück",
@@ -108,12 +145,15 @@ TEXT = {
         "mistake": "Fehler gefunden oder etwas vergessen?",
         "mistake_link": "Sag es uns auf GitHub",
         "index_title": "Das NyrexVJ-Handbuch",
-        "index_lead": "Alles über NyrexVJ an einem Ort: wie du es installierst, wie du deine erste Show spielst, wo jedes Fenster und jede Einstellung liegt und was du tust, wenn etwas nicht klappt.",
-        "index_desc": "Das komplette NyrexVJ-Handbuch: Installation, erste Show, Clips, Layer, Effekte, Audio, Ausgänge, MIDI und OSC, Zeitleiste, DMX und Einstellungen.",
+        "index_lead": "Vom ersten Start bis zur ganzen Nacht auf einem Event: kurze Anleitungen für das, was du vorhast, ein Kapitel für jedes Fenster und schnelle Hilfe, wenn etwas nicht klappt.",
+        "index_desc": "Das komplette NyrexVJ-Handbuch: Schnellstart, Streamen nach VRChat, VRSL-Licht, Clips, Ebenen, Effekte, Audio, Ausgaben, MIDI und OSC, Zeitleiste, Checklisten und Fehlersuche.",
         "start_here": "Hier anfangen",
-        "quick": [("first-show", "Deine erste Show in fünf Minuten"), ("troubleshooting", "Etwas funktioniert nicht"), ("shortcuts", "Tastatur und Maus"), ("outputs", "Das Bild an OBS und Projektoren schicken")],
+        "quick": [("first-show", "Schnellstart in 10 Minuten"), ("recipes", "Was willst du tun?"), ("stream-to-vrchat", "In eine VRChat-Welt streamen"), ("event-checklists", "Checklisten für das Event"), ("cheat-sheet", "Spickzettel mit allen Tasten"), ("troubleshooting", "Etwas funktioniert nicht")],
         "toc_open": "Inhalt",
         "skip": "Zum Inhalt springen",
+        "split_title": "Diese Seite wurde aufgeteilt",
+        "split": "Was hier stand, steht jetzt in den Kapiteln, zu denen es gehört.",
+        "split_all": "Alle Versionen in einer Liste:",
         "figure": "Bild",
         "tip": "Tipp",
         "warning": "Warnung",
@@ -206,6 +246,25 @@ class Chapter:
         self.title = title
         self.id = ident
         self.blocks = []
+
+
+class Part:
+    def __init__(self, title, ident):
+        self.title = title
+        self.id = ident
+        self.chapters = []
+
+
+class Manual:
+    def __init__(self):
+        self.chapters = []
+        self.parts = []
+
+    def __iter__(self):
+        return iter(self.chapters)
+
+    def __len__(self):
+        return len(self.chapters)
 
 
 def slugify(title):
@@ -366,10 +425,13 @@ def heading_id(title):
     return title, ""
 
 
+PART_LINE = re.compile(r"<!-- part:\s*(\S.*?)\s*-->")
+
+
 def parse_manual(markdown):
     source = markdown.encode("utf-8")[:MAX_MANUAL_BYTES].decode("utf-8", errors="ignore")
     lines = [line.replace("\t", " ").rstrip() for line in source.split("\n")]
-    chapters = []
+    manual = Manual()
     state = {"chapter": None, "paragraph": "", "items": [], "kind": "bullets", "in_list": False}
     note_lines = []
     table_lines = []
@@ -458,6 +520,13 @@ def parse_manual(markdown):
                 in_comment = False
             continue
         trimmed = line.lstrip()
+        part = PART_LINE.fullmatch(trimmed)
+        if part:
+            flush_others()
+            title, ident = heading_id(part.group(1))
+            manual.parts.append(Part(title, ident or slugify(title)))
+            state["chapter"] = None
+            continue
         if trimmed.startswith("<!--"):
             if "-->" not in trimmed:
                 in_comment = True
@@ -484,7 +553,9 @@ def parse_manual(markdown):
                 if level == 1:
                     flush_all()
                     chapter = Chapter(title, ident or slugify(title))
-                    chapters.append(chapter)
+                    manual.chapters.append(chapter)
+                    if manual.parts:
+                        manual.parts[-1].chapters.append(chapter.id)
                     state["chapter"] = chapter
                 elif state["chapter"] is not None:
                     block = Block("subheading")
@@ -530,12 +601,15 @@ def parse_manual(markdown):
             state["paragraph"] += " "
         state["paragraph"] += trimmed
     flush_others()
-    return chapters
+    return manual
 
 
-def outline(chapters):
+def outline(manual):
     out = []
-    for chapter in chapters:
+    part_at = {part.chapters[0]: part for part in manual.parts if part.chapters}
+    for chapter in manual.chapters:
+        if chapter.id in part_at:
+            out.append(f"P {part_at[chapter.id].id}|{part_at[chapter.id].title}")
         out.append(f"C {chapter.id}|{chapter.title}")
         for block in chapter.blocks:
             spans = sum(len(item) for item in block.items)
@@ -595,18 +669,19 @@ class Problems(list):
 
 
 class Context:
-    def __init__(self, lang, chapters, problems):
+    def __init__(self, lang, manual, problems):
         self.lang = lang
         self.text = TEXT[lang]
-        self.chapters = chapters
-        self.ids = {c.id: c for c in chapters}
+        self.chapters = manual.chapters
+        self.parts = manual.parts
+        self.ids = {c.id: c for c in manual.chapters}
         self.problems = problems
         self.mode = "page"
         self.current = ""
         self.part_of = {}
-        for part, ids in PARTS:
-            for ident in ids:
-                self.part_of[ident] = part
+        for part in manual.parts:
+            for ident in part.chapters:
+                self.part_of[ident] = part.title
 
     def problem(self, text):
         self.problems.add(f"{self.lang}: {self.current}: {text}")
@@ -697,7 +772,8 @@ def blocks_html(chapter, ctx, prefix, images, shift):
         if block.kind == "subheading":
             level = min(block.level + shift, 5)
             ident = anchor_id(ctx, chapter, block.id)
-            out.append(f'<h{level} id="{ident}"><a class="anchor" href="#{ident}" aria-label="Link">#</a>{inline_html(block.items[0], ctx)}</h{level}>')
+            kept = "".join(f'<span id="{anchor_id(ctx, chapter, old)}"></span>' for old in KEPT_ANCHORS.get(f"{chapter.id}/{block.id}", ()))
+            out.append(f'{kept}<h{level} id="{ident}"><a class="anchor" href="#{ident}" aria-label="Link">#</a>{inline_html(block.items[0], ctx)}</h{level}>')
         elif block.kind == "paragraph":
             out.append(f"<p>{inline_html(block.items[0], ctx)}</p>")
         elif block.kind in ("bullets", "numbered"):
@@ -815,12 +891,18 @@ def chrome_footer(lang, current_file):
     return '<footer class="footer">\n<div class="wrap">\n<div class="fcols">\n' + "\n".join(cols) + f'\n</div>\n<p class="fine">{c["fine"]}</p>\n</div>\n</footer>'
 
 
+RELATED = re.compile(r"\s(?:Related(?: pages| chapters)?|Dazu passen(?: auch)?|Passend dazu):")
+
+
 def chapter_desc(chapter, limit=170):
     for block in chapter.blocks:
         if block.kind == "paragraph":
-            text = plain_text(block.items[0])
+            text = RELATED.split(plain_text(block.items[0]), maxsplit=1)[0].strip()
             if len(text) <= limit:
                 return text
+            sentence = text[:limit].rfind(". ")
+            if sentence >= limit // 3:
+                return text[:sentence + 1]
             cut = text[:limit].rsplit(" ", 1)[0].rstrip(",;:")
             return cut + "..."
         if block.kind != "subheading":
@@ -829,11 +911,10 @@ def chapter_desc(chapter, limit=170):
 
 
 def toc_html(ctx, current_file, chapter, mode):
-    t = ctx.text
     out = []
-    for part, ids in PARTS:
-        out.append(f'<p class="toc-h">{html.escape(t["parts"][part])}</p><ul>')
-        for ident in ids:
+    for part in ctx.parts:
+        out.append(f'<p class="toc-h">{html.escape(part.title)}</p><ul>')
+        for ident in part.chapters:
             item = ctx.ids[ident]
             if mode == "all":
                 href = f"#{ident}"
@@ -843,7 +924,7 @@ def toc_html(ctx, current_file, chapter, mode):
             mark = ' aria-current="page"' if current else ""
             out.append(f'<li><a href="{href}"{mark}>{html.escape(item.title)}</a>')
             if current and mode == "page":
-                subs = [b for b in item.blocks if b.kind == "subheading"]
+                subs = [b for b in item.blocks if b.kind == "subheading" and b.level == 2]
                 if subs:
                     out.append("<ul>" + "".join(f'<li><a href="#{b.id}">{inline_html(b.items[0], ctx)}</a></li>' for b in subs) + "</ul>")
             out.append("</li>")
@@ -883,7 +964,7 @@ def chapter_page(ctx, chapter, index, images):
         f'<aside class="toc" aria-label="{t["contents"]}">\n{toc_html(ctx, current_file, chapter, "page")}\n<p class="alllink"><a href="{t["all"]}">{t["single"]}</a></p>\n</aside>',
         '<main id="main" class="doc">',
         mobile_toc,
-        f'<p class="crumb"><a href="index.html">{t["manual"]}</a> / {html.escape(t["parts"][part])}</p>',
+        f'<p class="crumb"><a href="index.html">{t["manual"]}</a> / {html.escape(part)}</p>',
         f"<h1>{html.escape(chapter.title)}</h1>",
         f'<p class="meta">{t["chapter_of"].format(n=index + 1, total=len(ctx.chapters))} &middot; {t["minutes"].format(m=minutes)}</p>',
         onpage,
@@ -897,6 +978,47 @@ def chapter_page(ctx, chapter, index, images):
         "</html>",
     ]
     return current_file, "\n".join(p for p in page if p) + "\n"
+
+
+def section_title(ctx, target):
+    chapter_id, _, section = target.partition("/")
+    chapter = ctx.ids.get(chapter_id)
+    if chapter is None or not section:
+        return chapter.title if chapter else ""
+    return next((plain_text(b.items[0]) for b in chapter.blocks if b.kind == "subheading" and b.id == section), "")
+
+
+def split_page(ctx, ident, sections):
+    t = ctx.text
+    lang = ctx.lang
+    ctx.mode = "page"
+    ctx.current = ident
+    current_file = f"{t['dir']}/{ident}.html"
+    alternate = f"{TEXT[t['other_lang']]['dir']}/{ident}.html"
+    SWITCH_OVERRIDE[current_file] = alternate
+    rows = []
+    for old, targets in sections.items():
+        links = ", ".join(f'<a href="{ctx.href("#" + target)}">{html.escape(section_title(ctx, target), quote=False)}</a>' for target in targets)
+        rows.append(f'<li id="{old}">{links}</li>')
+    version = ident.replace("new-", "0.")
+    title = t["page_title"].format(chapter=f"{version}: {t['split_title']}")
+    head = head_html(lang, title, f"{version}: {t['split']}", current_file, alternate)
+    page = [
+        head.replace("</head>", '<meta name="robots" content="noindex">\n</head>'),
+        "<body>",
+        f'<a class="skip" href="#main">{t["skip"]}</a>',
+        chrome_header(lang, current_file, "manual"),
+        '<main id="main"><section class="sec"><div class="wrap">',
+        f'<h1>{t["split_title"]}</h1>',
+        f'<p>{t["split"]}</p>',
+        f'<ul>{"".join(rows)}</ul>',
+        f'<p>{t["split_all"]} <a href="versions.html">{html.escape(ctx.ids["versions"].title)}</a></p>',
+        "</div></section></main>",
+        chrome_footer(lang, current_file),
+        "</body>",
+        "</html>",
+    ]
+    return current_file, "\n".join(page) + "\n"
 
 
 def index_page(ctx):
@@ -913,16 +1035,16 @@ def index_page(ctx):
             ctx.problem(f"quick link to unknown chapter '{ident}'")
     number = 0
     sections = []
-    for part, ids in PARTS:
+    for part in ctx.parts:
         cards = []
-        for ident in ids:
+        for ident in part.chapters:
             number += 1
             chapter = ctx.ids[ident]
             cards.append(
                 f'<li><a href="{ident}.html"><span class="num">{number}</span><span class="ct">{html.escape(chapter.title)}</span>'
                 f'<span class="cd">{html.escape(chapter_desc(chapter, 130))}</span></a></li>'
             )
-        sections.append(f'<section class="part"><h2>{html.escape(t["parts"][part])}</h2><ul class="chapters">' + "".join(cards) + "</ul></section>")
+        sections.append(f'<section class="part"><h2 id="{part.id}">{html.escape(part.title)}</h2><ul class="chapters">' + "".join(cards) + "</ul></section>")
     page = [
         head_html(lang, t["title"] + " - NyrexVJ", t["index_desc"], current_file, alternate),
         "<body>",
@@ -996,24 +1118,33 @@ def load_manual(lang):
 
 
 def check_manual_structure(manuals, problems):
-    en = {c.id for c in manuals["en"]}
-    placed = [ident for _, ids in PARTS for ident in ids]
-    for ident in placed:
-        if ident not in en:
-            problems.add(f"part list names chapter '{ident}' that does not exist")
-    if len(placed) != len(set(placed)):
-        problems.add("a chapter is listed in two parts")
-    for ident in en:
-        if ident not in placed:
-            problems.add(f"chapter '{ident}' is not in any part (add it to PARTS)")
-    en_chapters = manuals["en"]
-    de_chapters = manuals["de"]
+    en_chapters = manuals["en"].chapters
+    de_chapters = manuals["de"].chapters
     if [c.id for c in en_chapters] != [c.id for c in de_chapters]:
         problems.add("English and German manual have different chapters or a different order")
         return
-    flat = [ident for _, ids in PARTS for ident in ids]
-    if flat != [c.id for c in en_chapters]:
-        problems.add("the order of PARTS differs from the order of the chapters in the manual")
+    if [(p.id, p.chapters) for p in manuals["en"].parts] != [(p.id, p.chapters) for p in manuals["de"].parts]:
+        problems.add("English and German manual have different parts")
+    for lang, manual in manuals.items():
+        placed = {ident for part in manual.parts for ident in part.chapters}
+        for chapter in manual.chapters:
+            if chapter.id not in placed:
+                problems.add(f"{lang}: chapter '{chapter.id}' stands before the first part line")
+        for part in manual.parts:
+            if not part.chapters:
+                problems.add(f"{lang}: part '{part.id}' has no chapter")
+        targets = {c.id for c in manual.chapters} | {f"{c.id}/{b.id}" for c in manual.chapters for b in c.blocks if b.kind == "subheading"}
+        for ident, sections in SPLIT_CHAPTERS.items():
+            if ident in placed:
+                problems.add(f"{lang}: SPLIT_CHAPTERS names '{ident}', which is still a chapter")
+            for target in sorted({x for found in sections.values() for x in found} - targets):
+                problems.add(f"{lang}: SPLIT_CHAPTERS leads to '{target}', which does not exist")
+        for place, kept in KEPT_ANCHORS.items():
+            if place not in targets:
+                problems.add(f"{lang}: KEPT_ANCHORS names '{place}', which does not exist")
+            for ident in kept:
+                if f"{place.partition('/')[0]}/{ident}" in targets:
+                    problems.add(f"{lang}: KEPT_ANCHORS names '{ident}', which is a section again")
     for chapter in en_chapters + de_chapters:
         body = [x for x in chapter.blocks if x.kind != "subheading"]
         if not body or body[0].kind != "paragraph":
@@ -1046,8 +1177,11 @@ def generate(problems):
         files[name] = content
         name, content = all_page(ctx, images)
         files[name] = content
-        for index, chapter in enumerate(manuals[lang]):
+        for index, chapter in enumerate(ctx.chapters):
             name, content = chapter_page(ctx, chapter, index, images)
+            files[name] = content
+        for ident, sections in SPLIT_CHAPTERS.items():
+            name, content = split_page(ctx, ident, sections)
             files[name] = content
     return files, images, manuals
 
@@ -1298,14 +1432,14 @@ def main():
     check_design_rules({**site.files, **changelog}, problems)
     site_checks.check_unused_pictures(SITE, pages, problems)
     site_checks.check_documents(ROOT, pages, problems)
-    total_words = {lang: sum(word_count(c) for c in manuals[lang]) for lang in manuals}
+    total_words = {lang: sum(word_count(c) for c in manuals[lang].chapters) for lang in manuals}
     if problems:
         for problem in problems:
             print("PROBLEM:", problem)
         print(f"{len(problems)} problems")
         return 1
     verb = "checked" if args.check else "written"
-    print(f"{len(pages)} pages {verb}, {len(manuals['en'])} chapters, about {total_words['en']} English and {total_words['de']} German words, {len(images)} pictures")
+    print(f"{len(pages)} pages {verb}, {len(manuals['en'].chapters)} chapters in {len(manuals['en'].parts)} parts, about {total_words['en']} English and {total_words['de']} German words, {len(images)} pictures")
     if not args.check:
         print(f"{len(changed)} files changed")
     return 0

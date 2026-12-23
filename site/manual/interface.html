@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Interface, workspaces and accessibility - NyrexVJ Manual</title>
-<meta name="description" content="This chapter is about the program around your clips: the windows on the screen and where they sit, workspaces that you can save and send to others, the look and the...">
+<meta name="description" content="This chapter is about the program around your clips: moving windows, saving an arrangement, the size and look of the interface, your own keys, and what to do when the...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/interface.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/interface.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -68,47 +59,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -116,28 +127,50 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
-<li><a href="settings.html">Settings reference</a>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
 </li>
-<li><a href="interface.html" aria-current="page">Interface, workspaces and accessibility</a>
-<ul><li><a href="#tool-windows">Tool windows</a></li><li><a href="#view-menu">The View menu</a></li><li><a href="#default-layout">The windows and where they sit</a></li><li><a href="#timeline-dock">Placing the timeline</a></li><li><a href="#workspaces">Workspaces</a></li><li><a href="#workspaces-share">Giving a workspace to a friend</a></li><li><a href="#interface-size">Interface size and display scale</a></li><li><a href="#window-size">Window size and position</a></li><li><a href="#look-themes">Look and colour</a></li><li><a href="#high-contrast">High contrast</a></li><li><a href="#keyboard-nav">Keyboard navigation</a></li><li><a href="#own-shortcuts">Your own shortcuts</a></li><li><a href="#keyboard-picture">The keyboard picture</a></li><li><a href="#canvas-zoom">Zooming the node canvas</a></li><li><a href="#dashboard-window">The Dashboard window</a></li><li><a href="#slider-formulas">Typing numbers and formulas</a></li><li><a href="#tooltips">Tooltips</a></li><li><a href="#crash-recovery">After a crash: Recover your work</a></li><li><a href="#interface-recovery">If the layout or a setting file is damaged</a></li><li><a href="#accessibility-limits">What this does not cover</a></li></ul>
-</li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="stutter.html">When it stutters</a>
 </li>
 <li><a href="performance.html">Performance</a>
 </li>
-<li><a href="files.html">Files and the data folder</a>
+<li><a href="settings.html">Settings reference</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+<li><a href="interface.html" aria-current="page">Interface, workspaces and accessibility</a>
+<ul><li><a href="#tool-windows">Tool windows</a></li><li><a href="#view-menu">The View menu</a></li><li><a href="#default-layout">The windows and where they sit</a></li><li><a href="#timeline-dock">Placing the timeline</a></li><li><a href="#workspaces">Workspaces</a></li><li><a href="#interface-size">Interface size and display scale</a></li><li><a href="#window-size">Window size and position</a></li><li><a href="#look-themes">Look and colour</a></li><li><a href="#high-contrast">High contrast</a></li><li><a href="#keyboard-nav">Keyboard navigation</a></li><li><a href="#own-shortcuts">Your own shortcuts</a></li><li><a href="#keyboard-picture">The keyboard picture</a></li><li><a href="#canvas-zoom">Zooming the node canvas</a></li><li><a href="#dashboard-window">The Dashboard window</a></li><li><a href="#slider-formulas">Typing numbers and formulas</a></li><li><a href="#tooltips">Tooltips</a></li><li><a href="#crash-recovery">After a crash: Recover your work</a></li><li><a href="#interface-recovery">If the layout or a setting file is damaged</a></li><li><a href="#accessibility-limits">What this does not cover</a></li></ul>
+</li>
+<li><a href="languages.html">Languages</a>
+</li>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+</li>
+<li><a href="files.html">Files and the data folder</a>
 </li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -180,47 +203,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -228,132 +271,141 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
-<li><a href="settings.html">Settings reference</a>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
 </li>
-<li><a href="interface.html" aria-current="page">Interface, workspaces and accessibility</a>
-<ul><li><a href="#tool-windows">Tool windows</a></li><li><a href="#view-menu">The View menu</a></li><li><a href="#default-layout">The windows and where they sit</a></li><li><a href="#timeline-dock">Placing the timeline</a></li><li><a href="#workspaces">Workspaces</a></li><li><a href="#workspaces-share">Giving a workspace to a friend</a></li><li><a href="#interface-size">Interface size and display scale</a></li><li><a href="#window-size">Window size and position</a></li><li><a href="#look-themes">Look and colour</a></li><li><a href="#high-contrast">High contrast</a></li><li><a href="#keyboard-nav">Keyboard navigation</a></li><li><a href="#own-shortcuts">Your own shortcuts</a></li><li><a href="#keyboard-picture">The keyboard picture</a></li><li><a href="#canvas-zoom">Zooming the node canvas</a></li><li><a href="#dashboard-window">The Dashboard window</a></li><li><a href="#slider-formulas">Typing numbers and formulas</a></li><li><a href="#tooltips">Tooltips</a></li><li><a href="#crash-recovery">After a crash: Recover your work</a></li><li><a href="#interface-recovery">If the layout or a setting file is damaged</a></li><li><a href="#accessibility-limits">What this does not cover</a></li></ul>
-</li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="stutter.html">When it stutters</a>
 </li>
 <li><a href="performance.html">Performance</a>
 </li>
-<li><a href="files.html">Files and the data folder</a>
+<li><a href="settings.html">Settings reference</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+<li><a href="interface.html" aria-current="page">Interface, workspaces and accessibility</a>
+<ul><li><a href="#tool-windows">Tool windows</a></li><li><a href="#view-menu">The View menu</a></li><li><a href="#default-layout">The windows and where they sit</a></li><li><a href="#timeline-dock">Placing the timeline</a></li><li><a href="#workspaces">Workspaces</a></li><li><a href="#interface-size">Interface size and display scale</a></li><li><a href="#window-size">Window size and position</a></li><li><a href="#look-themes">Look and colour</a></li><li><a href="#high-contrast">High contrast</a></li><li><a href="#keyboard-nav">Keyboard navigation</a></li><li><a href="#own-shortcuts">Your own shortcuts</a></li><li><a href="#keyboard-picture">The keyboard picture</a></li><li><a href="#canvas-zoom">Zooming the node canvas</a></li><li><a href="#dashboard-window">The Dashboard window</a></li><li><a href="#slider-formulas">Typing numbers and formulas</a></li><li><a href="#tooltips">Tooltips</a></li><li><a href="#crash-recovery">After a crash: Recover your work</a></li><li><a href="#interface-recovery">If the layout or a setting file is damaged</a></li><li><a href="#accessibility-limits">What this does not cover</a></li></ul>
+</li>
+<li><a href="languages.html">Languages</a>
+</li>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+</li>
+<li><a href="files.html">Files and the data folder</a>
 </li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Reference and help</p>
+<p class="crumb"><a href="index.html">Manual</a> / Settings and help</p>
 <h1>Interface, workspaces and accessibility</h1>
-<p class="meta">Chapter 40 of 47 &middot; 30 min read</p>
+<p class="meta">Chapter 54 of 60 &middot; 10 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#tool-windows">Tool windows</a><a href="#view-menu">The View menu</a><a href="#default-layout">The windows and where they sit</a><a href="#timeline-dock">Placing the timeline</a><a href="#workspaces">Workspaces</a><a href="#interface-size">Interface size and display scale</a><a href="#window-size">Window size and position</a><a href="#look-themes">Look and colour</a><a href="#high-contrast">High contrast</a><a href="#keyboard-nav">Keyboard navigation</a><a href="#own-shortcuts">Your own shortcuts</a><a href="#keyboard-picture">The keyboard picture</a><a href="#canvas-zoom">Zooming the node canvas</a><a href="#dashboard-window">The Dashboard window</a><a href="#slider-formulas">Typing numbers and formulas</a><a href="#tooltips">Tooltips</a><a href="#crash-recovery">After a crash: Recover your work</a><a href="#interface-recovery">If the layout or a setting file is damaged</a><a href="#accessibility-limits">What this does not cover</a></nav>
-<p>This chapter is about the program around your clips: the windows on the screen and where they sit, workspaces that you can save and send to others, the look and the colour themes, the size of the interface, contrast and keyboard use, your own shortcuts, the Recover your work window after a crash and what to do when a layout or settings file is damaged. It also says what does not work for people who need more than this, and what has not been tried on real screens.</p>
+<p>This chapter is about the program around your clips: moving windows, saving an arrangement, the size and look of the interface, your own keys, and what to do when the program ended unexpectedly. If something looks wrong on the screen, View, Reset window layout puts everything back.</p>
+<p>Related: <a href="tour.html">The window at a glance</a>, <a href="settings.html">Settings reference</a>, <a href="shortcuts.html">Keyboard shortcuts and mouse</a>, <a href="files.html">Files and the data folder</a></p>
 <h2 id="tool-windows"><a class="anchor" href="#tool-windows" aria-label="Link">#</a>Tool windows</h2>
-<p>Windows that you open for a single job (Settings, Creator, the manual, the shader editor, the node editor, the timeline and similar) have a close button, a small X, at the right of the title bar. Click it, or press <code>Esc</code> while such a window is in front and no field is being edited, to close the window. The windows that have a menu entry with a check mark (video routing, hot standby, the timeline window and the node effect editor) can also be closed by choosing that entry again; the others open again from the menu that opened them.</p>
+<p>Windows for a single job, such as the settings, the manual, the Clip Creator or the timeline, have an X at the right of their title bar. <code>Esc</code> closes them too, as long as you are not typing in a field.</p>
+<p>In a path field the button ... opens the file window of the system. The picture keeps running while it is open.</p>
 <h2 id="view-menu"><a class="anchor" href="#view-menu" aria-label="Link">#</a>The View menu</h2>
-<p>The View menu sits between Edit and Output. It holds everything in this chapter that you want to reach in a second:</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Entry</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Workspaces</td><td>Lists your saved workspaces, lets you save the current layout under a name and opens the place where you manage them</td></tr><tr><td>Windows</td><td>A check mark for each of the 10 main windows switches it off or on, and Show all windows brings back every window, see <a href="interface.html#default-layout">The windows and where they sit</a></td></tr><tr><td>Reset window layout</td><td>Puts the main windows back into the default arrangement and switches every window on, see <a href="interface.html#default-layout">The windows and where they sit</a></td></tr><tr><td>Larger interface, Smaller interface, Normal interface size</td><td>Change the size of the whole interface in steps of ten percentage points (<code>Ctrl+=</code>, <code>Ctrl+-</code>, <code>Ctrl+0</code>)</td></tr><tr><td>High contrast</td><td>Switches the high contrast look on or off</td></tr><tr><td>Keyboard navigation</td><td>Lets you move between controls with the keyboard</td></tr><tr><td>Show status bar</td><td>Shows or hides the bar at the bottom</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Entry</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Workspaces</td><td>Saves the arrangement of the windows and brings saved ones back</td></tr><tr><td>Windows</td><td>Switches each main window, the monitors and Animations on or off. Show all windows brings everything back</td></tr><tr><td>Reset window layout</td><td>Puts all windows back to their first place</td></tr><tr><td>Larger interface, Smaller interface, Normal interface size</td><td><code>Ctrl+=</code>, <code>Ctrl+-</code>, <code>Ctrl+0</code></td></tr><tr><td>High contrast</td><td>Black background, white text, strong borders</td></tr><tr><td>Keyboard navigation</td><td>Move between controls with the keyboard</td></tr><tr><td>Show status bar</td><td>The bar at the bottom</td></tr></tbody></table></div>
 <h2 id="default-layout"><a class="anchor" href="#default-layout" aria-label="Link">#</a>The windows and where they sit</h2>
-<p>NyrexVJ has 10 main windows: Deck, Output, Preview, Master, Layer, Clip, Trigger, Browser, Audio and Status. <a href="tour.html#all-windows">Every window and where it starts</a> shows where each one sits at the first start, after View, Reset window layout and after a damaged layout file. The Deck window takes a little more than half of the height, over the full width. The status bar at the bottom is a bar and not a window; you can hide it with View, Show status bar.</p>
-<p>The 10 main windows have no close button, so none of them is closed by a slip in the middle of a show. To work with fewer windows, switch some of them off in View, Windows: every window has a check mark there, and Show all windows brings them all back. A window that is switched off is not drawn and the windows next to it use its place; the program keeps running as before. The choice is saved with the layout, so a workspace remembers which windows were on. You can drag the main windows by their title bar. Drop one on the edge of another window to put it beside that window, on the middle of a window to make it a tab there, or on a free place to let it float. NyrexVJ keeps the arrangement in <code>layout_v9.ini</code> in the data folder. If a window is lost or the arrangement is a mess, View, Reset window layout puts all 10 back and switches every window on.</p>
-<p>The multi-window option of the interface library is switched on, so a window can also be pulled out of the main window. Doing this on a second real screen has not been tried.</p>
-<p>When the main window is narrow, the Deck window changes: the deck buttons turn into one button with the active deck, and controls at the right end of the transport bar drop out. See <a href="decks.html#deck-switch">Switching decks</a> and <a href="decks.html#transport-bar">The transport bar</a>. The layer strip next to the grid can be made narrow in its settings, see <a href="clip-grid.html#layer-strip-settings">Size, width and saving</a>.</p>
+<p>NyrexVJ has ten main windows: Deck, Output, Preview, Master, Layer, Clip, Trigger, Browser, Audio and Status. <a href="tour.html#all-windows">Every window and where it starts</a> shows them all.</p>
+<ul><li><strong>Move:</strong> drag a window by its title. Drop it on the edge of another window to put it beside that window, in the middle to make it a tab, or anywhere else to let it float.</li><li><strong>Hide:</strong> View, Windows, untick it. The main windows have no X, so none closes by a slip in the middle of a show. The program runs on as before.</li><li><strong>Bring back:</strong> View, Windows, Show all windows. When everything is a mess, View, Reset window layout.</li></ul>
+<p>The arrangement is saved by itself. When the main window is narrow, the deck tabs turn into one button and some controls of the transport bar are left out.</p>
 <h2 id="timeline-dock"><a class="anchor" href="#timeline-dock" aria-label="Link">#</a>Placing the timeline</h2>
-<p>The Show timeline opens as a window that floats above the rest. Timeline, Show timeline window opens it and closes it again. Timeline, Place the timeline puts it where you want it:</p>
-<ul><li><strong>Dock at the bottom</strong> and <strong>Dock on the right</strong> make a new block at that edge of the whole dock area. The block takes about a third of the height or the width (34 percent), and the other windows get smaller by that much.</li><li><strong>Float as a window</strong> makes it a floating window again.</li><li>You can also drag the timeline by its title into any block, like the main windows.</li></ul>
-<p>When the timeline leaves its block (it floats again, moves to the other edge or is closed), the other windows get their old sizes back. This works while the timeline is alone in its block. If you dragged it into a group of tabs by hand, the sizes are not given back and the last window of the arrangement takes the free room. View, Reset window layout restores the default sizes in every case. Docking the timeline was tested on a virtual screen, not on a real one.</p>
+<p>Timeline, Place the timeline offers Dock at the bottom, Dock on the right and Float as a window. You can also drag it by its title into any block. When it leaves its block, the other windows get their old sizes back.</p>
 <h2 id="workspaces"><a class="anchor" href="#workspaces" aria-label="Link">#</a>Workspaces</h2>
-<p>A workspace remembers where every panel sits and how big it is: which panels are docked next to each other or stacked as tabs, and the position and size of the windows that float. It does not hold clips, decks, presets or settings. Loading a workspace changes the arrangement and nothing else.</p>
-<p>To save one, choose View, Workspaces, Save current layout as..., type a name and press Enter. You can also do it in Settings, Appearance, in the block Workspaces, which also lists every workspace with its screen size, a Load button, an Export button and a Delete button. Delete asks once more (Really delete?) before it removes the file.</p>
-<ul><li>A name is cut to 40 bytes. Characters that a file name cannot hold (<code>/ \ : * ? " &lt; &gt; |</code>) turn into spaces and repeated spaces become one. A name that is empty after that, or that Windows reserves (<code>CON</code>, <code>PRN</code>, <code>AUX</code>, <code>NUL</code>, <code>COM1</code> to <code>COM9</code>, <code>LPT1</code> to <code>LPT9</code>), is refused with a message. You can keep up to 32 workspaces.</li><li>Saving under a name that exists replaces that workspace. Upper and lower case count as the same name.</li><li>The files are plain text, one per workspace, in the folder <code>workspaces</code> of the data folder, for example <code>workspaces/Projector night.ini</code>. You can copy one to another PC. The first lines say which program and which window size it was saved at.</li><li>A file that is damaged, too large or made by a newer version of NyrexVJ is listed as Damaged with the reason and cannot be loaded. The program never deletes or changes it.</li><li>A workspace saved before version 0.104.0 has the five small windows Master level, Audio input, Network, MIDI and OSC instead of the Status window. When you load it, the Status window takes the place of the first of them (Master level, if it is there), so it does not float. The file itself is not changed.</li><li>After an update that starts a new window arrangement, the arrangement you had before is kept as the workspace <strong>Before the update</strong> (from <code>layout_v8.ini</code>, <code>layout_v7.ini</code> or <code>layout_v6.ini</code>, the newest one found), and a message says so. Load it from View, Workspaces to get your old arrangement back. The old file stays where it is.</li><li>Docked panels keep their proportions when you load a workspace into a window of another size. Floating windows keep the position they were saved at. If one ends up out of reach, Reset window layout brings the main panels back.</li></ul>
+<p>A workspace remembers where every window sits and how big it is. Use one for building, one for the show and one for a second monitor. It does not contain clips or settings.</p>
+<ol><li>Arrange the windows as you like them.</li><li>Choose View, Workspaces, Save current layout as..., type a name and press Enter.</li><li>To bring it back choose its name in the same menu.</li></ol>
+<p>Saving under the same name replaces it. In Settings, Appearance, Workspaces you load, export and delete them. You can keep up to 32. After an update with a new arrangement your old one is there as Before the update.</p>
+<p>When you load a workspace on a screen of another size, docked windows keep their proportions.</p>
 <h3 id="workspaces-share"><a class="anchor" href="#workspaces-share" aria-label="Link">#</a>Giving a workspace to a friend</h3>
-<p>Export turns a saved workspace into one file that ends in <code>.nyxlayout</code>, for example <code>Projector night.nyxlayout</code>. It is written to the folder <code>layouts_out</code> of the data folder, and the folder opens so that you can send the file on. If you enter another folder in the field Export folder (optional) first, the file goes there, and Open export folder opens that folder. To share the layout you have right now, save it as a workspace first.</p>
-<p>To use a file you received, drop it onto the NyrexVJ window, or enter its path in the field Path of a .nyxlayout file in Settings, Appearance, Workspaces and press Import layout. The layout is added to your list; you load it from there or from View, Workspaces. Nothing changes on screen until you load it, so your own arrangement is safe.</p>
-<ul><li>An imported layout never replaces one of yours. If the name is taken, a number is added (<code>Projector night 2</code>). A file name that is empty or reserved becomes <code>Imported layout</code>.</li><li>The file is checked like a saved workspace before it is added. A file that is not a layout, is damaged, is larger than 256 KB or comes from a newer version of NyrexVJ is refused with a message and nothing is added. You can keep up to 32 workspaces; at that limit an import asks you to delete one first.</li><li>A layout holds only the arrangement and the window size it was saved at, no clips, no paths and no settings, so it is safe to send. If your friend's screen has another size, docked panels keep their proportions.</li></ul>
+<p>Export in Settings, Appearance, Workspaces writes a <code>.nyxlayout</code> file and opens its folder. The other person drops the file onto the NyrexVJ window and then loads it from the list. An imported layout never replaces one that is already there, and nothing changes on the screen before it is loaded.</p>
 <h2 id="interface-size"><a class="anchor" href="#interface-size" aria-label="Link">#</a>Interface size and display scale</h2>
-<p>Settings, Appearance, Scale has two controls.</p>
-<ul><li><strong>Interface size</strong> is a slider from 0.70 to 2.50 (70 to 250 percent). It scales the text, the space around it, the rounded corners, the scrollbars and the windows that open at a fixed size. A window never opens larger than the main window. Reset puts it back to the recommended size for the screen, which is shown below the slider. The View menu and <code>Ctrl+=</code>, <code>Ctrl+-</code> and <code>Ctrl+0</code> do the same in steps.</li><li><strong>Match the display scale</strong> is on by default. NyrexVJ then follows the scale that your operating system sets for the screen the window is on (125 percent is 1.25), on top of the slider, and it follows a change when you drag the window to another screen. The first window is made as much larger as the scale says, so that texts and buttons keep their room. The current display scale is shown next to the box. Untick the box to see the interface at the size of the slider alone.</li></ul>
-<p>Both settings are saved. At the first start the slider is set to the size that fits the screen. The height of the screen, divided by the display scale, is compared with 1080: up to 1080 the slider stays at 1.00, a screen of 1200 points gets 1.10, one of 1440 points gets 1.35, one of 1620 points gets 1.50, and 2.00 is the most. The display scale is followed on top of that, so a 4K screen with 200 percent in Windows (1080 points high) stays at 1.00 on top of the 200 percent. At 1.00 the text is 13 points high before the display scale is applied. Versions 0.118.0 to 0.119.1 started the text at 20 points by mistake; the first start of 0.119.2 sets a size that 0.119.0 or 0.119.1 saved to the recommended size once. A value that was saved before 0.119.0 stays unless it is below the recommended size, and so does a value that you choose afterwards.</p>
-<p>The two settings work together, and together they have a limit: the Interface size times the display scale cannot go above 4.00. If you set the slider to 2.50 on a screen with a display scale of 200 percent, NyrexVJ uses 2.00 for the slider in that run, so that the windows stay usable. The value of the slider that you chose stays saved and is not changed. The display scale itself is taken from 0.75 to 4.00.</p>
+<p>You find both in Settings, Appearance.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Interface size</td><td>70 to 250 percent for text, controls and windows. Reset takes the recommended size for your screen</td></tr><tr><td>Match the display scale</td><td>Follows the scaling of your system on top, also when you move the window to another screen. On at the start</td></tr></tbody></table></div>
+<p>The quickest way is <code>Ctrl+=</code> and <code>Ctrl+-</code>. In a dark club a little bigger is easier to hit.</p>
 <h2 id="window-size"><a class="anchor" href="#window-size" aria-label="Link">#</a>Window size and position</h2>
-<p>NyrexVJ remembers the size of its main window and whether it was maximized, and opens the next time the same way. The default is 1600 by 900, made larger by the display scale and the recommended size and fitted to the screen, and not maximized; as long as the window has that size nothing is saved.</p>
-<p>Settings, Appearance, Window has one option, <strong>Remember the window position</strong>. It is off by default. When it is on, the window also opens where you left it; when it is off, the system chooses the place and only the size is kept.</p>
-<p>Whatever was saved, the window is brought back onto a screen that is connected. If it is larger than the usable part of that screen (the screen without the task bar), it is made smaller. If it would be partly or completely outside, it is moved inside. A position on a screen that you have unplugged is dropped, and the window opens where the system puts it. A saved size that is nonsense (below 640 by 360 or far too large) is ignored. A window that is minimized does not change what is saved.</p>
-<p><code>NyrexVJ --reset-interface</code> forgets the saved size, the position and the maximized state as well, and puts the interface size back to the recommended size.</p>
+<p>NyrexVJ opens in the size it had when you closed it. Tick Remember the window position in Settings, Appearance to open it at the same place as well. When that screen is not connected any more, the window comes back to one that is.</p>
 <h2 id="look-themes"><a class="anchor" href="#look-themes" aria-label="Link">#</a>Look and colour</h2>
-<p>Settings, Appearance, Theme shows one tile for each colour: Studio, Orange, Blue, Red, Green, Purple, Pink, Cyan, Gold, Mono and Arena. Arena is the colour of a new installation. A click on a tile changes the colour at once and saves it. Under the tiles, Preview shows a few sample controls (On, Off, Button, Checkbox, Slider and a bar) in the chosen colour.</p>
-<p>The colour sets the accent and nothing else. The accent is the marker of a slider, the check marks, the highlight of the selected column, layer and deck and the shade of the effect rows. The greys, the flat corners and the shapes are the same in every theme, so no colour takes the look away. Mono has no hue and stays grey.</p>
-<p>The standard look, which is what you see while High contrast is off, is modelled on the interface of Resolume Arena. It has these parts:</p>
-<ul><li><strong>Bands.</strong> The sections of a panel (Effects, Grade, Audio reactivity and others) are grey bands over the full width with a small triangle. A click on a band folds the section up or opens it again. Most bands do this, in Settings too, and most start open. The folded state is not saved. A few bands only name a block, for example in pop-up menus, dialogs and fixed table layouts, and do nothing when you click them.</li><li><strong>Sliders.</strong> The name is on the left, then the value, then two small cells, - and +, then the track with a marker in the accent colour. Each cell moves the value by one percent of the range (by 5 percent on a logarithmic slider, by 1 on a slider of whole numbers) and repeats while you hold it. A narrow row leaves the cells out. <code>Ctrl</code> and a click on a slider lets you type a value.</li><li><strong>Tabs and decks.</strong> Every tab is at least 72 points wide and its name is in the middle. The used decks are tabs with their names.</li><li><strong>Drop-down lists</strong> show a small triangle at the right edge, not a boxed arrow button.</li><li><strong>Effect rows</strong> are bands in a dark shade of the accent colour, with a triangle, the effect list and the buttons B and X, see <a href="effects.html#slots">Effect slots</a>.</li><li><strong>Font.</strong> The text uses a sans-serif font of your system. On Windows NyrexVJ looks for Segoe UI, Tahoma and Arial, on Linux for DejaVu Sans, Liberation Sans and Noto Sans, in that order. If none is found, the built-in font is used.</li></ul>
-<p>High contrast switches these parts off and uses its own palette with outlines, numbered deck buttons and the built-in font, see <a href="interface.html#high-contrast">High contrast</a>. The standard look was compared with screenshots of Resolume Arena 7.3.3 by measuring colours and sizes. It was not compared with the program itself. It was checked on a virtual screen with software OpenGL, not on a real screen and not on Windows.</p>
+<p>Settings, Appearance, Theme has eleven accent colours. A click changes the colour at once. The accent is used for sliders, check marks and the selected column, layer and deck. All greys and shapes stay the same.</p>
+<p>A few things that are good to know about the controls:</p>
+<ul><li>Grey bands with a triangle are sections. A click folds them.</li><li>A slider has two small cells, - and +, for fine steps.</li><li>Double click a slider to type a value, see <a href="interface.html#slider-formulas">Typing numbers and formulas</a>.</li><li>Right click a control to see what else it can do. Many controls have a menu there.</li></ul>
 <h2 id="high-contrast"><a class="anchor" href="#high-contrast" aria-label="Link">#</a>High contrast</h2>
-<p>High contrast is off by default. Settings, Appearance, Contrast (or View, High contrast) switches to a black background with white text, stronger borders and a yellow focus ring. Your theme colour is kept as the accent, lightened so that it stays readable. The text then uses the built-in font of the interface library instead of a font of your system.</p>
-<p>The colours were checked by calculation with the contrast formula of the WCAG. In the high contrast look the normal text is at least 7 to 1 against the colour behind it on panels, fields, buttons and menus (4.5 to 1 on hovered and pressed items), and borders, the focus ring and check marks are at least 3 to 1. In the standard look the text is about 11.7 to 1 and the dimmer text about 5.7 to 1; the dim text is slightly lighter than in earlier versions, which was about 4.4 to 1 and below the 4.5 of the WCAG. The check goes through every theme in the list. It is a calculation on colour values: it says nothing about how a screen, a projector or a room changes what you see, and nothing about colour blindness.</p>
+<p>View, High contrast switches to a black background with white text, stronger borders and a yellow ring around the control in use. Your theme colour stays as the accent, a little lighter. Normal text reaches a contrast of at least 7 to 1, which is the stricter level of the WCAG.</p>
 <h2 id="keyboard-nav"><a class="anchor" href="#keyboard-nav" aria-label="Link">#</a>Keyboard navigation</h2>
-<p>Keyboard navigation is off by default. Settings, Appearance, Keyboard (or View, Keyboard navigation) turns it on.</p>
-<ul><li><code>Tab</code> and <code>Shift+Tab</code> move to the next and previous control, the arrow keys move between neighbours.</li><li><code>Enter</code> or <code>Space</code> presses a button or toggles a box.</li><li>The control that has the keyboard focus gets a visible ring. The ring appears when you use the keyboard and disappears when you click with the mouse.</li><li><code>Esc</code> leaves the control.</li><li>While a control has the focus, <code>Space</code> presses it. Without a focused control <code>Space</code> taps the tempo as before.</li><li><code>Page Up</code>, <code>Page Down</code>, <code>Home</code> and <code>End</code> scroll the window with the focus while the ring is visible. Then they do not switch the deck (Next deck and Previous deck are on <code>Page Down</code> and <code>Page Up</code>); click with the mouse or press <code>Esc</code> and they switch decks again.</li></ul>
-<p>The thickness of the ring cannot be changed; its colour can (it is the accent colour, and yellow in high contrast).</p>
+<p>View, Keyboard navigation turns it on. It is off at the start.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Key</th><th scope="col">What it does</th></tr></thead><tbody><tr><td><code>Tab</code>, <code>Shift+Tab</code></td><td>Next and previous control</td></tr><tr><td>Arrow keys</td><td>Move between neighbours</td></tr><tr><td><code>Enter</code>, <code>Space</code></td><td>Press a button, toggle a box</td></tr><tr><td><code>Esc</code></td><td>Leave the control</td></tr><tr><td><code>Page Up</code>, <code>Page Down</code>, <code>Home</code>, <code>End</code></td><td>Scroll the window</td></tr></tbody></table></div>
+<p>The control in use has a coloured ring. As long as you see the ring, <code>Space</code> does not tap the tempo and <code>Page Down</code> does not switch the deck. A click with the mouse or <code>Esc</code> gives these keys back to the show.</p>
 <h2 id="own-shortcuts"><a class="anchor" href="#own-shortcuts" aria-label="Link">#</a>Your own shortcuts</h2>
-<p>Settings, Shortcuts lists the actions with their keys in groups: the main window first, then one group for each editor (timeline, node effect editor, event and geometry graph, Clip Creator, shader editor and pixel mapping). Click the key of an action, press the new combination (for example <code>Ctrl+K</code>) and it is saved. <code>Esc</code> cancels. Clear removes the key from an action, Default puts the original key back, Reset all shortcuts restores everything.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Action</th><th scope="col">Default</th></tr></thead><tbody><tr><td>Tap tempo</td><td><code>Space</code></td></tr><tr><td>Blackout</td><td><code>B</code></td></tr><tr><td>Fullscreen output</td><td><code>F11</code></td></tr><tr><td>Undo, Redo</td><td><code>Ctrl+Z</code>, <code>Ctrl+Y</code></td></tr><tr><td>Copy, Paste</td><td><code>Ctrl+C</code>, <code>Ctrl+V</code></td></tr><tr><td>Open settings</td><td><code>Ctrl+,</code></td></tr><tr><td>Start or stop recording</td><td><code>Ctrl+Shift+R</code></td></tr><tr><td>Open the manual</td><td><code>F1</code></td></tr><tr><td>Next deck, Previous deck</td><td><code>Page Down</code>, <code>Page Up</code></td></tr><tr><td>Larger interface, Smaller interface, Normal interface size</td><td><code>Ctrl+=</code>, <code>Ctrl+-</code>, <code>Ctrl+0</code></td></tr><tr><td>Next column, Previous column</td><td><code>Ctrl+Right</code>, <code>Ctrl+Left</code></td></tr><tr><td>Stop the selected layer, Stop all layers</td><td><code>Ctrl+Delete</code>, <code>Ctrl+Shift+Delete</code></td></tr><tr><td>Crossfader to A, to the middle, to B</td><td><code>Ctrl+Shift+Left</code>, <code>Ctrl+Shift+Down</code>, <code>Ctrl+Shift+Right</code></td></tr><tr><td>Resync the beat</td><td><code>Ctrl+B</code></td></tr><tr><td>Clip Creator, Shader editor, Timeline window, Media manager</td><td><code>F2</code>, <code>F3</code>, <code>F4</code>, <code>F6</code></td></tr></tbody></table></div>
-<ul><li>A combination that another action already uses is refused and the message names that action. Nothing is taken away silently.</li><li>These cannot be assigned: the number keys <code>1</code> to <code>8</code> (they trigger columns and, with <code>Ctrl</code>, switch decks), <code>Ctrl+Shift+Z</code> (always redo) and <code>Alt+F4</code>. Those keys keep working as written in <a href="shortcuts.html">Keyboard shortcuts and mouse</a>.</li></ul>
-<p>The keys inside the editors work while that editor is in front. These are their defaults:</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Editor</th><th scope="col">Default keys</th></tr></thead><tbody><tr><td>Timeline</td><td><code>Ctrl+Z</code>, <code>Ctrl+Y</code> undo and redo, <code>Space</code> play or pause, <code>Home</code> stop and go to the start, <code>Delete</code> or <code>Backspace</code> delete the selected key or cue</td></tr><tr><td>Node effect editor</td><td><code>Ctrl+Z</code>, <code>Ctrl+Y</code>, <code>Ctrl+C</code>, <code>Ctrl+X</code>, <code>Ctrl+V</code>, <code>Ctrl+D</code> duplicate, <code>Ctrl+G</code> group, <code>Ctrl+A</code> select all, <code>Delete</code> or <code>Backspace</code>, <code>=</code>, <code>-</code> and <code>0</code> for zoom in, zoom out and reset</td></tr><tr><td>Event and geometry graph</td><td>like the node effect editor without group, and <code>F</code> fits the graph to the view</td></tr><tr><td>Clip Creator</td><td><code>Ctrl+Z</code>, <code>Ctrl+Y</code>, <code>Ctrl+S</code>, <code>Q</code> select, <code>G</code> move, <code>R</code> rotate, <code>S</code> scale, <code>Shift+A</code> add, <code>Shift+D</code> duplicate, <code>X</code> delete, <code>Home</code> reset the view</td></tr><tr><td>Shader editor</td><td><code>Ctrl+S</code> save, <code>F5</code> or <code>Ctrl+Enter</code> compile now. Fixed: <code>Ctrl+F</code> find, <code>Ctrl+H</code> replace, <code>Ctrl+G</code> go to a line, <code>Ctrl+D</code> duplicate lines, <code>Alt+Up</code> and <code>Alt+Down</code> move lines</td></tr><tr><td>Pixel mapping</td><td>the arrow keys move the picked points, <code>Delete</code> removes them, <code>Ctrl+A</code> picks all</td></tr></tbody></table></div>
-<ul><li>Two editors can use the same key. Inside one editor a key belongs to one action. A key of an editor cannot also be a key of the main window, except Undo, Redo, Copy and Paste, which are off in the node editor, the timeline and the Clip Creator while that editor is in front, and Tap tempo in the timeline.</li><li><code>Delete</code> and <code>Backspace</code> are two actions (the second key of each pair), so you can move one and keep the other.</li><li>The keys of an editor must match the modifiers exactly: with <code>Ctrl</code> held, <code>Delete</code> does not delete.</li><li>In the shader editor a key needs <code>Ctrl</code> or a function key, because every other key types text. The keys that edit text (<code>Ctrl+A</code>, <code>L</code>, <code>C</code>, <code>X</code>, <code>V</code>, <code>Z</code>, <code>Y</code>, <code>D</code>, <code>F</code>, <code>G</code>, <code>H</code>, <code>/</code>, <code>Alt</code> with the up and down arrows, the arrow keys, <code>Home</code>, <code>End</code>, <code>Tab</code>) cannot be changed.</li><li>If you turned on keyboard navigation, a bare <code>Space</code>, <code>Enter</code>, <code>Tab</code>, arrow key, <code>Page Up</code>, <code>Page Down</code>, <code>Home</code> or <code>End</code> goes to the navigation while its focus ring is visible and does not run a shortcut.</li><li>A few keys are fixed and cannot be given to an action of the main window: the number keys 1 to 8 (with and without <code>Ctrl</code>), <code>Ctrl+Shift+Z</code> (redo), <code>Alt+F4</code> and <code>Ctrl+F</code>, which searches in the manual. A shortcuts file that gives one of them to an action is read with the default key for that action, and a message says which.</li><li>A shortcuts file from an older version has no editor keys and uses the defaults. Where it already gave a key of the main window that is a default of an editor action (for example <code>F</code> for Fullscreen, which <code>Fit to view</code> in the graph uses), the main window keeps it and the editor action has no key until you set one.</li><li>The help texts of the node editor and pixel mapping name the default keys and say so when you changed one.</li><li>The modifier keys must match exactly. <code>B</code> does not fire while <code>Ctrl</code> is held, and <code>Ctrl+K</code> does not fire with <code>Shift</code> as well. Before version 0.51.0 some keys, for example <code>B</code> and <code>Space</code>, also fired with <code>Ctrl</code> held.</li><li>The shortcuts are saved in <code>shortcuts.json</code> in the data folder. A shortcut does nothing while you type in a text field or while the program waits for a new key.</li><li>The keys inside the editors (timeline, node editor, event and geometry graph, Clip Creator, shader editor, pixel mapping) are part of the table too, with their own group each. Fixed are only the number keys <code>1</code> to <code>8</code>, <code>Ctrl+Shift+Z</code> for redo, the text keys of the shader editor, the mouse gestures, and the keys inside text fields, dialogs and menus.</li><li>Undo, Redo, Copy and Paste only work while the main window has the focus, see Undo and redo in <a href="presets.html">Presets and sessions</a>. Tap tempo does nothing while the timeline has the focus, where <code>Space</code> plays and pauses.</li><li>A shortcut file from an earlier version has no Copy and Paste. They get <code>Ctrl+C</code> and <code>Ctrl+V</code>, unless you gave one of those keys to another action. Then Copy or Paste stays without a key and you can assign one.</li></ul>
-<p><strong>Presets.</strong> Under the table, Presets holds two ready made sets and your own. Default is the set of this page. Left hand puts every action within reach of the left hand while the right hand stays on the mouse or a controller: Redo <code>Ctrl+R</code>, Settings <code>Ctrl+E</code>, Fullscreen <code>F</code>, Next deck <code>E</code> and Previous deck <code>Q</code>. Fit in the timeline and the node editor moves to <code>G</code>. Choose a set and press Apply preset to replace all shortcuts at once. To keep your own set, type a name and press Save current shortcuts as preset. Each preset is a file in the folder <code>shortcut-presets</code> of the data folder (up to 64, a name of up to 40 characters without <code>/ \ : * ? " &lt; &gt; |</code>, no leading or trailing dot or space). Delete preset removes only that file after a second click and leaves the shortcuts in use as they are. A preset that is damaged or from a newer version is refused and your shortcuts stay.</p>
+<p>Settings, Shortcuts lists every action in groups: the main window first, then each editor.</p>
+<ol><li>Search the action and click its key.</li><li>Press the new combination. It is saved at once. <code>Esc</code> cancels.</li><li>When another action already uses it, the message names that action, and nothing changes.</li></ol>
+<p>Clear removes a key, Default puts the original back, and Reset all shortcuts restores everything. All keys of the program are in <a href="shortcuts.html">Keyboard shortcuts and mouse</a>.</p>
+<ul><li>The number keys <code>1</code> to <code>8</code> with and without <code>Ctrl</code>, <code>Ctrl+Shift+Z</code> and <code>Alt+F4</code> are fixed.</li><li>The keys of an editor work while that editor is in front. Two editors can use the same key.</li><li>In the shader editor a key needs <code>Ctrl</code> or a function key, because the others type text.</li><li><code>Ctrl</code>, <code>Shift</code> and <code>Alt</code> have to match exactly: <code>B</code> does nothing while you hold <code>Ctrl</code>.</li><li>A shortcut does nothing while you type in a field.</li></ul>
+<h3 id="shortcut-presets"><a class="anchor" href="#shortcut-presets" aria-label="Link">#</a>Sets of shortcuts</h3>
+<p>Under the table, Presets holds whole sets. Default is the normal one. Left hand puts the important keys on the left side of the keyboard, so the right hand stays on the mouse or the controller. Save current shortcuts as preset keeps your own set. Apply preset replaces all keys at once.</p>
+<p>To put a key on a slider or a switch, use <a href="show-tools.html#keys">Keys on controls</a>.</p>
 <h2 id="keyboard-picture"><a class="anchor" href="#keyboard-picture" aria-label="Link">#</a>The keyboard picture</h2>
-<p>At the top of Settings, Shortcuts a picture of a keyboard shows which keys are taken. A key with a shortcut is coloured: bright when the key alone runs an action, darker when it only runs one together with <code>Ctrl</code>, <code>Shift</code> or <code>Alt</code>. Grey keys are free. Hover a key to see every action on it with the full combination.</p>
-<ul><li>The first list picks the area: All areas, the main window, or one of the editors. The second list shows Any keys, Key alone, <code>Ctrl</code>, <code>Shift</code>, <code>Ctrl+Shift</code> or <code>Alt</code>, so you can see for example which <code>Ctrl</code> combinations are still free.</li><li>Click a coloured key to change the shortcut of the action on it: the table below opens at that action and waits for the new combination, as if you had clicked the key in the table. With more than one action on the key, the first one in the tooltip is taken.</li><li>The legend under the picture explains the colours, and Fixed shortcuts lists what cannot be changed, such as the number keys for columns and decks.</li></ul>
-<p><strong>Keyboard layout.</strong> NyrexVJ looks at your keyboard layout and says it next to the picture, for example Detected keyboard layout: QWERTZ. The picture then shows the letters where they really are on your keyboard, so on a German keyboard Z and Y are swapped and there is an extra key next to the left Shift, and on a French one the top row starts with A Z E R T Y. A shortcut is stored by the letter it shows, so <code>Ctrl+Z</code> stays on the key with Z printed on it. When the layout cannot be found out, the page says not known, showing QWERTY.</p>
+<p>At the top of Settings, Shortcuts a picture of a keyboard shows which keys are taken: bright when the key alone does something, darker when it needs <code>Ctrl</code>, <code>Shift</code> or <code>Alt</code>, grey when it is free.</p>
+<ul><li>Rest the mouse on a key to see its actions.</li><li>Click a coloured key to change its shortcut.</li><li>The two lists above choose the area and the combination, so you see for example which <code>Ctrl</code> keys are still free.</li></ul>
+<p>NyrexVJ recognises your keyboard layout and draws the letters where they are on your keyboard, for example QWERTZ or AZERTY.</p>
 <h2 id="canvas-zoom"><a class="anchor" href="#canvas-zoom" aria-label="Link">#</a>Zooming the node canvas</h2>
-<p>The canvas of the node effect editor can be zoomed. Hold <code>Ctrl</code> and turn the mouse wheel: the view zooms towards the mouse, so the spot under the mouse stays where it is. The wheel alone still moves the view. The keys <code>=</code> and <code>-</code> zoom in and out and <code>0</code> goes back to 100 percent while the canvas has the focus. The side panel has a Zoom block with the same three buttons and the current value. The zoom goes from 40 to 250 percent and is not saved with the effect. It has nothing to do with the Zoom node, which is an effect that zooms the picture.</p>
+<p>In the node effect editor <code>Ctrl</code> and the mouse wheel zooms towards the mouse. <code>=</code> and <code>-</code> zoom in steps, <code>0</code> goes back to 100 percent, <code>F</code> shows everything. See <a href="nodes.html#nodes-graph">Working in the graph</a>.</p>
 <h2 id="dashboard-window"><a class="anchor" href="#dashboard-window" aria-label="Link">#</a>The Dashboard window</h2>
-<p>Timeline, Dashboard... opens the Dashboard in a window of its own. The entry has a check mark, so choosing it again closes the window; the X in the title bar and <code>Esc</code> close it too. You can leave it floating or drag it into a block like the main windows.</p>
-<p>The window shows the eight macros as named knobs. A knob can move up to 16 controls, each with its own range, direction and curve. How that works is described in <a href="modulation.html#dashboard">Dashboard: knobs with curves</a>. The knobs are not part of Undo and Redo and are not shared in a collaboration session. Nothing was tried with a real MIDI controller.</p>
+<p>Timeline, Dashboard... opens your knobs in a window of their own. Leave it floating or drag it into a block. How the knobs work is in <a href="modulation.html#dashboard">Dashboard: knobs with curves</a>.</p>
 <h2 id="slider-formulas"><a class="anchor" href="#slider-formulas" aria-label="Link">#</a>Typing numbers and formulas</h2>
-<p>Double-click a slider, or click it with <code>Ctrl</code> held, to type a value instead of dragging. The field also takes a small formula, which is worked out when you press <code>Enter</code> or <code>Tab</code> or click somewhere else. That helps when you know the value as a fraction or an angle.</p>
+<p>Double click a slider, or click it while you hold <code>Ctrl</code>, and type a value. The field also calculates:</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">You type</th><th scope="col">You get</th></tr></thead><tbody><tr><td><code>1920/4</code></td><td>480</td></tr><tr><td><code>0.5 + 0.25</code></td><td>0.75</td></tr><tr><td><code>2^3</code></td><td>8</td></tr><tr><td><code>10 % 3</code></td><td>1 (the rest of a division)</td></tr><tr><td><code>sin(pi/4)</code></td><td>0.7071</td></tr><tr><td><code>max(2, 3)</code></td><td>3</td></tr></tbody></table></div>
-<p>The functions are <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>abs</code>, <code>sqrt</code>, <code>pow</code>, <code>min</code>, <code>max</code>, <code>floor</code>, <code>ceil</code>, <code>round</code> and <code>clamp</code>, and the names <code>pi</code>, <code>tau</code> and <code>e</code> can be used. Angles in <code>sin</code>, <code>cos</code> and <code>tan</code> are in radians. A formula that cannot be read, divides by zero or gives no real number leaves the old value, and the value is limited to the range of the slider as usual. A plain number works as before.</p>
+<p>You can use <code>sin</code>, <code>cos</code>, <code>tan</code>, <code>abs</code>, <code>sqrt</code>, <code>pow</code>, <code>min</code>, <code>max</code>, <code>floor</code>, <code>ceil</code>, <code>round</code> and <code>clamp</code>, and the names <code>pi</code>, <code>tau</code> and <code>e</code>. Angles are in radians. A formula with a mistake leaves the old value.</p>
 <h2 id="tooltips"><a class="anchor" href="#tooltips" aria-label="Link">#</a>Tooltips</h2>
-<p>Many controls have a tooltip. Rest the mouse on a control for a moment and a small box with a sentence or two appears. The deck tabs show the deck name and what a click does, the buttons of the transport bar say what they do, the options in Settings, Appearance explain themselves, and the tiles of the Library show details of the file.</p>
-<p>There is no setting to switch tooltips off or to change how long you wait. The texts are translated with the rest of the interface. A text that a language file does not translate stays English, see <a href="languages.html">Languages</a>.</p>
+<p>Rest the mouse on a control for a moment, and a small box explains it. Help, Help under the mouse opens a window that shows this text at once for whatever is under the mouse. That is a good way to get to know the program. If the small boxes are in the way, tick No pop-up help while this window is open.</p>
 <h2 id="crash-recovery"><a class="anchor" href="#crash-recovery" aria-label="Link">#</a>After a crash: Recover your work</h2>
-<p>When NyrexVJ starts, it writes a small note, <code>recovery/session.lock</code>, in the data folder. It removes the note when the program closes properly. If the note is still there at the next start, because of a crash, a power cut or an ended process, the window <strong>Recover your work</strong> opens. If the welcome window is open, it waits until you have closed that one. In this case the program does not load your last session by itself, you choose.</p>
-<p>The window names the version and the start time of the run that ended. It says either NyrexVJ crashed. A crash report was saved. or No crash report was written. The program was probably ended from outside, for example by a power cut or the task manager. Then it offers:</p>
-<ul><li><strong>Autosaves</strong> is a list. The first line, marked latest, is the session that NyrexVJ saves every 30 seconds. The lines under it are dated copies, the newest first, each with its time and its size in KiB. Click a line to select it, double-click to restore it at once. With no copy the window says There are no autosaves.</li><li><strong>Restore selected</strong> loads the selected autosave as the open composition and closes the window. It is off while the list is empty.</li><li><strong>Open the unsaved Creator scene</strong> appears only when the Clip Creator held a scene that you had not saved. It opens that scene in the Creator; save it there to keep it. The window stays open, so you can restore an autosave as well.</li><li><strong>Start fresh</strong> closes the window and keeps what is on screen. Nothing is deleted.</li><li><strong>Details for bug reports</strong> appears when there is a crash report or a log to show. It opens the report and the end of the previous log, and <strong>Copy details</strong> copies the text. Secrets such as passwords and tokens are hidden in it, the names of your files and folders are not, see <a href="files.html#data-logs">Log, crash report and what to send</a>.</li></ul>
-<p>Whichever button you use, the line marked latest is kept as a dated copy, so the new session cannot overwrite it.</p>
-<p>While you work, NyrexVJ checks every 30 seconds whether the composition changed and saves the session if it did, so a crash costs you about the last 30 seconds. About every two minutes, and only if something changed, it also keeps a dated copy in the folder <code>recovery</code> of the data folder. The newest ten dated copies are kept. A Clip Creator scene that you did not save is stored there as well. Nothing is saved while the window waits for your choice, while an offline render runs, and in a second NyrexVJ that you start while the first one is still running; that second program does not open the window either. See also <a href="files.html#data-autosave">Autosave and recovery</a>.</p>
-<p><code>NyrexVJ --fresh</code> starts without the last session and without this window, see <a href="cli.html">The command line</a>. The recovery was tried on Linux with test scripts that end the program with a signal and start it again, and with a crash that the program causes on purpose. Ending the program with the task manager of Windows in the middle of a show was not tried.</p>
+<p>When NyrexVJ did not close properly, the window <strong>Recover your work</strong> opens at the next start. It appears after a crash, a power cut or when the program was ended from outside.</p>
+<ol><li>Look at the list of autosaves. The first line, marked latest, is at most about 30 seconds older than the end.</li><li>Double click it, or select a line and press Restore selected.</li><li>If you were working in the Clip Creator, Open the unsaved Creator scene brings that scene back as well.</li></ol>
+<p>Start fresh keeps what is on the screen. Nothing is deleted, the latest autosave stays as a dated copy. Details for bug reports shows the crash report, and Copy details copies it. Passwords and tokens are hidden in it, names of files and folders are not.</p>
+<p>NyrexVJ saves the session every 30 seconds when something has changed, and about every two minutes a dated copy. The newest ten are kept, see <a href="files.html#data-autosave">Autosave and recovery</a>.</p>
+<aside class="note tip"><strong class="note-label">Tip</strong><p>For an event tick Start again by itself after a crash in Settings, General. NyrexVJ then starts by itself after the waiting time and loads the last autosave. After 5 crashes in a row it stops trying.</p></aside>
 <h2 id="interface-recovery"><a class="anchor" href="#interface-recovery" aria-label="Link">#</a>If the layout or a setting file is damaged</h2>
-<p>A power cut or a hand edit can leave a file unreadable. At the start NyrexVJ checks three files in the data folder and never lets one of them block the start.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">File</th><th scope="col">What happens when it is damaged</th></tr></thead><tbody><tr><td><code>layout_v9.ini</code> (the window layout)</td><td>It is renamed to <code>layout_v9.ini.bad</code> and the default layout is built. A layout whose window positions are far outside any screen counts as damaged.</td></tr><tr><td><code>settings.json</code></td><td>It is renamed to <code>settings.json.bad</code> and the defaults are used. A single value outside its range does not make the file damaged; that value is brought into its range.</td></tr><tr><td><code>shortcuts.json</code></td><td>It is renamed to <code>shortcuts.json.bad</code> and the default shortcuts are used. A file that was written by a newer version of NyrexVJ is left alone and the default shortcuts are used. If you then change a shortcut, a copy of the newer file is kept as <code>shortcuts.json.bad</code> first.</td></tr></tbody></table></div>
-<p>A message tells you what happened and stays for about twelve seconds. A <code>settings.json</code> that a newer version of NyrexVJ wrote (its <code>savedBy</code> is newer than this version) is loaded, and a copy is kept once next to it as <code>settings.json.from-&lt;version&gt;</code>; the message at the start names the copy. Settings that this version does not know are lost when it saves, and the copy keeps them. Workspace files in the <code>workspaces</code> folder are never moved or deleted by the start.</p>
-<p>If you can no longer use the window at all, start NyrexVJ with an option from a command prompt:</p>
-<ul><li><code>NyrexVJ --reset-layout</code> sets the layout file aside and builds the default layout. Your shortcuts and interface settings stay.</li><li><code>NyrexVJ --reset-interface</code> does the same and also sets the shortcuts file aside and resets interface size, display scale, contrast, keyboard navigation and the remembered window size and position. Your theme and all other settings stay.</li></ul>
+<p>A power cut can leave a file unreadable. NyrexVJ still starts and sets that file aside:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">File</th><th scope="col">What happens</th></tr></thead><tbody><tr><td><code>layout_v9.ini</code></td><td>The normal arrangement is built. The old file is kept with the ending <code>.bad</code></td></tr><tr><td><code>settings.json</code></td><td>The start values are used. The old file is kept with the ending <code>.bad</code></td></tr><tr><td><code>shortcuts.json</code></td><td>The normal keys are used. The old file is kept with the ending <code>.bad</code></td></tr></tbody></table></div>
+<p>A message tells you about it. When a newer version of NyrexVJ wrote the settings, a copy is kept as <code>settings.json.from-&lt;version&gt;</code>.</p>
+<p>If you cannot use the window at all, start NyrexVJ from a command prompt with one of these:</p>
+<ul><li><code>NyrexVJ --reset-layout</code> builds the normal arrangement. Keys and settings stay.</li><li><code>NyrexVJ --reset-interface</code> also resets the keys, the interface size, the contrast and the window position. The theme and all other settings stay.</li><li><code>NyrexVJ --fresh</code> starts without the last session.</li></ul>
 <h2 id="accessibility-limits"><a class="anchor" href="#accessibility-limits" aria-label="Link">#</a>What this does not cover</h2>
-<ul><li><strong>Screen readers do not work with NyrexVJ.</strong> The interface library draws everything itself and does not offer the information that a screen reader needs, so there is nothing to switch on. This is listed as a known issue. The web interface in a browser is made of ordinary page controls and some of them have labels, but nobody has checked it with a screen reader, so it is not offered as an accessible way to run the program.</li><li>The size of the focus ring cannot be changed.</li><li>Settings, Control, Community packages, the library and Show package follow the interface size completely. A few other windows and buttons still have a fixed size in pixels and do not grow with it. They stay usable, but they look small next to larger text.</li><li>Touch input has not been looked at.</li><li>All checks so far ran in a window on a virtual screen, among them 2560x1080 and 3440x1440. A real 4K screen, a display with a system scale above 100 percent, an ultrawide monitor, a small laptop screen and working with the keyboard alone have not been tried on real equipment. The same goes for pulling a window out onto a second screen and for the system fonts of Windows. The test plan lists the display checks as manual tests.</li></ul>
-<nav class="pager" aria-label="Pager"><a class="prev" href="settings.html"><small>Previous</small><span>Settings reference</span></a><a class="next" href="shortcuts.html"><small>Next</small><span>Keyboard shortcuts and mouse</span></a></nav>
+<ul><li><strong>Screen readers do not work with NyrexVJ.</strong> The interface does not offer the information that a screen reader needs. The web interface uses ordinary page controls, but nobody has checked it with a screen reader.</li><li>The thickness of the ring in keyboard navigation cannot be changed.</li><li>A few windows and buttons do not grow with the interface size.</li><li>Touch input has not been looked at.</li></ul>
+<nav class="pager" aria-label="Pager"><a class="prev" href="settings.html"><small>Previous</small><span>Settings reference</span></a><a class="next" href="languages.html"><small>Next</small><span>Languages</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

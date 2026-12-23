@@ -1,0 +1,356 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>VRSL-Licht durch das Bild - NyrexVJ-Handbuch</title>
+<meta name="description" content="Welten mit VR Stage Lighting (VRSL) lesen ihr Licht aus dem Videostream.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/vrsl-light.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/vrsl-light.html" hreflang="en" lang="en">English</a></li></ul></details>
+<nav class="nav" aria-label="Navigation">
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a class="lang" href="../../manual/vrsl-light.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html" aria-current="page">VRSL-Licht durch das Bild</a>
+<ul><li><a href="#vrsl-which">Streifen oder HNode</a></li><li><a href="#vrsl-need">Das brauchst du</a></li><li><a href="#vrsl-steps">Schritt für Schritt</a></li><li><a href="#vrsl-crop">Das Bild für die Gäste sauber halten</a></li><li><a href="#vrsl-check">Das solltest du sehen</a></li><li><a href="#vrsl-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html" aria-current="page">VRSL-Licht durch das Bild</a>
+<ul><li><a href="#vrsl-which">Streifen oder HNode</a></li><li><a href="#vrsl-need">Das brauchst du</a></li><li><a href="#vrsl-steps">Schritt für Schritt</a></li><li><a href="#vrsl-crop">Das Bild für die Gäste sauber halten</a></li><li><a href="#vrsl-check">Das solltest du sehen</a></li><li><a href="#vrsl-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Licht und Steuerung</p>
+<h1>VRSL-Licht durch das Bild</h1>
+<p class="meta">Kapitel 29 von 60 &middot; 4 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#vrsl-which">Streifen oder HNode</a><a href="#vrsl-need">Das brauchst du</a><a href="#vrsl-steps">Schritt für Schritt</a><a href="#vrsl-crop">Das Bild für die Gäste sauber halten</a><a href="#vrsl-check">Das solltest du sehen</a><a href="#vrsl-trouble">Wenn es nicht klappt</a></nav>
+<p>Welten mit VR Stage Lighting (VRSL) lesen ihr Licht aus dem Videostream. Ein schmaler Streifen aus grauen Blöcken am Rand des Bildes trägt die DMX-Kanäle, ein Block für jeden Kanal. NyrexVJ kann diesen Streifen selbst zeichnen, deine Lampen bewegen sich dann mit demselben Bass, denselben Makros und LFOs wie deine Visuals. Hier steht der Weg vom ersten Kanal bis zum Licht in der Welt. Dazu passen: <a href="stage.html">Bühne: DMX, VRSL und VRChat</a>, <a href="hnode.html">Licht mit HNode</a>, <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>.</p>
+<h2 id="vrsl-which"><a class="anchor" href="#vrsl-which" aria-label="Link">#</a>Streifen oder HNode</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Du hast</th><th scope="col">Nimm</th></tr></thead><tbody><tr><td>Visuals und Licht in einer Hand, ein paar Lampen, die der Musik folgen</td><td>Den Streifen von NyrexVJ, diese Seite</td></tr><tr><td>Jemanden am Licht mit einem Pult oder einem anderen DMX-Programm</td><td><a href="hnode.html">Licht mit HNode</a>. Es zeichnet den Streifen aus Art-Net, und OBS legt ihn über dein Bild</td></tr></tbody></table></div>
+<h2 id="vrsl-need"><a class="anchor" href="#vrsl-need" aria-label="Link">#</a>Das brauchst du</h2>
+<ul><li>Den Patch der Welt: welche Lampe in welchem Universum auf welchem Kanal liegt. Frag, wer die Welt gebaut hat.</li><li>Den Rand, an dem die Welt den Streifen liest, Oberer Rand oder Unterer Rand.</li><li>Ein Bild in 1920 x 1080 von NyrexVJ bis zum Server. Die Blöcke sind 16 Pixel breit, jede Skalierung verwischt sie.</li><li>Eine Bitrate, die nicht zu klein ist, ab 3500 kbit/s.</li></ul>
+<h2 id="vrsl-steps"><a class="anchor" href="#vrsl-steps" aria-label="Link">#</a>Schritt für Schritt</h2>
+<ol><li>Öffne Einstellungen, Ausgabe und stell Auflösung auf 1920 x 1080.</li><li>Öffne Einstellungen, Bühne und geh zu DMX-Streifen im Video (VRSL). Hak Streifen ins Video zeichnen an.</li><li>Stell Position auf den Rand, den die Welt benutzt.</li><li>Stell Kanalanordnung auf 40 Spalten pro Universum (520 Zellen). Diese Reihenfolge benutzen VRSL und HNode. Für Universum 1 ergeben beide Möglichkeiten denselben Streifen, ab Universum 2 passt nur diese.</li><li>Teste, bevor du etwas baust: Wähl unter Testmuster Alle 255. Alle Lampen der Welt müssen voll angehen. Lauflicht schaltet danach einen Kanal nach dem anderen ein.</li><li>Stell Testmuster zurück auf Aus.</li><li>Drück Kanal hinzufügen. Gib der Zeile einen Namen und trag Universum und Kanal aus dem Patch ein.</li><li>Wähl die Quelle: Fest für einen Wert, der bleibt, zum Beispiel den Dimmer einer Lampe, Kick oder Bass für einen Puls, LFO 1 für eine langsame Bewegung, Makro 1 für einen Regler in deiner Hand.</li><li>Die zwei Zahlen neben der Quelle setzen den kleinsten und den größten Wert. 0,2 und 0,8 halten eine Lampe zwischen 20 und 80 Prozent.</li><li>Mach das für jeden Kanal. Ein Kanal ohne Zeile sendet 0.</li><li>Schau dir das fertige Bild im Fenster Ausgabe an. Der Streifen liegt am gewählten Rand, und seine Blöcke ändern sich mit der Musik.</li><li>Schick das Bild raus wie unter <a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>. In OBS darf nichts über dem Streifen liegen, und nichts darf ihn skalieren.</li></ol>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Leg die Helligkeit aller Lampen auf ein Makro und dieses Makro auf einen Fader deines Controllers. Dann hast du das Licht jederzeit in der Hand.</p></aside>
+<h2 id="vrsl-crop"><a class="anchor" href="#vrsl-crop" aria-label="Link">#</a>Das Bild für die Gäste sauber halten</h2>
+<p>Der Streifen ist ein Teil des Videos, ein Gast würde ihn also auf dem Bildschirm der Welt sehen. Meistens schneidet die Welt selbst den Rand ab. Für einen zweiten Stream, zum Beispiel zu Twitch, schneidest du die Quelle in OBS zu: Halt <code>Alt</code> und zieh den Rand der Quelle über den Streifen. Er ist bei 1920 x 1080 genau 208 Pixel hoch.</p>
+<h2 id="vrsl-check"><a class="anchor" href="#vrsl-check" aria-label="Link">#</a>Das solltest du sehen</h2>
+<ul><li>Mit Alle 255 ist der Streifen weiß und alle Lampen sind an. Mit Aus und ohne Zeilen ist er schwarz und alle Lampen sind aus.</li><li>Das Werkzeug unter Ausgabe, VRChat-Bühnenwerkzeug ..., Reiter Übersicht, nennt kein Problem mit deinen Kanälen. Sein Reiter Streifen zeigt für jede Zeile den Block, in dem sie landet.</li><li>In der Welt folgt eine Lampe einem Makro mit der Verzögerung des Streams und nicht sofort.</li></ul>
+<h2 id="vrsl-trouble"><a class="anchor" href="#vrsl-trouble" aria-label="Link">#</a>Wenn es nicht klappt</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Keine Lampe reagiert auf Alle 255</td><td>Der Streifen liegt am falschen Rand, oder die Welt liest diesen Stream nicht</td><td>Ändere Position. Schau dir den Stream selbst an: Ist der Streifen darin zu sehen?</td></tr><tr><td>Lampen reagieren auf Lauflicht, aber die falschen</td><td>Der Patch ist anders, oder die Anordnung stimmt nicht</td><td>Vergleich Universum und Kanal. Stell Kanalanordnung auf 40 Spalten pro Universum (520 Zellen)</td></tr><tr><td>Universum 1 stimmt, Universum 2 ist verschoben</td><td>Die Anordnung steht auf Universen direkt hintereinander (512 Zellen)</td><td>Stell sie auf 40 Spalten pro Universum (520 Zellen)</td></tr><tr><td>Kanäle am Ende von Universum 3 sind tot</td><td>Der Streifen hat Platz für 1560 Blöcke. Mit 40 Spalten pro Universum passen die Kanäle 497 bis 512 von Universum 3 nicht mehr hinein</td><td>Leg diese Lampen auf kleinere Kanäle</td></tr><tr><td>Das Licht flackert ohne Musik</td><td>Der Stream ist zu stark komprimiert, oder der Streifen wurde skaliert</td><td>Mehr Bitrate, Basis- und Ausgabeauflösung auf 1920 x 1080</td></tr><tr><td>Das Licht springt, wenn sich das Bild schnell ändert</td><td>Eine Slice oder eine andere Quelle liegt über dem Streifen, oder der Player der Welt glättet das Bild</td><td>Halt den Rand frei. Schau in die Einstellungen des Players</td></tr><tr><td>Der Streifen fehlt in OBS</td><td>Spout sendet eine Ebene statt des Masters</td><td>Öffne Ausgabe, Video-Routing... und stell Spout auf Master</td></tr><tr><td>Lampen bleiben nach der Show an</td><td>Im Player steht noch das letzte Bild</td><td>Zieh alle Lampen auf 0, bevor du den Stream beendest, und warte ein paar Sekunden</td></tr></tbody></table></div>
+<nav class="pager" aria-label="Pager"><a class="prev" href="recording.html"><small>Zurück</small><span>Aufnahme</span></a><a class="next" href="hnode.html"><small>Weiter</small><span>Licht mit HNode</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

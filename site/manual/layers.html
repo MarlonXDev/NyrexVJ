@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Layers and blending - NyrexVJ Manual</title>
-<meta name="description" content="A deck has four to sixteen layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and...">
+<meta name="description" content="A layer is one row of the clip grid: one clip, drawn over or under the other rows.">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/layers.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/layers.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -69,47 +60,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -117,27 +128,49 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -181,47 +204,67 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -229,48 +272,73 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html">Stage: DMX, VRSL and VRChat</a>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Playing visuals</p>
+<p class="crumb"><a href="index.html">Manual</a> / Play live</p>
 <h1>Layers and blending</h1>
-<p class="meta">Chapter 15 of 47 &middot; 17 min read</p>
+<p class="meta">Chapter 10 of 60 &middot; 17 min read</p>
 <nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stack">The layer stack</a><a href="#layer-window">The Layer window</a><a href="#opacity-blend">Opacity and blend mode</a><a href="#layer-mask">Masking the layers below</a><a href="#bypass-solo">Bypass, solo and stop</a><a href="#crossfader-mixer">Buses, groups and the crossfader</a><a href="#crossfader-buttons">The A, - and B buttons</a><a href="#layer-transition">The layer transition</a><a href="#layer-effects">The effect rack of a layer</a><a href="#effects-to-layers">Effects to other layers</a><a href="#transform">Moving, scaling and turning pictures</a><a href="#layer-mods">Reacting to music</a><a href="#layer-limits">Limits and cost</a></nav>
-<p>A deck has four to sixteen layers that are drawn one over the other. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, the buses and groups with the crossfader, the layer transition, moving and turning the picture, and reacting to the music.</p>
+<p>A layer is one row of the clip grid: one clip, drawn over or under the other rows. This chapter is about what a layer can do: opacity and blend mode, bypass and solo, masks, the buses and groups with the crossfader, the layer transition, moving and turning the picture, and reacting to the music.</p>
+<p>Related: <a href="clip-grid.html#cells">Cells, rows and columns</a>, <a href="effects.html">Effects</a>, <a href="master.html">The Master window</a> and <a href="modulation.html">Macros, LFOs and the beat grid</a>.</p>
 <h2 id="stack"><a class="anchor" href="#stack" aria-label="Link">#</a>The layer stack</h2>
-<p>A deck has four layers at first and up to eight. NyrexVJ draws Layer 1 first and every higher layer over it. Each layer has its own clip, opacity, blend mode, speed, scale, colours, colour grade, audio reactions and four effect slots. The effects of a layer only change that layer, the master effects change everything.</p>
-<p>Click the tag L1 to L4 in the layer strip, or one of the numbers at the top of the Layer window, to select a layer. The Layer and Clip windows then show its settings. The Master window does not change with the layer, it is always about the whole picture.</p>
+<p>A deck starts with four layers and can have up to sixteen. The + Layer button above the top layer of the grid adds one. NyrexVJ draws Layer 1 first and every higher layer over it.</p>
+<p>Each layer has its own clip, opacity, blend mode, speed, scale, colours, colour grade, audio reactions and a chain of effects. The effects of a layer only change that layer. The master effects change everything.</p>
+<p>Click the tag L1, L2 and so on in the layer strip, or one of the numbers at the top of the Layer window, to select a layer. The Layer and Clip windows then show its settings. The Master window does not change with the layer, it is always about the whole picture.</p>
 <h2 id="layer-window"><a class="anchor" href="#layer-window" aria-label="Link">#</a>The Layer window</h2>
 <p>The Layer window works on the selected layer. From top to bottom it has:</p>
-<ul><li>The buttons <strong>1</strong> to <strong>4</strong> to choose the layer, and next to them the name of the clip that plays on it, or no clip.</li><li>The section <strong>Video</strong> with <strong>Opacity</strong> (0 to 1, 1 at first), the <strong>Blend</strong> list (Normal at first), the list <strong>Group</strong> (No group, Group 1 or Group 2), the list <strong>Bus</strong> (Neutral, Bus A or Bus B) and the two buttons <strong>B</strong> for bypass and <strong>S</strong> for solo. While the layer is in a group, Bus is greyed out and shows the bus of the group.</li><li><strong>Audio reactivity</strong>, see <a href="layers.html#layer-mods">Reacting to music</a>.</li><li><strong>Effects</strong>, the four effect slots of the layer, see <a href="layers.html#layer-effects">The effect rack of a layer</a>.</li><li><strong>Transform</strong>, see <a href="layers.html#transform">Moving, scaling and turning pictures</a>.</li></ul>
+<ul><li>One numbered button for every layer of the deck, and next to them the name of the clip that plays on the selected one, or no clip.</li><li>The section <strong>Video</strong> with <strong>Opacity</strong> (0 to 1, 1 at first), the <strong>Blend</strong> list (Normal at first), the list <strong>Group</strong> (No group or Group 1 to Group 8) and the list <strong>Bus</strong> (Neutral, Bus A or Bus B). While the layer is in a group, Bus is greyed out and shows the bus of the group.</li><li>The buttons <strong>B</strong> for bypass, <strong>S</strong> for solo and <strong>Cue</strong>, which plays the sound of the layer on the cue output, see <a href="video.html#sound-outputs">The cue output</a>.</li><li><strong>Audio reactivity</strong>, see <a href="layers.html#layer-mods">Reacting to music</a>.</li><li><strong>Effects</strong>, the effect slots of the layer, see <a href="layers.html#layer-effects">The effect rack of a layer</a>.</li><li><strong>Transform</strong>, see <a href="layers.html#transform">Moving, scaling and turning pictures</a>.</li></ul>
 <p>Audio reactivity and Effects are open when you first see the window, Transform is folded. Speed, Scale, the colours and the colour grade of a layer are not here, they are in the <a href="clip-window.html#look">Clip window</a>. The fader M, the transition and the other controls of the strip are in <a href="clip-grid.html#layer-row">The layer strip next to the grid</a>.</p>
 <h2 id="opacity-blend"><a class="anchor" href="#opacity-blend" aria-label="Link">#</a>Opacity and blend mode</h2>
-<p>Opacity fades the layer from invisible to fully visible. A layer faded to zero is not drawn at all, so a hidden layer costs nothing. You set it with the slider Opacity in the Layer window or with the fader V in the layer strip, it is the same value. The fader M of the strip multiplies it, so a layer with M at 0 is not drawn either. The blend mode decides how the layer mixes with what is below it. You choose it in the Layer window and in the layer strip. These are the 23 modes:</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Mode</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Normal</td><td>The layer covers what is below, in proportion to its opacity</td></tr><tr><td>Add</td><td>Adds the light of both, a glow that never gets darker</td></tr><tr><td>Screen</td><td>Lightens like two projectors on the same screen</td></tr><tr><td>Multiply</td><td>Darkens, black stays black, white changes nothing</td></tr><tr><td>Subtract</td><td>Takes the brightness of the layer away from the picture below</td></tr><tr><td>Difference</td><td>Shows how much the two pictures differ, useful for outlines</td></tr><tr><td>Exclusion</td><td>A softer, lower contrast Difference</td></tr><tr><td>Overlay</td><td>Adds contrast to the picture below, using the layer as the pattern</td></tr><tr><td>Soft Light</td><td>A gentle version of Overlay</td></tr><tr><td>Hard Light</td><td>A strong version of Overlay</td></tr><tr><td>Lighten</td><td>Keeps the brighter of the two at every point</td></tr><tr><td>Darken</td><td>Keeps the darker of the two at every point</td></tr><tr><td>Color Dodge</td><td>Brightens the picture below strongly where the layer is bright</td></tr><tr><td>Linear Burn</td><td>Darkens the picture below strongly where the layer is dark</td></tr><tr><td>Color Burn</td><td>Darkens the picture below strongly where the layer is dark, with more contrast than Linear Burn</td></tr><tr><td>Difference I</td><td>The inverted Difference: where the two pictures are alike it turns light</td></tr><tr><td>Cut</td><td>A hard switch: above half opacity the layer covers what is below, below half it is gone</td></tr><tr><td>Luma Key</td><td>Opacity is a threshold: the parts of the layer brighter than it show fully, darker parts are left out</td></tr><tr><td>Luma Key I</td><td>Like Luma Key the other way round: dark parts show, bright parts are left out</td></tr><tr><td>Luma is Alpha</td><td>The brightness of the layer becomes its transparency, black is see-through, white covers</td></tr><tr><td>Displace</td><td>Shifts the picture below to the side by the brightness of the layer instead of mixing it in</td></tr><tr><td>50 Mask</td><td>The first half of the opacity uses the brightness of the layer as a mask for the picture below, the second half fades the layer itself in</td></tr><tr><td>RGB</td><td>Swaps in the red, then the green, then the blue channel of the layer while the opacity rises</td></tr></tbody></table></div>
+<p>Opacity fades the layer from invisible to fully visible. You set it with the slider Opacity in the Layer window or with the fader V in the layer strip, it is the same value. The fader M of the strip multiplies it. A layer at zero is not drawn at all, so a hidden layer costs nothing.</p>
+<p>The blend mode decides how the layer mixes with what is below it. You choose it in the Layer window and in the layer strip. The menus show the common modes first and the rest under More blend modes. These are all 24:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Mode</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Normal</td><td>The layer covers what is below, in proportion to its opacity</td></tr><tr><td>Add</td><td>Adds the light of both, a glow that never gets darker</td></tr><tr><td>Screen</td><td>Lightens like two projectors on the same screen</td></tr><tr><td>Multiply</td><td>Darkens, black stays black, white changes nothing</td></tr><tr><td>Subtract</td><td>Takes the brightness of the layer away from the picture below</td></tr><tr><td>Difference</td><td>Shows how much the two pictures differ, useful for outlines</td></tr><tr><td>Exclusion</td><td>A softer, lower contrast Difference</td></tr><tr><td>Overlay</td><td>Adds contrast to the picture below, using the layer as the pattern</td></tr><tr><td>Soft Light</td><td>A gentle version of Overlay</td></tr><tr><td>Hard Light</td><td>A strong version of Overlay</td></tr><tr><td>Lighten</td><td>Keeps the brighter of the two at every point</td></tr><tr><td>Darken</td><td>Keeps the darker of the two at every point</td></tr><tr><td>Color Dodge</td><td>Brightens the picture below strongly where the layer is bright</td></tr><tr><td>Linear Burn</td><td>Darkens the picture below strongly where the layer is dark</td></tr><tr><td>Color Burn</td><td>Darkens the picture below strongly where the layer is dark, with more contrast than Linear Burn</td></tr><tr><td>Difference I</td><td>The inverted Difference: where the two pictures are alike it turns light</td></tr><tr><td>Cut</td><td>A hard switch: above half opacity the layer covers what is below, below half it is gone</td></tr><tr><td>Luma Key</td><td>Opacity is a threshold: the parts of the layer brighter than it show fully, darker parts are left out</td></tr><tr><td>Luma Key I</td><td>Like Luma Key the other way round: dark parts show, bright parts are left out</td></tr><tr><td>Luma is Alpha</td><td>The brightness of the layer becomes its transparency, black is see-through, white covers</td></tr><tr><td>Displace</td><td>Shifts the picture below to the side by the brightness of the layer instead of mixing it in</td></tr><tr><td>50 Mask</td><td>The first half of the opacity uses the brightness of the layer as a mask for the picture below, the second half fades the layer itself in</td></tr><tr><td>RGB</td><td>Swaps in the red, then the green, then the blue channel of the layer while the opacity rises</td></tr><tr><td>Video Bumper</td><td>Shades the picture below with the brightness of the layer as if it were a relief</td></tr></tbody></table></div>
 <aside class="note tip"><strong class="note-label">Tip</strong><p>Black counts as nothing in Add and Screen. A bright clip on a black background layered with Add shows only its bright parts, which is what you want for most neon looks.</p></aside>
-<p>The same modes and an opacity slider also exist for each of the two groups, and the first 16 of them (up to Difference I) for each effect in a slot (on a layer, on a group and on the master). A clip can bring its own blend mode, see <a href="clip-window.html#clip-mixing">Clip mixing</a>. A blend mode acts inside the bus or the group of the layer, see <a href="layers.html#crossfader-mixer">Buses, groups and the crossfader</a>.</p>
+<ul><li>Each group, the master and every effect in a slot has a blend list and an opacity slider too.</li><li>A clip can bring its own blend mode, see <a href="clip-window.html#clip-mixing">Clip mixing</a>.</li><li>A blend mode acts inside the bus or the group of the layer, see <a href="layers.html#crossfader-mixer">Buses, groups and the crossfader</a>.</li></ul>
 <h2 id="layer-mask"><a class="anchor" href="#layer-mask" aria-label="Link">#</a>Masking the layers below</h2>
 <p>Mask the layers below in the right click menu of a layer turns the layer into a mask. The layer itself is not shown. Its brightness cuts out the picture of everything under it: where the mask is white, the layers below stay, where it is black, they turn black, and grey darkens them. A text clip, a shape from the Clip Creator or a black and white video makes a good mask.</p>
 <ul><li>The layers above the mask are not touched, so you can put a frame or a logo over the cut out picture.</li><li>The opacity of the mask layer sets how strongly it cuts: at zero nothing is cut.</li><li>The effects of the mask layer change the mask, for example a blur gives it soft edges.</li><li>While the switch is on, the blend mode of the layer is not used. Switch it off and the layer is drawn with its blend mode again.</li></ul>
@@ -280,34 +348,54 @@
 <p>Bypass skips a layer as if it were not there, with all its effects, and keeps its clip. Solo shows only the soloed layers, and you can solo more than one. Stop removes the playing clip from the layer. Bypass and Solo are the buttons <strong>B</strong> and <strong>S</strong> in the Layer window and in the layer strip, and Stop is the button <strong>X</strong> in the strip. All three are also reachable by OSC and MIDI.</p>
 <h2 id="crossfader-mixer"><a class="anchor" href="#crossfader-mixer" aria-label="Link">#</a>Buses, groups and the crossfader</h2>
 <p>By default every layer lies in one stack and you see all of them. If you want to play two sides against each other, put layers on a bus. If you want to treat several layers as one, put them in a group. Nothing changes until you use one of these.</p>
-<ul><li><strong>Bus.</strong> In the Layer window, Bus puts the selected layer on Neutral (the default), Bus A or Bus B. The crossfader in the Master window, section Mixer, blends A and B. At the left only A is visible, at the right only B. Layers on Neutral are not touched by the crossfader and lie over the mix, for example a logo. With Neutral layers under A and B they lie under the mix instead.</li><li><strong>Curve.</strong> Linear keeps the sum constant. Constant power avoids the dip in the middle when A and B are different pictures. Both in the middle shows both sides fully when the fader is in the middle. Hard cut jumps from A to B at the middle. The table below has the numbers.</li><li><strong>Group.</strong> In the Layer window, Group puts the layer in Group 1 or Group 2. In the Master window, section Groups, each group has a bus, an opacity, a blend mode, a bypass switch and four effect slots of its own. The effects act on the layers of the group together, not on the layers outside. A layer in a group takes the bus of the group. A group is drawn where its first layer is.</li><li><strong>Monitor.</strong> In the Mixer section, tick Monitor to see small pictures of A, B and the mix. They are drawn only while the tick is on and the mix is in use.</li><li><strong>MIDI and OSC.</strong> The targets Crossfader, Crossfader to A and Crossfader to B are in the list of Settings, Control like every other target.</li></ul>
-<p>A blend mode works inside the bus or the group of the layer. Put a layer with Multiply in the same bus as the layers it should act on. The crossfader does not change the deck transition: a deck still fades into the next deck as before, and the buses and groups of both decks are used while it runs. The position and the curve are the same in every deck, the groups belong to the deck.</p>
-<p>With x as the position of the crossfader from 0 (A) to 1 (B), the four curves give the buses these gains:</p>
+<h3 id="crossfader-two-sides"><a class="anchor" href="#crossfader-two-sides" aria-label="Link">#</a>Two sides with the crossfader</h3>
+<ol><li>Select a layer and choose Bus A in the Layer window, or press A in its layer strip.</li><li>Put another layer on Bus B.</li><li>Move the crossfader in the block Comp of the layer strip or in the Master window, section Mixer. At the left only A is visible, at the right only B.</li></ol>
+<p>Layers on Neutral are not touched by the crossfader and lie over the mix, for example a logo. With Neutral layers under A and B, a tick in the Mixer section, they lie under the mix instead. The tick Monitor in the same section shows small pictures of A, B and the mix. They are drawn only while the tick is on.</p>
+<p>The curve decides how strong A and B are on the way. With x as the position of the crossfader from 0 (A) to 1 (B):</p>
 <div class="tablewrap"><table><thead><tr><th scope="col">Curve</th><th scope="col">Gain of A</th><th scope="col">Gain of B</th><th scope="col">Good for</th></tr></thead><tbody><tr><td>Linear</td><td>1 - x</td><td>x</td><td>The sum stays 1</td></tr><tr><td>Constant power</td><td>cos(x pi/2)</td><td>sin(x pi/2)</td><td>No dip in the middle when A and B are different pictures</td></tr><tr><td>Both in the middle</td><td>min(1, 2 (1 - x))</td><td>min(1, 2 x)</td><td>Both full in the middle, one fades out as the fader moves away</td></tr><tr><td>Hard cut</td><td>1 below 0.5, else 0</td><td>0 below 0.5, else 1</td><td>A switch at the middle</td></tr></tbody></table></div>
-<p>The picture of a bus is transparent where no layer was drawn, so a layer alone on its own bus looks the same as in the plain mix. The controls of the crossfader are in the Mixer section of the Master window, see <a href="master.html#master-mixer">Mixer</a>. The Monitor adds three small pictures only while it is on.</p>
+<p>The menu of the block Comp, Crossfader, has the choice How A and B are mixed. Crossfade is the normal way. With one of the blend modes B is laid over A, and the crossfader sets how strong.</p>
+<h3 id="layer-group-use"><a class="anchor" href="#layer-group-use" aria-label="Link">#</a>Several layers as one</h3>
+<p>Choose Group 1 to Group 8 for a layer in the Layer window. In the Master window, section Groups, each group has a bus, an opacity, a blend mode, a bypass switch and effect slots of its own. These effects act on the layers of the group together, not on the layers outside. A layer in a group takes the bus of the group, and the group is drawn where its first layer is. More about solo, speed and columns of a group is in <a href="clip-grid.html#groups-four">Layer groups</a>.</p>
+<h3 id="crossfader-notes"><a class="anchor" href="#crossfader-notes" aria-label="Link">#</a>Good to know</h3>
+<ul><li>A blend mode works inside the bus or the group of the layer. Put a layer with Multiply in the same bus as the layers it should act on.</li><li>The crossfader does not change the deck transition. A deck still fades into the next deck as before, and the buses and groups of both decks are used while it runs.</li><li>The position and the curve are the same in every deck, the groups belong to the deck.</li><li>The picture of a bus is transparent where no layer was drawn, so a layer alone on its own bus looks the same as in the plain mix.</li><li>Crossfader, Crossfader to A and Crossfader to B are in the list of Settings, Control like every other target, so you can put them on a controller.</li></ul>
 <h2 id="crossfader-buttons"><a class="anchor" href="#crossfader-buttons" aria-label="Link">#</a>The A, - and B buttons</h2>
 <p>The buttons A, - and B at the crossfader move it to A, to the middle or to B. How they do that is set in the right click menu of the composition, Crossfader, under The A, - and B buttons. The same menu has To A, Center and To B.</p>
-<div class="tablewrap"><table><thead><tr><th scope="col">Choice</th><th scope="col">What a press does</th></tr></thead><tbody><tr><td>Jump</td><td>The crossfader jumps to the button at once. This is how it worked before.</td></tr><tr><td>Jump and return</td><td>The crossfader stays at the button while you hold it and goes back to where it was when you let go. Good for a short flash of the other side.</td></tr><tr><td>Fade</td><td>The crossfader slides to the button over the Fade time, from 0.05 to 30 seconds, 1 second at first. Moving the crossfader by hand stops the slide.</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th scope="col">Choice</th><th scope="col">What a press does</th></tr></thead><tbody><tr><td>Jump</td><td>The crossfader jumps to the button at once.</td></tr><tr><td>Jump and return</td><td>The crossfader stays at the button while you hold it and goes back to where it was when you let go. Good for a short flash of the other side.</td></tr><tr><td>Jump, second click goes back</td><td>The first click jumps to the button. A second click on the same button goes back to where the crossfader was.</td></tr><tr><td>Fade</td><td>The crossfader slides to the button over the Fade time, from 0.05 to 30 seconds, 1 second at first. Moving the crossfader by hand stops the slide.</td></tr></tbody></table></div>
 <p>The keys <code>Ctrl+Shift+Left</code>, <code>Ctrl+Shift+Down</code> and <code>Ctrl+Shift+Right</code> press A, - and B from the keyboard and follow the same choice. The choice and the fade time are saved with the composition.</p>
 <h2 id="layer-transition"><a class="anchor" href="#layer-transition" aria-label="Link">#</a>The layer transition</h2>
-<p>A layer can fade from its old clip to its new one when the clip changes. This is the layer transition, and it is not the deck transition. It is set per layer in the menu of the layer strip (right click on the block of the layer, then Transition). You choose Off or one of the 17 transition types of the decks or Random transition, which picks one of them by chance at every clip change, and a length from 0 to 10 seconds. At 0 the clip changes at once. Above 0, the last picture of the layer, taken after its effects, fades into the new clip with the chosen type, the same way a deck fades into the next deck.</p>
-<p>While a layer has a length above 0, it keeps two extra pictures the size of the composition for the fade, and it releases them after 300 frames without a fade. A layer with length 0 keeps nothing and runs no extra pass. The transition is saved with the layer, so presets, decks and shows carry it. Its length can be played by MIDI, OSC and the other controls as <code>layer/N/transition-time</code>. See <a href="clip-grid.html#layer-row">The layer strip next to the grid</a> for the menu and <a href="decks.html#transitions">Decks and transitions</a> for the types.</p>
+<p>A layer can fade from its old clip to its new one when the clip changes. This is the layer transition, and it is not the deck transition.</p>
+<ol><li>Right click the block of the layer in the layer strip and open Transition.</li><li>Choose Off, one of the 20 transition types of the decks, or Random transition, which picks one by chance at every clip change.</li><li>Set the length, from 0 to 60 seconds. At 0 the clip changes at once.</li></ol>
+<p>Above 0, the last picture of the layer, taken after its effects, fades into the new clip with the chosen type, the same way a deck fades into the next deck. Auto Pilot starts the next clip early, in the same menu, lets the Auto Pilot of the layer start the next clip one transition length before the end of the running one.</p>
+<p>While a layer has a length above 0, it keeps two extra pictures the size of the composition for the fade, and it releases them after 300 frames without a fade. A layer with length 0 keeps nothing and runs no extra pass. The transition is saved with the layer, so presets, decks and shows carry it. Its length can be played by MIDI, OSC and the other controls as <code>layer/N/transition-time</code>. The types are explained in <a href="decks.html#transitions">Decks and transitions</a>.</p>
 <h2 id="layer-effects"><a class="anchor" href="#layer-effects" aria-label="Link">#</a>The effect rack of a layer</h2>
-<p>Every layer has four effect slots that run from slot 1 to slot 4 on the picture of the layer, after its clip transform and its layer transform. In every slot you choose an effect, and each effect has its own sliders, an Opacity and a Blend list, and a row for the reaction to the music. A right click on the effect list gives Copy effect, Paste effect, Move up, Move down and Remove this effect. B bypasses an effect and X empties the slot. You can also drag a slot onto another to change the order. When one of the effects keeps its last picture (a feedback effect), the rack shows the tick Freeze feedback and the button Reset feedback. They work for all feedback effects, not only for this layer.</p>
-<p>All of this is the same rack that the master and the two groups have. The details of the sliders, the music reaction, the feedback effects and the single effects are in <a href="effects.html">Effects</a>, and the clipboard in <a href="presets.html#clipboard">Copy, paste and change the order</a>.</p>
+<p>Every layer has its own chain of effects. It starts with four slots and grows with the button + Effect slot up to 32. The slots run from top to bottom on the picture of the layer, after its clip transform and its layer transform.</p>
+<ul><li>In every slot you choose an effect. It has its own sliders, an Opacity, a Blend list and a row for the reaction to the music.</li><li><strong>B</strong> bypasses an effect and <strong>X</strong> empties the slot. Drag a slot onto another to change the order.</li><li>A right click on the effect list gives Copy effect, Paste effect, Move up, Move down and Remove this effect.</li><li>When one of the effects keeps its last picture (a feedback effect), the rack shows the tick Freeze feedback and the button Reset feedback. They work for all feedback effects, not only for this layer.</li></ul>
+<p>The master and the groups have the same rack. The sliders, the music reaction and the single effects are explained in <a href="effects.html">Effects</a>, the clipboard in <a href="presets.html#clipboard">Copy, paste and change the order</a>.</p>
 <h2 id="effects-to-layers"><a class="anchor" href="#effects-to-layers" aria-label="Link">#</a>Effects to other layers</h2>
 <p>The right click menu of a layer has Effects to other layers. It moves effect racks between layers without touching the clips.</p>
 <ul><li><strong>Copy these effects to all layers.</strong> Every layer gets the same effects with the same values as this layer. The effects the other layers had before are replaced.</li><li><strong>Paste only the effects here.</strong> After Copy on a layer, this takes only the effects of the copied layer. The clips of this layer stay.</li><li><strong>Paste only the effects into all layers.</strong> The same for every layer at once.</li></ul>
 <p>Each of them is one step for Undo. When the clipboard holds a cell or an effect instead of a layer, the two paste items are greyed out.</p>
 <h2 id="transform"><a class="anchor" href="#transform" aria-label="Link">#</a>Moving, scaling and turning pictures</h2>
 <p>Every clip, layer, group and the master can be moved, scaled and turned. Nothing changes until you use it.</p>
-<ul><li><strong>Where.</strong> In the Clip window, Clip transform moves the clip of the selected cell. In the Layer window, Transform moves the whole layer after its clip, and in the Master window, Transform and the Transform section of each group do the same for the master and for a group. The values are Position X and Y (minus 200 to 200 percent of the picture, positive Y moves up), Scale (0.05 to 8, with Link scale to keep the proportions), Rotation (minus 360 to 360 degrees) and the Anchor (0 to 1, the point the picture turns and scales around, 0.5 is the middle). A right-click on a slider resets it, and Reset transform resets all of them.</li><li><strong>Order.</strong> The clip transform comes first, then the layer transform, then the effects of the layer. A group and the master do it the same way before their own effects.</li><li><strong>Transform as an effect.</strong> Choose Transform in any effect slot to move the picture at that place in the chain, for example before a feedback effect or after a colour effect.</li><li><strong>Fit mode.</strong> Only the Clip transform has it, the layer, group and master transforms do not. Fit mode decides how a picture, a video or an input is fitted into the output: Fit keeps the whole picture, Fill covers everything and crops, Stretch ignores the proportions and Original size shows the pixels one to one. A shader clip is drawn at the size of the output, so the four modes look the same.</li><li><strong>Gizmo.</strong> In the Preview window, the box next to the label switches on a gizmo for the clip or the layer. Drag inside the frame to move, drag a corner to scale, drag the round handle to turn (Shift snaps to 15 degrees), drag the green circle to move the anchor, and double-click to reset.</li><li><strong>Slice Transform.</strong> Choose Slice Transform in an effect slot and pick a slice of an output. The picture of that place in the chain is put into the slice, with the fit mode of the effect, and cut by the mask of the slice. The effect finds the slice by a number that never changes, so it still works when you move, rename or reorder slices, and the picture follows when you move the slice. If the slice is deleted, the effect shows a warning and the picture passes through unchanged.</li><li><strong>Smooth Transform.</strong> Choose Smooth Transform in an effect slot to move, scale and turn the picture like Transform, but with a delay: the picture glides to new values instead of jumping. Glide is the time the picture needs to cover half of the way to the values below it (0 follows at once, 1 is four seconds; the slider is a curve, so short times are easy to set). It counts real seconds, so a glide looks the same at 30, 60 or 144 frames per second, it holds still while the show is paused, and it jumps to the values at once when the effect is switched on again, after Reset feedback, or when the slot was not used for a few frames. Position and rotation move in a straight line, scale grows or shrinks by equal ratios. Anchor and Fit mode are not smoothed. The values themselves are still set by hand: there are no MIDI or OSC targets for them.</li></ul>
-<p>Every transform that is not neutral costs one more picture pass, about as much as a simple effect. Strong reductions can look rough because no smaller copies of the picture are made. There are no MIDI or OSC targets and no sound reaction for these values.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">What you move</th><th scope="col">Where you find it</th></tr></thead><tbody><tr><td>One clip</td><td>Clip window, Clip transform. It belongs to the selected cell</td></tr><tr><td>A whole layer, after its clip</td><td>Layer window, Transform</td></tr><tr><td>A group</td><td>Master window, Groups, the Transform section of the group</td></tr><tr><td>The whole picture</td><td>Master window, Transform</td></tr></tbody></table></div>
+<p>The values are the same everywhere:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Value</th><th scope="col">Range</th></tr></thead><tbody><tr><td>Position X and Y</td><td>Minus 200 to 200 percent of the picture. Positive Y moves up</td></tr><tr><td>Scale</td><td>0.05 to 8, with Link scale to keep the proportions</td></tr><tr><td>Rotation</td><td>Minus 360 to 360 degrees</td></tr><tr><td>Anchor</td><td>0 to 1, the point the picture turns and scales around. 0.5 is the middle</td></tr></tbody></table></div>
+<p>A right click on a slider resets it, and Reset transform resets all of them. The clip transform comes first, then the layer transform, then the effects of the layer. A group and the master do it the same way before their own effects.</p>
+<h3 id="transform-mouse"><a class="anchor" href="#transform-mouse" aria-label="Link">#</a>With the mouse</h3>
+<p>In the Preview window, the box next to the label switches on a gizmo for the clip or the layer. Drag inside the frame to move, drag a corner to scale and drag the round handle to turn (Shift snaps to 15 degrees). Drag the green circle to move the anchor. A double click resets everything.</p>
+<h3 id="transform-fit"><a class="anchor" href="#transform-fit" aria-label="Link">#</a>Fit mode</h3>
+<p>Only the Clip transform has a Fit mode. It decides how a picture, a video or an input fits into the output:</p>
+<ul><li><strong>Fit</strong> keeps the whole picture.</li><li><strong>Fill</strong> covers everything and crops.</li><li><strong>Stretch</strong> ignores the proportions.</li><li><strong>Original size</strong> shows the pixels one to one.</li></ul>
+<p>A shader clip is drawn at the size of the output, so all four look the same with it.</p>
+<h3 id="transform-effects"><a class="anchor" href="#transform-effects" aria-label="Link">#</a>Transform as an effect</h3>
+<p>Three effects move the picture at their place in the chain:</p>
+<ul><li><strong>Transform</strong> moves it there, for example before a feedback effect or after a colour effect.</li><li><strong>Slice Transform</strong> puts the picture into a slice of an output, with the fit mode of the effect and cut by the mask of the slice. The effect finds the slice by a number that never changes, so it still works when you move, rename or reorder slices. If the slice is deleted, the effect shows a warning and the picture passes through unchanged.</li><li><strong>Smooth Transform</strong> works like Transform, but the picture glides to new values instead of jumping. Glide is the time it needs for half of the way: 0 follows at once, 1 is four seconds. It counts real seconds, so it looks the same at 30 or 144 frames per second, and it holds still while the show is paused. Anchor and Fit mode are not smoothed.</li></ul>
+<p>Every transform that is not neutral costs one more picture pass, about as much as a simple effect. Strong reductions can look rough. The transform values have no MIDI or OSC targets and no sound reaction.</p>
 <h2 id="layer-mods"><a class="anchor" href="#layer-mods" aria-label="Link">#</a>Reacting to music</h2>
 <p>The Layer window has two modulation slots under Audio reactivity. A slot takes a source (a band of the music, a macro, an LFO, the beat), a target (opacity, scale, speed, hue, brightness or saturation) and an amount. <a href="audio.html">Audio and music</a> and <a href="modulation.html">Macros, LFOs and the beat grid</a> explain the sources.</p>
 <p>The source starts at Off, and then the slot does nothing. The amount goes from 0 to 1 and starts at 0.5. The two slots work on the layer they belong to, so every layer can react in its own way. The master has two slots of the same kind with the targets Level, Hue, Brightness and Saturation, see <a href="master.html#master-react">Reactions, macros and LFOs</a>. Each effect in a slot has its own music reaction too, see <a href="effects.html#effect-react">Reacting to the music</a>.</p>
 <h2 id="layer-limits"><a class="anchor" href="#layer-limits" aria-label="Link">#</a>Limits and cost</h2>
-<ul><li>There are eight groups, and a group cannot hold another group. A layer is in one group at most. Each group has Solo, Eject, Speed and Play column, see <a href="clip-grid.html#groups-four">Layer groups</a>.</li><li>The crossfader is global and the groups belong to the deck. Decks have no A and B of their own, the deck transition and the crossfader are separate.</li><li>The network sync sends the position of the crossfader, but not the bus or group of a layer. A follower needs to load the same show to have the same buses, see <a href="sync.html">Show sync and timecode</a>.</li><li>A bus, a group and a layer transition each need extra pictures of the size of the composition. They are created when you first use them and released after 300 frames without use. The monitor adds three small pictures only while it is on.</li><li>Measured on Linux with software OpenGL (a processor that draws every pixel, 960 x 540, four layers, 95th percentile of the frame time): 23.4 ms plain, 29.7 ms with two layers on A and two on B, 37.9 ms with two groups of two layers and 32.6 ms with the monitor open on the buses. These numbers show how many full-picture passes there are, not how long a graphics card takes. No graphics card was measured.</li><li>A transparent offline render with buses and groups uses the same mix on a transparent background. It was not tried in a test.</li></ul>
+<ul><li>A deck has up to 16 layers and 8 groups. A layer is in one group at most, and a group cannot hold another group.</li><li>The crossfader is global and the groups belong to the deck. Decks have no A and B of their own.</li><li>The network sync sends the position of the crossfader, but not the bus or group of a layer. A follower needs to load the same show to have the same buses, see <a href="sync.html">Show sync and timecode</a>.</li><li>A bus, a group and a layer transition each need extra pictures of the size of the composition. They are created when you first use them and released after 300 frames without use.</li><li>Measured with software drawing on the processor at 960 x 540 with four layers: 23.4 ms plain, 29.7 ms with two layers on A and two on B, 37.9 ms with two groups of two layers. The numbers show the relation, not how long your graphics card takes.</li></ul>
 <nav class="pager" aria-label="Pager"><a class="prev" href="decks.html"><small>Previous</small><span>Decks and transitions</span></a><a class="next" href="clip-window.html"><small>Next</small><span>The Clip window</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
@@ -315,10 +403,10 @@
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>In eine VRChat-Welt streamen - NyrexVJ-Handbuch</title>
+<meta name="description" content="Diese Seite bringt das Bild von NyrexVJ auf den Videoplayer einer VRChat-Welt. Der übliche Weg geht über OBS, weil OBS das Bild zusammen mit dem Ton des DJs sendet.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/stream-to-vrchat.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/stream-to-vrchat.html" hreflang="en" lang="en">English</a></li></ul></details>
+<nav class="nav" aria-label="Navigation">
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a class="lang" href="../../manual/stream-to-vrchat.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html" aria-current="page">In eine VRChat-Welt streamen</a>
+<ul><li><a href="#stream-how">Welchen Weg das Bild nimmt</a></li><li><a href="#stream-need">Das brauchst du</a></li><li><a href="#obs-way">Mit OBS</a></li><li><a href="#direct-way">Ohne OBS</a></li><li><a href="#stream-check">Das solltest du sehen</a></li><li><a href="#stream-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html" aria-current="page">In eine VRChat-Welt streamen</a>
+<ul><li><a href="#stream-how">Welchen Weg das Bild nimmt</a></li><li><a href="#stream-need">Das brauchst du</a></li><li><a href="#obs-way">Mit OBS</a></li><li><a href="#direct-way">Ohne OBS</a></li><li><a href="#stream-check">Das solltest du sehen</a></li><li><a href="#stream-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html">MIDI-Controller einrichten</a>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Ausgabe und Streaming</p>
+<h1>In eine VRChat-Welt streamen</h1>
+<p class="meta">Kapitel 23 von 60 &middot; 5 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#stream-how">Welchen Weg das Bild nimmt</a><a href="#stream-need">Das brauchst du</a><a href="#obs-way">Mit OBS</a><a href="#direct-way">Ohne OBS</a><a href="#stream-check">Das solltest du sehen</a><a href="#stream-trouble">Wenn es nicht klappt</a></nav>
+<p>Diese Seite bringt das Bild von NyrexVJ auf den Videoplayer einer VRChat-Welt. Der übliche Weg geht über OBS, weil OBS das Bild zusammen mit dem Ton des DJs sendet. Der zweite Weg schickt das Bild direkt aus NyrexVJ. Dazu passen: <a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>, <a href="vrsl-light.html">VRSL-Licht durch das Bild</a>, <a href="outputs.html">Ausgaben, Mapping und OBS</a>.</p>
+<h2 id="stream-how"><a class="anchor" href="#stream-how" aria-label="Link">#</a>Welchen Weg das Bild nimmt</h2>
+<p>NyrexVJ, dann OBS, dann ein Streaming-Server, dann der Videoplayer der Welt. VRChat spricht nie mit deinem Rechner. Jeder Gast lädt den Stream vom Server, der Server muss also so viele Zuschauer tragen, wie Gäste in allen Instanzen sind.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Teil</th><th scope="col">Seine Aufgabe</th><th scope="col">Wo du es einrichtest</th></tr></thead><tbody><tr><td>NyrexVJ</td><td>Macht das Bild</td><td>Einstellungen, Ausgabe</td></tr><tr><td>OBS</td><td>Setzt Bild und Ton zusammen und sendet beides</td><td>OBS, Einstellungen, Ausgabe und Stream</td></tr><tr><td>Streaming-Server</td><td>Verteilt den Stream an alle, zum Beispiel VRCDN, TopazChat oder ein eigener MediaMTX</td><td>Die Seite des Dienstes</td></tr><tr><td>Videoplayer in der Welt</td><td>Zeigt den Link</td><td>In VRChat am Bedienfeld des Players</td></tr></tbody></table></div>
+<h2 id="stream-need"><a class="anchor" href="#stream-need" aria-label="Link">#</a>Das brauchst du</h2>
+<ul><li>Einen Zugang bei einem Streaming-Dienst, seine Server-Adresse, seinen Stream-Schlüssel und den Link für Zuschauer.</li><li>Die Grenzen des Dienstes: höchste Bitrate und Bildgröße. Frag vor dem Event nach.</li><li>Eine Welt, deren Videoplayer Livestreams abspielt. In VRChat ist das der AVPro-Player, an vielen Bedienfeldern heißt der Schalter Stream oder Live.</li><li>OBS auf demselben Rechner, für den ersten Weg.</li><li>Einen Upload, der mindestens anderthalb Mal so groß ist wie die Bitrate, gemessen zur Uhrzeit des Events.</li></ul>
+<h2 id="obs-way"><a class="anchor" href="#obs-way" aria-label="Link">#</a>Mit OBS</h2>
+<ol><li>Öffne in NyrexVJ Einstellungen, Ausgabe und stell Auflösung auf 1920 x 1080 und die Bildratenbegrenzung auf 60.</li><li>Hak im Menü Ausgabe Per Spout an OBS senden an. Die Seite Ausgabe zeigt Sendet als und den Sendernamen.</li><li>Installier in OBS einmal das obs-spout2-plugin. Der Knopf OBS-Spout-Plugin auf der Seite Ausgabe öffnet seine Seite. Starte OBS danach neu.</li><li>Füg in OBS eine Quelle der Art Spout2 Capture hinzu und wähl den Sender NyrexVJ.</li><li>Rechtsklick auf die Quelle, Transformieren, An Bildschirm anpassen. Das Bild muss die Fläche genau füllen.</li><li>Hol den Ton dazu: eine Quelle Anwendungsaudioaufnahme für das DJ-Programm oder das Gerät, an dem das DJ-Signal ankommt. Schalt im Mixer von OBS alles andere stumm.</li><li>Öffne die Einstellungen von OBS und nimm die Werte aus der Tabelle unten.</li><li>Trag unter Stream den Server und den Schlüssel deines Dienstes ein. Zeig diese Seite nie in einem Stream.</li><li>Drück Stream starten und schau eine Minute lang auf die verlorenen Bilder unten in OBS.</li><li>Gib in der Welt den Link für Zuschauer in den Videoplayer ein und warte bis zu 15 Sekunden.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Einstellung in OBS</th><th scope="col">Wert</th><th scope="col">Warum</th></tr></thead><tbody><tr><td>Basis- und Ausgabeauflösung</td><td>1920 x 1080</td><td>NyrexVJ und VRSL arbeiten mit dieser Größe, nichts wird skaliert</td></tr><tr><td>Bildrate</td><td>30</td><td>Mehr können die meisten Dienste und viele Headsets nicht. 60 braucht doppelt so viele Bits</td></tr><tr><td>Encoder</td><td>NVIDIA NVENC H.264 oder der deiner Karte</td><td>Er kostet die Show fast nichts</td></tr><tr><td>Ratenkontrolle</td><td>CBR</td><td>Eine gleichmäßige Rate, die Player in VRChat brauchen das</td></tr><tr><td>Bitrate</td><td>Was dein Dienst erlaubt, oft 2000 bis 6000 kbit/s</td><td>Mehr als erlaubt heißt, dass der Stream abgeschnitten wird</td></tr><tr><td>Keyframe-Intervall</td><td>1 s</td><td>Wer dazukommt, sieht schneller ein Bild</td></tr><tr><td>B-Frames</td><td>0 bis 2</td><td>Weniger heißt weniger Verzögerung</td></tr><tr><td>Ton</td><td>48 kHz, Stereo, AAC mit 160 bis 320 kbit/s</td><td>Wegen der Musik sind die Leute da</td></tr></tbody></table></div>
+<h2 id="direct-way"><a class="anchor" href="#direct-way" aria-label="Link">#</a>Ohne OBS</h2>
+<p>NyrexVJ kann das Bild selbst als SRT oder RTSP senden. Das passt für einen eigenen Server und als zweiter Weg, wenn OBS Ärger macht.</p>
+<aside class="note note"><strong class="note-label">Hinweis</strong><p>Die Netzwerk-Ausgabe sendet das Bild ohne Ton, und sie kann kein RTMP. Ein Dienst, der nur RTMP annimmt, braucht OBS.</p></aside>
+<ol><li>Öffne Einstellungen, Ausgabe und geh zu Netzwerk-Ausgabe (SRT, RTSP).</li><li>Tipp die Adresse in Adresse ein und drück <code>Eingabe</code>, zum Beispiel <code>rtsp://mein-server:8554/live</code> für einen MediaMTX.</li><li>Stell Profil auf Ausgewogen, Größe auf 1920 x 1080 und Bildrate auf 30. Wähl unter Codec den Eintrag der Grafikkarte, falls es einen gibt.</li><li>Die Zeile unter Qualität nennt die Bitrate, mit der du rechnen musst. Beweg Qualität, bis sie zu deinem Server passt.</li><li>Drück Netzwerk-Ausgabe starten. Nach einem Moment steht auf der Seite Sendet.</li><li>Gib der Welt den Link des Servers, bei einem MediaMTX <code>rtspt://mein-server:8554/live</code>.</li></ol>
+<p>Alle Optionen und Meldungen stehen unter <a href="live-sources.html#network-output">Netzwerk-Ausgabe: SRT und RTSP</a>.</p>
+<h2 id="stream-check"><a class="anchor" href="#stream-check" aria-label="Link">#</a>Das solltest du sehen</h2>
+<ul><li>In NyrexVJ zeigt die Statusleiste Spout oder den Zustand der Netzwerk-Ausgabe.</li><li>In OBS bewegt sich das Bild, der Tonpegel schlägt aus und die verlorenen Bilder bleiben bei null.</li><li>In der Welt kommt das Bild nach ein paar Sekunden. Eine Verzögerung zwischen dir und den Gästen ist normal: ungefähr ein bis drei Sekunden mit einem Link <code>rtspt://</code>, zehn Sekunden und mehr mit einem Link auf <code>.m3u8</code>.</li></ul>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Geh mit einem zweiten Konto in die Welt oder lass jemanden nachsehen. Was du auf deinem eigenen Rechner siehst, sagt nichts darüber, was bei den Gästen ankommt.</p></aside>
+<h2 id="stream-trouble"><a class="anchor" href="#stream-trouble" aria-label="Link">#</a>Wenn es nicht klappt</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Wahrscheinliche Ursache</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Spout2 Capture ist schwarz</td><td>Kein Sender gewählt, oder OBS läuft auf einer anderen Grafikkarte</td><td>Wähl den Sender NyrexVJ. Stell auf einem Laptop beide Programme in den Windows-Grafikeinstellungen auf dieselbe Karte</td></tr><tr><td>In OBS gibt es kein Spout2 Capture</td><td>Das Plugin fehlt</td><td>Installier es und starte OBS neu</td></tr><tr><td>Die Welt sagt, dass der Link nicht erlaubt ist</td><td>Die Adresse steht nicht auf der Liste von VRChat</td><td>Jeder Gast muss in den Einstellungen von VRChat Allow Untrusted URLs einschalten, oder du nimmst einen Dienst, der auf der Liste steht</td></tr><tr><td>Der Player lädt ewig</td><td>Der Player steht auf normale Videos, oder es ist der Link zum Senden</td><td>Stell ihn auf AVPro oder Stream und nimm den Link für Zuschauer</td></tr><tr><td>Das Bild ist da, der Ton fehlt</td><td>OBS sendet keinen Ton, oder der Player ist stumm</td><td>Schau auf die Pegel in OBS und dann auf die Lautstärke des Players</td></tr><tr><td>Das Bild zerfällt oder steht</td><td>Der Upload reicht nicht, oder die Bitrate liegt über der Grenze</td><td>Senk die Bitrate um ein Drittel</td></tr><tr><td>Du hörst die Musik doppelt</td><td>VRChat läuft auf demselben Rechner und OBS nimmt den ganzen Systemton auf</td><td>Nimm in OBS die Anwendungsaudioaufnahme nur für das DJ-Programm</td></tr><tr><td>Es ruckelt, seit der Stream läuft</td><td>Die Grafikkarte ist voll</td><td>Siehe <a href="stutter.html">Wenn es ruckelt</a></td></tr></tbody></table></div>
+<p>Eine längere Liste nach Symptomen steht unter <a href="troubleshooting.html#no-vrchat-stream">Der Stream erscheint nicht in VRChat</a>.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="live-sources.html"><small>Zurück</small><span>Live-Quellen: Spout, NDI und Kameras</span></a><a class="next" href="world-screens.html"><small>Weiter</small><span>Mehrere Welt-Bildschirme in einem Bild</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

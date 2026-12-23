@@ -150,6 +150,15 @@ std::string headingId(std::string& title) {
     return std::string();
 }
 
+bool isPartLine(const std::string& line, std::string& title) {
+    constexpr const char* kOpen = "<!-- part:";
+    if (!startsWith(line, kOpen) || line.size() < 13 || line.compare(line.size() - 3, 3, "-->") != 0) {
+        return false;
+    }
+    title = trim(line.substr(10, line.size() - 13));
+    return !title.empty();
+}
+
 struct Builder {
     Manual result;
     ManualChapter* chapter = nullptr;
@@ -194,6 +203,19 @@ struct Builder {
         result.chapters.push_back(std::move(next));
         chapter = &result.chapters.back();
     }
+
+    void startPart(std::string title) {
+        flushAll();
+        ManualPart part;
+        part.id = headingId(title);
+        part.title = title;
+        part.firstChapter = result.chapters.size();
+        if (part.id.empty()) {
+            part.id = slugify(title);
+        }
+        result.parts.push_back(std::move(part));
+        chapter = nullptr;
+    }
 };
 
 }
@@ -205,6 +227,20 @@ size_t Manual::indexOf(const std::string& chapterId) const {
         }
     }
     return chapters.size();
+}
+
+size_t Manual::partOf(size_t chapter) const {
+    size_t found = parts.size();
+    for (size_t i = 0; i < parts.size(); ++i) {
+        if (parts[i].firstChapter <= chapter) {
+            found = i;
+        }
+    }
+    return found;
+}
+
+size_t Manual::partEnd(size_t part) const {
+    return part + 1 < parts.size() ? parts[part + 1].firstChapter : chapters.size();
 }
 
 std::string slugify(const std::string& title) {
@@ -420,6 +456,12 @@ Manual parseManual(const std::string& markdown) {
             continue;
         }
         const std::string trimmed = ltrim(line);
+        std::string partTitle;
+        if (isPartLine(trimmed, partTitle)) {
+            flushOthers();
+            builder.startPart(std::move(partTitle));
+            continue;
+        }
         if (startsWith(trimmed, "<!--")) {
             if (trimmed.find("-->") == std::string::npos) {
                 inComment = true;
@@ -519,9 +561,14 @@ Manual parseManual(const std::string& markdown) {
 }
 
 const Manual& manual(bool german) {
+    if (german) {
+        static const Manual deutsch = parseManual(std::string(reinterpret_cast<const char*>(nvjManualDe), static_cast<size_t>(nvjManualDeSize)));
+        if (!deutsch.chapters.empty()) {
+            return deutsch;
+        }
+    }
     static const Manual english = parseManual(std::string(reinterpret_cast<const char*>(nvjManualEn), static_cast<size_t>(nvjManualEnSize)));
-    static const Manual deutsch = parseManual(std::string(reinterpret_cast<const char*>(nvjManualDe), static_cast<size_t>(nvjManualDeSize)));
-    return german && !deutsch.chapters.empty() ? deutsch : english;
+    return english;
 }
 
 bool isInternalTarget(const std::string& target) {
@@ -681,7 +728,12 @@ std::vector<ManualHit> searchManual(const Manual& manual, const std::string& que
 
 std::string manualOutline(const Manual& manual) {
     std::ostringstream out;
-    for (const ManualChapter& chapter : manual.chapters) {
+    size_t nextPart = 0;
+    for (size_t c = 0; c < manual.chapters.size(); ++c) {
+        const ManualChapter& chapter = manual.chapters[c];
+        for (; nextPart < manual.parts.size() && manual.parts[nextPart].firstChapter <= c; ++nextPart) {
+            out << "P " << manual.parts[nextPart].id << "|" << manual.parts[nextPart].title << "\n";
+        }
         out << "C " << chapter.id << "|" << chapter.title << "\n";
         for (const ManualBlock& block : chapter.blocks) {
             size_t spans = 0;

@@ -55,9 +55,18 @@ struct ManualChapter {
     std::vector<ManualBlock> blocks;
 };
 
+struct ManualPart {
+    std::string id;
+    std::string title;
+    size_t firstChapter = 0;
+};
+
 struct Manual {
     std::vector<ManualChapter> chapters;
+    std::vector<ManualPart> parts;
     size_t indexOf(const std::string& chapterId) const;
+    size_t partOf(size_t chapter) const;
+    size_t partEnd(size_t part) const;
 };
 
 constexpr size_t kMaxManualBytes = 2u * 1024u * 1024u;

@@ -4,10 +4,10 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Stage: DMX, VRSL and VRChat - NyrexVJ Manual</title>
-<meta name="description" content="Settings, Stage turns any control into lighting data. Three parts work independently of each other. Art-Net sends DMX channels over the network, for example to HNode...">
+<meta name="description" content="NyrexVJ can move light as well as pictures. The same bass, macros and LFOs that move your visuals can go out as DMX to lamps, as a strip in the video for a VRChat world...">
 <meta name="referrer" content="no-referrer">
 <meta name="color-scheme" content="dark">
-<meta name="theme-color" content="#111214">
+<meta name="theme-color" content="#1f1f1e">
 <link rel="icon" type="image/png" href="../assets/icon.png">
 <link rel="icon" href="../assets/favicon.ico" sizes="any">
 <link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
@@ -19,47 +19,38 @@
 <header class="top">
 <div class="top-in">
 <a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menu</summary><ul><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html" aria-current="page">Manual</a></li><li><a href="../download.html">Download</a></li><li><a href="../de/handbuch/stage.html" hreflang="de" lang="de">Deutsch</a></li></ul></details>
 <nav class="nav" aria-label="Navigation">
-<a href="../index.html">Overview</a>
+<a href="../features.html">Features</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">For events</a>
+<a href="../compare.html">Compare</a>
+<a href="../getting-started.html">Getting started</a>
 <a href="index.html" aria-current="page">Manual</a>
 <a href="../download.html">Download</a>
-<a href="../plugins.html">Plugins</a>
-<a href="../docs.html">Docs</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a>
-<a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a>
 <a class="lang" href="../de/handbuch/stage.html" hreflang="de" lang="de">Deutsch</a>
 </nav>
 </div>
 </header>
 <div class="manual">
 <aside class="toc" aria-label="Contents">
-<h4>Getting started</h4><ul>
+<p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -68,47 +59,68 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html" aria-current="page">Stage: DMX, VRSL and VRChat</a>
+<ul><li><a href="#stage-what">What it does</a></li><li><a href="#stage-first">A first test</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#artnet-details">Art-Net in detail</a></li><li><a href="#sacn">sACN and ArtSync</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#strip-layouts">Strip layouts and size</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#vrchat-details">VRChat in detail</a></li><li><a href="#stage-test">Test patterns</a></li><li><a href="#vrchat-toolkit">VRChat stage toolkit</a></li><li><a href="#pixelmap">LED pixel mapping</a></li><li><a href="#stagesim">Stage simulator</a></li><li><a href="#laser">Laser output</a></li><li><a href="#stage-limits">Limits and what is not built</a></li></ul>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -116,28 +128,49 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html" aria-current="page">Stage: DMX, VRSL and VRChat</a>
-<ul><li><a href="#stage-what">What it does</a></li><li><a href="#stage-first">A first test</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#artnet-details">Art-Net in detail</a></li><li><a href="#sacn">sACN and ArtSync</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#strip-layouts">Strip layouts and size</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#vrchat-details">VRChat in detail</a></li><li><a href="#stage-test">Test patterns</a></li><li><a href="#vrchat-toolkit">VRChat stage toolkit</a></li><li><a href="#pixelmap">LED pixel mapping</a></li><li><a href="#stagesim">Stage simulator</a></li><li><a href="#stage-limits">Limits and what is not built</a></li></ul>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
@@ -145,33 +178,23 @@
 <p class="alllink"><a href="all.html">Read the whole manual on one page</a></p>
 </aside>
 <main id="main" class="doc">
-<details class="toc-m"><summary>Contents</summary><h4>Getting started</h4><ul>
+<details class="toc-m"><summary>Contents</summary><p class="toc-h">Start here</p><ul>
 <li><a href="welcome.html">Welcome to NyrexVJ</a>
 </li>
 <li><a href="install.html">Installing and first start</a>
 </li>
+<li><a href="first-show.html">Quick start in 10 minutes</a>
+</li>
+<li><a href="first-evening.html">Your first evening as a VJ</a>
+</li>
+<li><a href="recipes.html">What do you want to do?</a>
+</li>
+<li><a href="cheat-sheet.html">Cheat sheet: keys and gestures</a>
+</li>
 <li><a href="tour.html">The window at a glance</a>
 </li>
-<li><a href="first-show.html">Your first show in five minutes</a>
-</li>
-<li><a href="recipes.html">Step by step: common jobs</a>
-</li>
-<li><a href="new-127.html">New in 0.127</a>
-</li>
-<li><a href="new-129.html">New in 0.129</a>
-</li>
-<li><a href="new-130.html">New in 0.130</a>
-</li>
-<li><a href="new-131.html">New in 0.131</a>
-</li>
-<li><a href="new-132.html">New in 0.132</a>
-</li>
-<li><a href="new-133.html">New in 0.133</a>
-</li>
-<li><a href="new-135.html">New in 0.135</a>
-</li>
 </ul>
-<h4>Playing visuals</h4><ul>
+<p class="toc-h">Play live</p><ul>
 <li><a href="clip-grid.html">The clip grid</a>
 </li>
 <li><a href="decks.html">Decks and transitions</a>
@@ -180,47 +203,68 @@
 </li>
 <li><a href="clip-window.html">The Clip window</a>
 </li>
-<li><a href="effects.html">Effects</a>
-</li>
 <li><a href="library.html">The Library</a>
 </li>
 <li><a href="presets.html">Presets and sessions</a>
 </li>
 <li><a href="master.html">The Master window</a>
 </li>
+<li><a href="build-a-show.html">Build a show and save it</a>
+</li>
 </ul>
-<h4>Music and motion</h4><ul>
+<p class="toc-h">Sound and beat</p><ul>
 <li><a href="audio.html">Audio and music</a>
+</li>
+<li><a href="one-program-sound.html">Only the sound of one program</a>
 </li>
 <li><a href="modulation.html">Macros, LFOs and the beat grid</a>
 </li>
 </ul>
-<h4>Your own content</h4><ul>
+<p class="toc-h">Picture and effects</p><ul>
+<li><a href="effects.html">Effects</a>
+</li>
 <li><a href="video.html">Video and image clips</a>
 </li>
-<li><a href="shaders.html">Your own shaders</a>
-</li>
-<li><a href="models.html">3D models</a>
-</li>
-<li><a href="creator.html">The Clip Creator</a>
-</li>
-<li><a href="generators.html">Text, particles and effect chains</a>
-</li>
-<li><a href="nodes.html">The node effect editor</a>
+<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
 </li>
 <li><a href="live-sources.html">Live sources: Spout, NDI and cameras</a>
 </li>
 </ul>
-<h4>Output and recording</h4><ul>
+<p class="toc-h">Output and streaming</p><ul>
+<li><a href="stream-to-vrchat.html">Stream into a VRChat world</a>
+</li>
+<li><a href="world-screens.html">Several world screens in one picture</a>
+</li>
+<li><a href="projector-led.html">Projector or LED wall</a>
+</li>
 <li><a href="outputs.html">Outputs, mapping and OBS</a>
 </li>
-<li><a href="color.html">Colour: LUTs, HDR videos and the display</a>
+<li><a href="record-render.html">Record a set or render a video</a>
 </li>
 <li><a href="recording.html">Recording</a>
 </li>
 </ul>
-<h4>Live control and shows</h4><ul>
+<p class="toc-h">Light and control</p><ul>
+<li><a href="vrsl-light.html">VRSL light through the picture</a>
+</li>
+<li><a href="hnode.html">Light with HNode</a>
+</li>
+<li><a href="stage.html" aria-current="page">Stage: DMX, VRSL and VRChat</a>
+<ul><li><a href="#stage-what">What it does</a></li><li><a href="#stage-first">A first test</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#artnet-details">Art-Net in detail</a></li><li><a href="#sacn">sACN and ArtSync</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#strip-layouts">Strip layouts and size</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#vrchat-details">VRChat in detail</a></li><li><a href="#stage-test">Test patterns</a></li><li><a href="#vrchat-toolkit">VRChat stage toolkit</a></li><li><a href="#pixelmap">LED pixel mapping</a></li><li><a href="#stagesim">Stage simulator</a></li><li><a href="#laser">Laser output</a></li><li><a href="#stage-limits">Limits and what is not built</a></li></ul>
+</li>
+<li><a href="midi-controller.html">Set up a MIDI controller</a>
+</li>
 <li><a href="control.html">Control: MIDI, OSC and the web page</a>
+</li>
+</ul>
+<p class="toc-h">DJs and events</p><ul>
+<li><a href="event-checklists.html">Checklists: before and during the event</a>
+</li>
+<li><a href="several-djs.html">An evening with several DJs</a>
+</li>
+<li><a href="remote-djs.html">Remote DJs over a stream</a>
+</li>
+<li><a href="backup-pc.html">A backup PC for the evening</a>
 </li>
 <li><a href="sync.html">Show sync and timecode</a>
 </li>
@@ -228,126 +272,160 @@
 </li>
 <li><a href="show-tools.html">More control for big shows</a>
 </li>
-<li><a href="stage.html" aria-current="page">Stage: DMX, VRSL and VRChat</a>
-<ul><li><a href="#stage-what">What it does</a></li><li><a href="#stage-first">A first test</a></li><li><a href="#channels">Channels</a></li><li><a href="#artnet">Art-Net</a></li><li><a href="#artnet-details">Art-Net in detail</a></li><li><a href="#sacn">sACN and ArtSync</a></li><li><a href="#strip">The strip in the video</a></li><li><a href="#strip-layouts">Strip layouts and size</a></li><li><a href="#vrchat">VRChat parameters</a></li><li><a href="#vrchat-details">VRChat in detail</a></li><li><a href="#stage-test">Test patterns</a></li><li><a href="#vrchat-toolkit">VRChat stage toolkit</a></li><li><a href="#pixelmap">LED pixel mapping</a></li><li><a href="#stagesim">Stage simulator</a></li><li><a href="#stage-limits">Limits and what is not built</a></li></ul>
+</ul>
+<p class="toc-h">Creating own things</p><ul>
+<li><a href="own-content.html">Your own clips and 3D scenes</a>
+</li>
+<li><a href="creator.html">The Clip Creator</a>
+</li>
+<li><a href="models.html">3D models</a>
+</li>
+<li><a href="generators.html">Text, particles and effect chains</a>
+</li>
+<li><a href="shaders.html">Your own shaders</a>
+</li>
+<li><a href="nodes.html">The node effect editor</a>
 </li>
 <li><a href="plugins.html">Plugins</a>
 </li>
+<li><a href="resolume-import.html">Bring a Resolume show over</a>
+</li>
+<li><a href="move-show.html">Move a show to another PC</a>
+</li>
 </ul>
-<h4>Reference and help</h4><ul>
+<p class="toc-h">Settings and help</p><ul>
+<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
+</li>
+<li><a href="stutter.html">When it stutters</a>
+</li>
+<li><a href="performance.html">Performance</a>
+</li>
 <li><a href="settings.html">Settings reference</a>
 </li>
 <li><a href="interface.html">Interface, workspaces and accessibility</a>
 </li>
-<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
+<li><a href="languages.html">Languages</a>
 </li>
-<li><a href="performance.html">Performance</a>
+</ul>
+<p class="toc-h">Reference</p><ul>
+<li><a href="shortcuts.html">Keyboard shortcuts and mouse</a>
 </li>
 <li><a href="files.html">Files and the data folder</a>
 </li>
-<li><a href="troubleshooting.html">Troubleshooting and FAQ</a>
-</li>
 <li><a href="cli.html">The command line</a>
 </li>
-<li><a href="languages.html">Languages</a>
+<li><a href="versions.html">What came with which version</a>
 </li>
 <li><a href="glossary.html">Glossary</a>
 </li>
 </ul></details>
-<p class="crumb"><a href="index.html">Manual</a> / Live control and shows</p>
+<p class="crumb"><a href="index.html">Manual</a> / Light and control</p>
 <h1>Stage: DMX, VRSL and VRChat</h1>
-<p class="meta">Chapter 37 of 47 &middot; 27 min read</p>
-<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stage-what">What it does</a><a href="#stage-first">A first test</a><a href="#channels">Channels</a><a href="#artnet">Art-Net</a><a href="#artnet-details">Art-Net in detail</a><a href="#sacn">sACN and ArtSync</a><a href="#strip">The strip in the video</a><a href="#strip-layouts">Strip layouts and size</a><a href="#vrchat">VRChat parameters</a><a href="#vrchat-details">VRChat in detail</a><a href="#stage-test">Test patterns</a><a href="#vrchat-toolkit">VRChat stage toolkit</a><a href="#pixelmap">LED pixel mapping</a><a href="#stagesim">Stage simulator</a><a href="#stage-limits">Limits and what is not built</a></nav>
+<p class="meta">Chapter 31 of 60 &middot; 19 min read</p>
+<nav class="onpage" aria-label="On this page"><span>On this page</span><a href="#stage-what">What it does</a><a href="#stage-first">A first test</a><a href="#channels">Channels</a><a href="#artnet">Art-Net</a><a href="#artnet-details">Art-Net in detail</a><a href="#sacn">sACN and ArtSync</a><a href="#strip">The strip in the video</a><a href="#strip-layouts">Strip layouts and size</a><a href="#vrchat">VRChat parameters</a><a href="#vrchat-details">VRChat in detail</a><a href="#stage-test">Test patterns</a><a href="#vrchat-toolkit">VRChat stage toolkit</a><a href="#pixelmap">LED pixel mapping</a><a href="#stagesim">Stage simulator</a><a href="#laser">Laser output</a><a href="#stage-limits">Limits and what is not built</a></nav>
+<p>NyrexVJ can move light as well as pictures. The same bass, macros and LFOs that move your visuals can go out as DMX to lamps, as a strip in the video for a VRChat world, as colours for LED panels, as values for an avatar and even to a laser. Every part works on its own and is off at first. Related: <a href="vrsl-light.html">VRSL light through the picture</a>, <a href="hnode.html">Light with HNode</a>, <a href="control.html">Control: MIDI, OSC and the web page</a>.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">You want</th><th scope="col">Go to</th></tr></thead><tbody><tr><td>Light in a VRChat world with VRSL</td><td><a href="vrsl-light.html">VRSL light through the picture</a></td></tr><tr><td>Light from a DMX program into the world</td><td><a href="hnode.html">Light with HNode</a></td></tr><tr><td>Lamps over Art-Net or sACN</td><td><a href="stage.html#stage-first">A first test</a></td></tr><tr><td>LED panels and strips that show the picture</td><td><a href="stage.html#pixelmap">LED pixel mapping</a></td></tr><tr><td>A plan of the room with projectors</td><td><a href="stage.html#stagesim">Stage simulator</a></td></tr><tr><td>A laser</td><td><a href="stage.html#laser">Laser output</a></td></tr></tbody></table></div>
 <h2 id="stage-what"><a class="anchor" href="#stage-what" aria-label="Link">#</a>What it does</h2>
-<p>Settings, Stage turns any control into lighting data. Three parts work independently of each other. Art-Net sends DMX channels over the network, for example to HNode, QLC+ or a lighting console. The DMX strip draws the same channels as a row of grey blocks into the output video, the way VRSL reads DMX inside a video stream. VRChat parameters send values to your avatar over OSC.</p>
+<p>Everything starts in Settings, Stage. You make a list of channels there, and three senders can use it:</p>
+<ul><li><strong>Art-Net and sACN</strong> send the channels over the network, for example to HNode, QLC+ or a lighting console.</li><li><strong>The DMX strip</strong> draws the same channels as a row of grey blocks into the picture. That is how VRSL reads light from a video stream.</li><li><strong>VRChat parameters</strong> send values to your avatar over OSC.</li></ul>
 <figure class="shot"><a href="../assets/manual/en/settings-stage.webp"><img src="../assets/manual/en/settings-stage.webp" width="874" height="584" loading="lazy" alt="The Stage page of the settings"></a><figcaption>The Stage page of the settings</figcaption></figure>
 <h2 id="stage-first"><a class="anchor" href="#stage-first" aria-label="Link">#</a>A first test</h2>
 <p>Nothing here is switched on at the start. This is the shortest way to see a channel arrive:</p>
 <ol><li>Open Settings, Stage and tick Send Art-Net. The Address starts as 127.0.0.1, which stays on this computer. Type the address of your node, or of the PC that runs QLC+, instead. Leave Port at 6454, Net at 0, First universe at 0 and Packets per second at 30.</li><li>Press Add channel. The new row is called Channel 1, sits on universe U1 and channel 1 and has the source Fixed. Pick Level, Kick or a macro as its source.</li><li>Look under the Art-Net settings. A green line says Sending to and the address, with a packet counter that grows. A red line is an error, for example an address that is not valid.</li><li>Set the receiver to the matching Art-Net universe, which is 0 with the start values (see Art-Net in detail), and watch channel 1.</li><li>Pick the test pattern Chase to see one channel run through universe 1, and Off to go back.</li></ol>
 <h2 id="channels"><a class="anchor" href="#channels" aria-label="Link">#</a>Channels</h2>
-<p>Each channel row has a name, a universe from 1 to 4, a channel from 1 to 512 and a source. The source is Fixed, with a value you set, or any modulation source: Bass, Mid, High, Level, Kick, an LFO, a macro, Beat or Bar. Two numbers set the value at source 0 and at source 1, and Invert reverses it. 16 bit uses the chosen channel and the next one. You can set up to 128 channels. A macro moves a light exactly like it moves an effect.</p>
-<p>The list of sources is Fixed, Bass, Mid, High, Level, Kick, LFO 1 to 4, Macro 1 to 8, Beat and Bar. A row works out its value like this:</p>
-<ul><li><strong>Source.</strong> The source gives a number from 0 to 1. For Fixed it is the value you set. Invert turns it around first.</li><li><strong>Range.</strong> The two numbers set what the row sends at source 0 and at source 1. Values of 0.2 and 0.8 keep a light between 20 and 80 percent. The result from 0 to 1 becomes 0 to 255.</li><li><strong>16 bit.</strong> The value is spread over 65,535 steps. The chosen channel gets the high byte and the next channel gets the low byte, so leave that one free. 16 bit is switched off again on channel 512.</li><li><strong>Other channels.</strong> A channel without a row sends 0. A new row takes the channel after the last row (two further after a 16 bit row) and is named Channel and its number. A name can be 48 characters long.</li></ul>
-<p>At the right of every row a small grey text shows the block of the strip that the channel lands in, as column / row for the layout you chose, or a dash when there is none.</p>
+<p>Each row of the list is one DMX channel. You can have up to 128 rows in four universes.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Part of a row</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Name</td><td>Up to 48 characters, for example Wash left dimmer</td></tr><tr><td>Universe, Channel</td><td>1 to 4 and 1 to 512, from the patch of the lamp</td></tr><tr><td>Source</td><td>Fixed with a value you set, or something that moves: a band of the music, an LFO, a macro, Beat, Bar and the other <a href="modulation.html#all-sources">sources</a></td></tr><tr><td>Two numbers</td><td>What the row sends at source 0 and at source 1. 0.2 and 0.8 keep a lamp between 20 and 80 percent</td></tr><tr><td>Invert</td><td>Turns the source around</td></tr><tr><td>16 bit</td><td>Uses the chosen channel and the next one for finer steps, good for pan and tilt</td></tr></tbody></table></div>
+<p>A channel without a row sends 0. The small grey text at the right shows the block of the strip that the channel lands in. A macro moves a lamp exactly like it moves an effect, so one knob can move both.</p>
 <h2 id="artnet"><a class="anchor" href="#artnet" aria-label="Link">#</a>Art-Net</h2>
-<p>Send Art-Net turns the output on. Set the Address of the node, the Port, the Net and the First universe. Universe 1 of NyrexVJ is sent as the first Art-Net universe and the next ones follow. Packets per second sets the rate. NyrexVJ only sends and does not answer polls from other devices.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Send Art-Net</td><td>Switches it on</td></tr><tr><td>Address</td><td>The IP address of the node or of the PC with the DMX program. Find all nodes lists every Art-Net node in the network</td></tr><tr><td>Port</td><td>6454, the normal Art-Net port</td></tr><tr><td>Net, First universe</td><td>Where universe 1 of NyrexVJ goes. The next universes follow</td></tr><tr><td>Packets per second</td><td>1 to 44, 30 at first</td></tr><tr><td>Network card</td><td>Sends from the card you choose, when the light has a network of its own</td></tr></tbody></table></div>
+<p>The line below says Sending to and counts the packets, or it says in red what is wrong.</p>
 <h2 id="artnet-details"><a class="anchor" href="#artnet-details" aria-label="Link">#</a>Art-Net in detail</h2>
-<p>These are the numbers behind the settings above.</p>
-<ul><li><strong>Universe numbers.</strong> The Art-Net universe is Net times 256 plus First universe plus the universe of the row minus 1. With the start values, universe 1 of NyrexVJ goes out as Art-Net universe 0, universe 2 as 1 and so on. Net goes from 0 to 127 and First universe from 0 to 251.</li><li><strong>What is sent.</strong> One ArtDmx packet of 512 channels per universe, with a running sequence number, and only for the universes that have a channel row. While a test pattern runs, all four universes are sent. Packets per second go from 1 to 44 and start at 30.</li><li><strong>Address and port.</strong> An IPv4 address or localhost, 127.0.0.1 at the start, and a port from 1 to 65535, 6454 at the start. Unicast to one node is the safe choice. A broadcast address such as 2.255.255.255 also works. For any address except 127.0.0.1 and localhost the page warns that the data goes to another address and that you should only use addresses in a network you trust.</li><li><strong>Polls.</strong> A node or program that lists controllers only after a poll reply will not list NyrexVJ, because it does not answer ArtPoll. Most receivers take ArtDmx sent to their address anyway, but this was not tried with HNode. The toolkit below can send one ArtPoll of its own, which is not the same as answering.</li><li><strong>Limits.</strong> Four universes of 512 channels and 128 channel rows. For more universes use <a href="stage.html#pixelmap">LED pixel mapping</a>, which can use up to 64.</li></ul>
+<ul><li><strong>Universe numbers.</strong> The Art-Net universe is Net times 256 plus First universe plus the universe of the row minus 1. With the start values universe 1 of NyrexVJ goes out as Art-Net universe 0, universe 2 as 1 and so on. Many programs count from 1, so look there first when nothing arrives.</li><li><strong>What is sent.</strong> One packet of 512 channels for every universe that has a row. While a test pattern runs, all four universes are sent.</li><li><strong>Address.</strong> The address of one device is the safe choice. A broadcast address such as 2.255.255.255 also works. Use only addresses in a network you trust.</li><li><strong>Limits.</strong> Four universes of 512 channels. For more use <a href="stage.html#pixelmap">LED pixel mapping</a>, which can use up to 64.</li></ul>
 <p>Sending goes one way only. To move NyrexVJ from a lighting desk or QLC+, see <a href="control.html#dmx-in">DMX input</a>.</p>
 <h2 id="sacn"><a class="anchor" href="#sacn" aria-label="Link">#</a>sACN and ArtSync</h2>
-<p>Besides Art-Net, NyrexVJ can send the same DMX channels as sACN (E1.31), which many lighting consoles, nodes and LED controllers use. The settings are in Settings, Stage, under sACN output (E1.31), below the Art-Net settings.</p>
-<ul><li><strong>Send sACN</strong> switches it on. It uses the packet rate of Art-Net and sends all four universes.</li><li><strong>Multicast</strong>, on at first, sends each universe to its own group address <code>239.255.x.y</code>, as the standard asks, so every receiver on the network that listens for that universe gets it. Switch it off to send everything to one Address, an IPv4 address or <code>localhost</code>.</li><li><strong>First universe</strong> is the sACN universe that universe 1 of NyrexVJ goes to. The next ones follow, so with 10 the four universes go out as 10 to 13.</li><li><strong>Priority</strong> goes from 0 to 200, 100 is normal. When two sources send the same universe, the receiver takes the one with the higher priority.</li><li>The line under the settings says where it sends and counts the packets, or says sACN is off.</li></ul>
-<p>sACN uses UDP port 5568. Art-Net and sACN can run at the same time.</p>
-<p><strong>ArtSync.</strong> Send ArtSync after each frame, in the Art-Net settings, sends an ArtSync packet after the universes of each frame. Receivers that understand ArtSync wait for it and then show all universes at the same moment, so a fixture that spans two universes does not tear. Receivers that do not know ArtSync ignore it.</p>
-<aside class="note note"><strong class="note-label">Note</strong><p>The packets are checked byte for byte against the standards by automated tests. sACN and ArtSync were not tried with real lighting hardware before this release.</p></aside>
+<p>NyrexVJ can send the same channels as sACN (E1.31), next to Art-Net or instead of it. The settings are in Settings, Stage, under sACN output (E1.31).</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Send sACN</td><td>Switches it on. It uses the packet rate of Art-Net and UDP port 5568</td></tr><tr><td>Multicast</td><td>On at first. Every receiver in the network that listens for a universe gets it. Off sends everything to one Address</td></tr><tr><td>First universe</td><td>The sACN universe for universe 1 of NyrexVJ. With 10 the four go out as 10 to 13</td></tr><tr><td>Priority</td><td>0 to 200, 100 is normal. The receiver takes the source with the higher number</td></tr></tbody></table></div>
+<p>sACN can use its own network card, so Art-Net and sACN can run on two separate networks.</p>
+<p><strong>ArtSync.</strong> Send ArtSync after each frame, in the Art-Net settings, lets receivers show all universes at the same moment. Use it when a lamp or a panel spans two universes and tears.</p>
+<aside class="note note"><strong class="note-label">Note</strong><p>Both were checked against the standards by tests, not with real lighting hardware.</p></aside>
 <h2 id="strip"><a class="anchor" href="#strip" aria-label="Link">#</a>The strip in the video</h2>
-<p>Draw the strip into the video puts a strip of 120 by 13 blocks at the top or bottom edge of the output picture. Every block shows one channel as grey, from black for 0 to white for 255. Use Channel layout to choose how the channels are arranged. At 1920 x 1080 every block has exactly 16 x 16 pixels. The strip covers the picture below it, so keep that edge free in your visuals.</p>
+<p>Draw the strip into the video puts 120 by 13 grey blocks at the top or bottom edge of the picture. Every block is one channel, from black for 0 to white for 255. At 1920 x 1080 every block has exactly 16 x 16 pixels, and the strip is 208 pixels high. It covers the picture below it, so keep that edge free in your visuals. All steps for a VRChat world are in <a href="vrsl-light.html">VRSL light through the picture</a>.</p>
 <h2 id="strip-layouts"><a class="anchor" href="#strip-layouts" aria-label="Link">#</a>Strip layouts and size</h2>
-<p>Channel layout has two choices, and Position puts the strip on the Top edge or the Bottom edge:</p>
-<ul><li><strong>Universes back to back (512 cells).</strong> The cell of a channel is (universe - 1) x 512 + channel - 1. The strip has 1,560 cells, so universe 4 has room for only 24 channels.</li><li><strong>40 columns per universe (520 cells).</strong> Every universe gets 40 columns of 13 blocks: universe 1 is columns 1 to 40, universe 2 columns 41 to 80 and universe 3 columns 81 to 120, and universe 4 does not fit. A fixture with 13 channels (39 per universe) never crosses a universe border here. This layout is an assumption and is not confirmed.</li><li><strong>Order of the cells.</strong> In both layouts cells run down a column first. Cell 0 is column 1 row 1, cell 1 is column 1 row 2 and cell 13 is column 2 row 1.</li><li><strong>Size.</strong> The strip is as wide as the output picture and 13 over 120 of that width high, so 1920 x 208 pixels at 1920 x 1080. The page shows the size and warns when the output width is not a multiple of 120, because then the blocks are not whole pixels.</li><li><strong>Value.</strong> A block holds the DMX value divided by 255 as grey. No gamma is applied. Spout, NDI, the preview and every output window carry the strip.</li></ul>
-<p>A stream that is compressed hard shifts grey values a little, so keep the bitrate high. To use only the strip in OBS, crop the Spout capture, for example the bottom 872 pixels of a 1920 x 1080 picture when the strip is at the top. An RGB mode and a vertical strip are not built.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Channel layout</th><th scope="col">How the channels lie</th><th scope="col">Use it for</th></tr></thead><tbody><tr><td>40 columns per universe (520 cells)</td><td>Every universe gets 40 columns of 13 blocks. Universe 1 is columns 1 to 40, universe 2 columns 41 to 80, universe 3 columns 81 to 120. Universe 4 does not fit</td><td>VRSL and HNode. This is the order that they use</td></tr><tr><td>Universes back to back (512 cells)</td><td>Channel 1 of universe 2 follows directly after channel 512 of universe 1. Universe 4 has room for 24 channels</td><td>Your own reader</td></tr></tbody></table></div>
+<p>For universe 1 both are the same. In both the blocks run down a column first: channel 1 is column 1 row 1, channel 2 is column 1 row 2, channel 14 is column 2 row 1. Of universe 3 the last 16 channels, 497 to 512, do not fit into the 40 columns.</p>
+<ul><li><strong>Position</strong> puts the strip on the Top edge or the Bottom edge. Take the one that the world reads.</li><li><strong>Size.</strong> The strip is as wide as the picture and 13/120 of that width high. The page warns when the width is not a multiple of 120, because then the blocks are not whole pixels.</li><li><strong>Where it goes.</strong> The preview, the output windows, Spout, NDI and the stream carry the strip.</li></ul>
+<p>A stream with a low bit rate shifts the grey values and lamps flicker, so keep the bit rate high. An RGB strip and a vertical strip are not built.</p>
 <h2 id="vrchat"><a class="anchor" href="#vrchat" aria-label="Link">#</a>VRChat parameters</h2>
-<p>Send to VRChat sends values to VRChat over OSC. Add a parameter, type its name as it is in the avatar and choose the source. Updates per second sets the rate.</p>
+<p>Values can go to your own avatar, for example to let it glow with the kick.</p>
+<ol><li>In VRChat turn OSC on in the action menu under Options, OSC, Enabled.</li><li>In Settings, Stage tick Send to VRChat. Address 127.0.0.1 and port 9000 are right when both run on the same PC.</li><li>Press Add parameter, type the name exactly as it is in the avatar and choose the type and the source.</li><li>Look at your avatar. The Overview tab of the <a href="stage.html#vrchat-toolkit">toolkit</a> shows the value that goes out.</li></ol>
 <h2 id="vrchat-details"><a class="anchor" href="#vrchat-details" aria-label="Link">#</a>VRChat in detail</h2>
-<ul><li><strong>Where it goes.</strong> VRChat listens for OSC on port 9000 of the PC it runs on. The Address and Port of the page start as 127.0.0.1 and 9000, which is right when NyrexVJ runs on the same PC. In VRChat, turn OSC on in the action menu under Options, OSC, Enabled.</li><li><strong>Types.</strong> Every row sends <code>/avatar/parameters/</code> and its name. Float sends 0 to 1. Int sends 0 to 255, the value times 255 rounded. Bool sends true from 0.5 up.</li><li><strong>Names.</strong> Letters, digits, <code>_</code>, <code>-</code> and <code>.</code>, at most 64 characters, no duplicates. A name that is not valid shows Invalid name in red. A new row is called Nyrex1, Nyrex2 and so on and starts with the source Level. There can be 32 parameters.</li><li><strong>When it is sent.</strong> A value goes out when it changes (a float by at least 0.002) and all values go out once a second as a refresh. Updates per second go from 1 to 60 and start at 30.</li><li><strong>What VRChat does.</strong> VRChat decides which parameters of an avatar may be driven and how they are synced, and it ignores a name that the avatar does not have. The Overview tab of the toolkit shows the value each parameter would send.</li></ul>
+<div class="tablewrap"><table><thead><tr><th scope="col">Type</th><th scope="col">What is sent</th></tr></thead><tbody><tr><td>Float</td><td>0 to 1</td></tr><tr><td>Int</td><td>0 to 255</td></tr><tr><td>Bool</td><td>True from 0.5 up</td></tr></tbody></table></div>
+<ul><li>The name goes out as <code>/avatar/parameters/</code> and the name. Letters, digits, <code>_</code>, <code>-</code> and <code>.</code> are allowed, at most 64 characters. A name that is not valid shows Invalid name in red.</li><li>A value goes out when it changes, and all values once a second. Updates per second go from 1 to 60, 30 at first. There can be 32 parameters.</li><li>VRChat decides which parameters may be driven and how other players see them. It ignores a name that the avatar does not have.</li></ul>
 <h2 id="stage-test"><a class="anchor" href="#stage-test" aria-label="Link">#</a>Test patterns</h2>
-<p>The test patterns override the channels with a signal on Art-Net and on the strip until you choose Off. Use them to check the cabling and the world before you build a show.</p>
-<p>The choices in Settings, Stage are Off, All 255, Ramp and Chase. Ramp goes from 0 to 255 over the 512 channels of every universe. Chase lights one channel after the other in universe 1, 24 channels per second, so one round takes about 21 seconds. While a pattern runs, the page says that the channels below are ignored. A pattern is not saved and is off at every start.</p>
-<aside class="note warning"><strong class="note-label">Warning</strong><p>The order of channels and blocks in the strip follows the public VRSL description but was not checked against a real VRSL world. Nothing was tried with real Art-Net nodes or in VRChat yet. Test everything before an event.</p></aside>
+<p>A test pattern replaces all channels, on Art-Net, on sACN and on the strip, until you choose Off. Use it to check cables and the world before you build a show.</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Pattern</th><th scope="col">What you should see</th></tr></thead><tbody><tr><td>All 255</td><td>Every lamp fully on</td></tr><tr><td>Ramp</td><td>Values from 0 to 255 over the 512 channels of every universe</td></tr><tr><td>Chase</td><td>One channel after the other in universe 1, 24 a second, about 21 seconds for a round</td></tr></tbody></table></div>
+<p>While a pattern runs, the page says that the channels below are ignored. A pattern is off at every start.</p>
 <h2 id="vrchat-toolkit"><a class="anchor" href="#vrchat-toolkit" aria-label="Link">#</a>VRChat stage toolkit</h2>
-<p>The toolkit is a window with five tabs that helps you check the stage output you set up above: what is being sent, whether the channel rows make sense, where a channel lands in the strip, whether a node and VRChat answer, and a place to keep your setups as profiles. It adds no second output: Art-Net, the strip and VRChat are still sent by the settings on this page, and the toolkit only reads them. It is closed at the start. While it is closed it opens no network connection and does no work.</p>
-<p>Open it with Output, VRChat stage toolkit... or with the button on this page.</p>
-<p><strong>Overview.</strong> The state of Art-Net, the strip and VRChat with the address, the packets per second and any error, the test pattern if one runs, a table of the four universes with their Art-Net universe numbers, and a list of checks. The checks name two rows that write the same channel, a 16 bit row that runs into another row, a channel that has no block in the strip with the chosen layout, a broadcast address, a port that is not the usual one, a switched-on output with nothing to send, a strip that does not fit the width of the output, a test pattern that is still running, and a universe that the LED pixel mapping also writes. The last line is always the note that the order of channels and blocks was not checked against a real VRSL world. Under VRChat parameters you see every parameter with the value it would send right now, worked out by the same code that sends it.</p>
-<p><strong>Strip.</strong> Draws the strip as the program works it out from your channel rows, once for Universes back to back and once for 40 columns per universe, and marks the layout you use. Blocks with an outline belong to a channel row, a blue line shows where the next universe starts, and moving the mouse over a block shows its column and row, its universe and channel, its value and its row. The table under the pictures lists every row with its block in both layouts. Point at a row to highlight it.</p>
-<p><strong>Test patterns.</strong> The patterns of Settings, Stage and three more: Single channel lights one channel of one universe, Sector lights the 13 blocks of one column, and Strip corners lights the four corner blocks. For each setting the tab shows which block should light in both layouts. To compare with HNode, pick Single channel, send the same channel from HNode and look at which block lights. If the blocks differ, try the other layout. If both differ, open an issue with pictures of both strips. A pattern is not saved and ends when you pick Off. While one runs, all four universes are sent if Art-Net is on, and a pattern you started here ends when you close the window.</p>
-<p><strong>Connection.</strong> Everything here runs only when you press its button, stops by itself and sends nothing else. Send one ArtPoll sends a single small packet to the address of the Art-Net node you set (never to a broadcast address, at most once every two seconds) and waits three seconds for answers. A node that answers is shown with its name, its address and the Art-Net universes it outputs, and the tab says which of your universes it lists. Listen opens the port that VRChat sends its own values to (9001 at the start) for 5 to 60 seconds and shows the avatar and the parameter addresses it sees; only this computer is accepted unless you tick Also accept from other computers, and only one program can listen on that port at a time. VRChat only reports values that changed, so a name that you do not see was not necessarily refused. Send once sends one OSC value to the VRChat address for the parameter name you type or pick; a running VRChat output overwrites it at its next update.</p>
-<p><strong>Profiles.</strong> A profile keeps your channel rows, the strip layout, the Art-Net net, first universe and rate, and the VRChat parameters and rate under a name, up to 32. Save current settings as new profile makes one, Update with current settings replaces the selected one, Apply puts it into the settings, and Rename, Duplicate and Delete do what they say (Delete asks first). Keep addresses and ports in the profile is off at the start: then applying a profile leaves your addresses alone. Applying never switches Art-Net, the strip or VRChat on, and it switches Art-Net or VRChat off when the profile carries a different address or port, so nothing starts sending to a new place by itself. Export selected writes one profile to a file and Import adds a profile file to the list under a free name without applying it.</p>
-<p><strong>Saving.</strong> The profiles are saved in <code>stageprofiles.json</code> in the data folder when you change them, and the file is only read when you open the window. A file that cannot be read is kept as <code>stageprofiles.json.damaged</code>. The profiles are not part of presets or show packages. Details, the limits, the measurements and what was not tested are in docs/adr/0069 of the project.</p>
-<aside class="note warning"><strong class="note-label">Warning</strong><p>The toolkit was tested with a simulated Art-Net node and a simulated VRChat on the same computer, and with software graphics. It was not tried with a real VRChat, HNode, a real VRSL world or a real Art-Net node, and the order of channels and blocks in the strip is still not checked against a real VRSL world. Do not assume that a setup works in VRChat because the toolkit shows no problem.</p></aside>
+<p>The toolkit helps you find out why no light arrives. It sends nothing by itself, it looks at the settings of the Stage page. Open it with Output, VRChat stage toolkit...</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">Tab</th><th scope="col">What it is good for</th></tr></thead><tbody><tr><td>Overview</td><td>Shows the state of Art-Net, the strip and VRChat and a list of checks: two rows on one channel, a row without a block in the strip, a switched on output with nothing to send, a test pattern that still runs</td></tr><tr><td>Strip</td><td>Draws the strip in both layouts and marks yours. Hold the mouse over a block to see its universe, channel, value and row</td></tr><tr><td>Test patterns</td><td>The patterns of the Stage page and three more: Single channel, Sector and Strip corners. It shows which block should light</td></tr><tr><td>Connection</td><td>Send one ArtPoll asks the node at your address whether it is there. Find all nodes asks the whole network and lists every node that answers within three seconds, with Send DMX here to use it. Listen shows what VRChat sends on port 9001, and Only my parameters hides the rest. Tick Also accept from other computers when VRChat runs on another PC. Send once sends one test value to VRChat</td></tr><tr><td>Profiles</td><td>Keeps channel rows, layout and VRChat parameters under a name, up to 32, for example one for each world</td></tr></tbody></table></div>
+<p>To compare with HNode:</p>
+<ol><li>Use the same Art-Net universe in HNode and in NyrexVJ.</li><li>Pick Single channel, send the same channel from HNode and look at which block of the strip lights.</li><li>If it is another block, try the other channel layout in Settings, Stage. If both are wrong, open an issue with a picture of both strips.</li></ol>
+<p>For the profiles, Save current settings as new profile makes one, Update with current settings replaces one, and Apply uses it. Applying a profile never switches a sender on, and it changes your addresses only when you ticked Keep addresses and ports in the profile. Export selected and Import move profiles between computers. They are saved in <code>stageprofiles.json</code> in the data folder.</p>
 <h2 id="pixelmap"><a class="anchor" href="#pixelmap" aria-label="Link">#</a>LED pixel mapping</h2>
-<p>Pixel mapping sends the finished output picture to LED matrices, LED strips and single lights over Art-Net. Every fixture reads its own part of the picture at the points where its pixels sit, and the colours go out as DMX channels to an LED controller or an Art-Net node. It is off until you switch it on. It does not change the DMX channels or the strip in the video that you set up under Settings, Stage, and it does not write a strip for VRSL.</p>
-<p>Open it with Output, Pixel mapping.... The window has the mode, a preview, the status, the output settings, the test patterns, the groups, the fixtures and a list of checks.</p>
-<p><strong>Mode.</strong> Off does nothing and sends nothing. Offline test works everything out and shows it in the preview and the counters, but sends nothing and opens no network connection, so you can build a layout without a controller. Live sends Art-Net to the address you set. When you leave Live or close the program, two black frames go out first, so the lights do not stay on their last colour.</p>
-<p><strong>Fixtures.</strong> Add a matrix, Add a strip or Add a ring. A matrix and a strip have a size and a place in the picture (position, size and an angle). Set where the cable starts (a corner), which way it runs (along rows or along columns), Serpentine if every second line runs back, a turn in steps of 90 degrees, and Mirror left and right or top and bottom. A ring has its pixels on a circle. Duplicate and Remove sit next to the list. There can be 16 fixtures, 4,096 pixels in each and 8,192 pixels in all.</p>
-<p><strong>Patch.</strong> Every fixture has an Art-Net universe, a First channel and a Fixture type that says what each channel of one pixel does (RGB, RBG, GRB, GBR, BRG, BGR, RGBW and GRBW as before, and Dimmer RGB, RGB Dimmer, RGBW Dimmer and Dimmer for lights that have a dimmer channel). At the end of a universe, Whole pixels only starts a pixel in the next universe when it would not fit (170 RGB pixels per universe), and Run on across the border fills all 512 channels. Universes go from 0 to 32767, and at most 64 can be used. The number is the Art-Net universe the receiver is set to; it does not use the Net field of the Stage settings.</p>
-<p><strong>Fixture types.</strong> A fixture type lists the channels of one pixel and gives each one a job: red, green, blue, white, a dimmer that carries the brightness, a fixed value or not used. A type has 1 to 16 channels and at least one of them must carry the picture. Open Fixture types to see the types of this layout and the library. New fixture type makes one: add channels, pick the job of each, move them with Up and Down, then Save the type. Also keep it in the library puts it into <code>fixtures.json</code> in the data folder too, so another layout can take it with Use here or Take it from the library. A built-in type cannot be changed. If a fixture names a type that is not in the layout, the window says so and the fixture is left out until you pick another or take the type from the library. A dimmer channel gets the brightness of the pixel and the colour channels keep the colour at full strength, as most lights with a dimmer expect. Fixed and not used channels are part of the patch but not of the power limit.</p>
-<p><strong>Placing points.</strong> A fixture of the kind Points has an editor under Place the points. Click a point to pick it, drag to move it, drag on empty space to pick several, double click on empty space to add one, Delete removes the picked points, Ctrl+A picks all and the arrow keys nudge them. Ctrl adds to the picked points. Snap to the grid makes moved points land on a grid from 1/4 down to 1/64 of the picture, or off. The buttons mirror, turn by 90 degrees, make bigger or smaller, line up, spread evenly across or down, copy and delete the picked points, and Reverse the wire order turns the whole order around, because the first point is the first pixel on the cable.</p>
-<p><strong>Several fixtures at once.</strong> Ctrl and click in the fixture list picks more than one fixture. Under Edit the picked fixtures together you can send or not send them, set their group, brightness and fixture type, move them with Left, Right, Up and Down, snap them to the grid and patch them one after the other, each on channel 1 of its own universe starting at the First universe you set.</p>
-<p><strong>Levels.</strong> The master level, Highest level (no colour channel goes above it), Gamma (1.0 leaves the picture as it is, 2.2 is common for LEDs), Take white out of the colour for RGBW pixels, a Fixture brightness and eight Groups that lower a set of fixtures together. The Power limit lowers all pixels together when the sum of all channels would pass that share of full white. It is a limit in the program and does not know what your panel and power supply can carry.</p>
-<p><strong>Output.</strong> The Art-Net address (an IPv4 address or localhost, 127.0.0.1 at the start, and a broadcast address also works) and the Port (6454 at the start) belong to the mapper alone, not to Settings, Stage. Frames per second go from 1 to 44.</p>
-<p><strong>Speed.</strong> Frames per second is lowered on its own when the universes would send more than 1,500 packets per second. Picture detail (width) is the width of the small picture that the fixtures read, from 64 to 512 pixels. The picture is about one frame old when it is sent, and the status shows the delay from the picture to the packet. A universe is sent when something in it has changed, and once every second as a refresh.</p>
-<p><strong>Test patterns.</strong> The wire patterns (all white, all red, all green, all blue, Chase along the wire, Ramp along the wire and First pixels) ignore the picture and check the cabling, the colour order and the number of pixels. Colour bars, Corner marks and Moving bar replace the picture to check where the fixtures sit. They are not saved and are off at every start.</p>
-<p><strong>Checks.</strong> The list shows what does not fit: too many pixels or universes, a patch that runs past universe 32767, channels that two fixtures share, and DMX channels from Settings, Stage that send to the same address on a universe that the mapper also uses. A fixture with an error is left out and the others are still sent.</p>
-<p><strong>Saving.</strong> The layout is saved in <code>pixelmap.json</code> in the data folder when you change it, and the mode is saved in the settings when it is not Off. A file that cannot be read is kept as <code>pixelmap.json.damaged</code> and the program starts without a layout. Details, the limits, the measurements and what was not tested are in docs/adr/0067 of the project.</p>
-<aside class="note warning"><strong class="note-label">Warning</strong><p>Pixel mapping was tested against a program on the same computer that listens for Art-Net, and with software graphics. It was not tried with a real LED controller, an Art-Net node, HNode or a real graphics card. Start with a few pixels and a power limit well below 1, and check the cabling with the wire test patterns before you send a picture.</p></aside>
+<p>Pixel mapping sends the finished picture to LED panels, LED strips and single lamps over Art-Net. Every fixture reads its own part of the picture, at the points where its pixels sit. It is separate from the channel list of the Stage page.</p>
+<h3 id="pixelmap-steps"><a class="anchor" href="#pixelmap-steps" aria-label="Link">#</a>Step by step</h3>
+<ol><li>Open Output, Pixel mapping... and choose the mode Offline test. Nothing is sent yet.</li><li>Press Add a matrix, Add a strip or Add a ring and set the size and the place in the picture.</li><li>Set the wiring: the corner where the cable starts, along rows or along columns, and Serpentine if every second line runs back.</li><li>Set the patch: the Art-Net universe, the First channel and the Fixture type, for example RGB or GRB.</li><li>Type the Art-Net address of the controller. This address belongs to the pixel mapping alone.</li><li>Set the Power limit well below 1. It protects your power supply, but NyrexVJ does not know what the supply can carry.</li><li>Choose the mode Live and the test pattern Chase along the wire. Check the order and the colours, then switch the pattern off.</li></ol>
+<p>When you leave Live or close the program, the LEDs go dark first.</p>
+<h3 id="pixelmap-fixtures"><a class="anchor" href="#pixelmap-fixtures" aria-label="Link">#</a>Fixtures</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Part</th><th scope="col">What you set</th></tr></thead><tbody><tr><td>Send this fixture, Group</td><td>Whether it gets data, and which of the eight groups dims it</td></tr><tr><td>Layout</td><td>Matrix, Strip or Ring or points, the number of Columns and Rows, where the cable starts and which way it runs. Serpentine: every second line runs back, as on most LED panels</td></tr><tr><td>The panel is turned by, Mirror left and right, Mirror top and bottom</td><td>How the panel hangs. The picture is read turned the same way</td></tr><tr><td>Place in the picture</td><td>Left, Top, Width, Height and Angle of the part of the picture that the fixture reads</td></tr><tr><td>Patch</td><td>Art-Net universe and First channel. DIP switches shows the channel as the switches of the lamp</td></tr><tr><td>At the end of a universe</td><td>Whole pixels only starts a pixel in the next universe when it does not fit. Run on across the border splits it. 170 RGB pixels fit into one universe</td></tr><tr><td>Fixture type</td><td>What each channel of a pixel does</td></tr><tr><td>Fixture brightness</td><td>The level of this fixture alone</td></tr></tbody></table></div>
+<p>There can be 64 fixtures, 4,096 pixels in each, 8,192 pixels in all and 64 universes. The window has its own Undo and Redo with 64 steps.</p>
+<h3 id="pixelmap-points"><a class="anchor" href="#pixelmap-points" aria-label="Link">#</a>Rings and free shapes</h3>
+<p>For a ring choose Ring or points, enter Pixels in the ring and press Make a ring. For any other shape open Place the points and set every pixel by hand:</p>
+<div class="tablewrap"><table><thead><tr><th scope="col">You want to</th><th scope="col">Do this</th></tr></thead><tbody><tr><td>Add a point</td><td>Double click on empty space</td></tr><tr><td>Move points</td><td>Drag them, or use the arrow keys. <code>Ctrl</code> picks several, dragging on empty space picks a group. With one point picked, Point left and Point top set its place as a number</td></tr><tr><td>Change many at once</td><td>Pick all or pick a group, then Copy the points, Delete the points, Mirror left and right, Mirror top and bottom, Turn 90 degrees, Bigger or Smaller. Pick none lets go of them</td></tr><tr><td>Make it tidy</td><td>Snap the points puts them on the grid, Line up the points sets them in a row, Spread evenly across and Spread evenly down give equal gaps</td></tr><tr><td>Turn the cable around</td><td>Reverse the wire order. The first point is the first pixel on the cable</td></tr></tbody></table></div>
+<h3 id="pixelmap-many"><a class="anchor" href="#pixelmap-many" aria-label="Link">#</a>Several fixtures at once</h3>
+<p><code>Ctrl</code> and click picks several fixtures. Edit the picked fixtures together then has Send these, Do not send these, Set the group, Set the brightness, Set the type, buttons that move them and Snap the fixtures. Patch one after the other gives every picked fixture channel 1 of its own universe, in the order of the list.</p>
+<h3 id="pixelmap-types"><a class="anchor" href="#pixelmap-types" aria-label="Link">#</a>Fixture types of your own</h3>
+<p>The usual colour orders and dimmer layouts are built in. For another lamp:</p>
+<ol><li>Press New fixture type and enter the Name of the type.</li><li>Press Add a channel for each channel of the lamp and choose what it does: a colour, Brightness (L), Dimmer, Fixed value or Not used.</li><li>Raise Gamma when dark parts look too bright. 1 sends the values as they are.</li><li>Tick Also keep it in the library to use it in other layouts, then press Save the type.</li></ol>
+<p>If a layout from another computer uses a type that you have only in your library, Take it from the library puts it in.</p>
+<h3 id="pixelmap-levels"><a class="anchor" href="#pixelmap-levels" aria-label="Link">#</a>Levels and speed</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Brightness</td><td>Dims everything together</td></tr><tr><td>Highest level</td><td>No colour goes above it</td></tr><tr><td>Power limit</td><td>Lowers all pixels together when the sum of all channels would pass this share of full white</td></tr><tr><td>Gamma</td><td>1.0 leaves the picture as it is, 2.2 is common for LEDs</td></tr><tr><td>Take white out of the colour</td><td>For RGBW pixels</td></tr><tr><td>Groups</td><td>Eight groups that dim several fixtures together</td></tr><tr><td>Frames per second</td><td>1 to 44. It is lowered by itself when there would be too many packets</td></tr><tr><td>Picture detail (width)</td><td>The size of the small picture that the fixtures read, 64 to 512</td></tr></tbody></table></div>
+<h3 id="pixelmap-tests"><a class="anchor" href="#pixelmap-tests" aria-label="Link">#</a>Test patterns and checks</h3>
+<div class="tablewrap"><table><thead><tr><th scope="col">Pattern</th><th scope="col">What it checks</th></tr></thead><tbody><tr><td>All white, all red, all green, all blue</td><td>The colour order</td></tr><tr><td>Chase, Ramp, First pixels</td><td>The cabling and the number of pixels</td></tr><tr><td>Colour bars, Corner marks, Moving bar</td><td>Where the fixtures sit in the picture</td></tr></tbody></table></div>
+<ul><li>The patterns are off at every start.</li><li>The list of checks names everything that does not fit, for example channels that two fixtures share.</li><li>Status shows the packets per second, what is sent and whether the power limit lowers the brightness right now.</li><li>The layout is saved in <code>pixelmap.json</code> in the data folder.</li></ul>
+<aside class="note warning"><strong class="note-label">Warning</strong><p>Pixel mapping was tested without a real LED controller. Start with a few pixels and check the cabling with the patterns before you send a picture.</p></aside>
 <h2 id="stagesim"><a class="anchor" href="#stagesim" aria-label="Link">#</a>Stage simulator</h2>
-<p>The stage simulator is a 3D room that shows what the outputs you have already set up would cover: the projection surfaces, the projectors with their cones, LED walls and platforms. It draws geometry from your real settings, which are the 3D mapping of the outputs, the venue setups and the pixel mapping. It does not show real brightness, colour or shadows, and it calibrates nothing. It stays closed until you open it, and while it is closed nothing is created and nothing runs.</p>
-<p>Open it with Output, Stage simulator.... The window has the source, the camera view, the preview settings, the status, the room layout, the coverage check and the export.</p>
-<p><strong>Source.</strong> Current outputs draws your outputs as they are now. Venue preview draws a saved venue setup that you pick in the list, without touching your outputs. An output that has no 3D mapping has no place in a room. It is counted under Outputs without 3D mapping and not drawn.</p>
-<p><strong>Camera.</strong> Free camera: drag to turn, right drag or middle drag to move, and use the wheel to zoom. Audience, Top view and Side view are worked out from the size of the room. Through projector and Viewer camera show what an output sees with its real pose and lens. Reset camera goes back to the start view. Under Saved views, Save current camera keeps the camera you see under a name (up to 8), Use as current camera goes back to it, and Store current camera replaces a saved view with the camera you see now.</p>
-<p><strong>Picture.</strong> Picture on the surfaces is Program output (the live picture, the same one the output windows get), Grid, Colour bars or Corner markers. The test pictures are fixed and show where each corner and edge of an output lands. Preview size is 640 x 360, 960 x 540 or 1280 x 720, Preview rate is 2 to 30 pictures per second (15 at the start). The switches Projection cones, Names, Floor grid, Platforms and LED walls only change what is drawn.</p>
-<p><strong>What is lit.</strong> A surface shows the picture where a projector reaches it: inside the view of the projector, facing the projector (a double sided surface is lit from behind too) and not faded out by the edge blending. Two projectors that overlap add up. The picture follows the slice, the picture area and the flips of the output. A surface that stands in front of another casts no shadow in the picture. Masks and the colour of an output or slice are not drawn.</p>
-<p><strong>Depth order.</strong> Depth order in the preview settings decides how surfaces hide each other. Depth buffer is the drawing of earlier versions and the default, so a project that never touches it looks as before. Depth buffer, fitted planes keeps the depth precise when the camera is far from the stage and draws the translucent platform faces from far to near, which removes the stripes where a platform stands on the floor. Sorted drawing, no depth buffer needs no depth buffer from the graphics driver: it draws the floor, the LED walls, the projection surfaces and the platforms from far to near by the centre of each one. In the six test scenes it gave the same picture as the depth buffer, and it can be wrong where large elements overlap or lie inside each other. If the driver gives the preview no depth buffer, the simulator switches to sorted drawing by itself, shows a warning in the window and writes a line to the log; the status row Depth order always names the order that is really used. Outlines switches the lines of the room, platforms, walls and surfaces on or off. The output windows are not changed by this setting.</p>
-<p><strong>Room, platforms and LED walls.</strong> The room is a box (Floor, Ceiling, Left, Right, Front, Back in metres, with +X to the right, +Y up and projectors looking along -Z). Add platform adds a box (up to 16) with a centre and a size. Add LED wall adds a wall (up to 8) with a centre, a width, a height and a turn and tilt; link it to a pixel fixture and its pixels sit on the wall the way the fixture is wired, in the colours that the pixel mapping works out. When the pixel mapping is switched off the walls stay dark, and a button switches on Offline test. Rotation and flips of the fixture only change which part of the picture it reads.</p>
-<p><strong>Status and coverage.</strong> The status shows how many projectors and walls are in the room, how many outputs were not placed, the drawing time on the processor and on the graphics card, the video memory and a list of things that do not fit: a projector without a usable surface, a projector or a surface outside the room, an LED wall that points to a missing or switched off fixture, and more. Check coverage samples every projection surface and shows the area that no projector reaches, that one projector reaches, that several projectors reach, and the overlap without edge blending. A projector only counts for a surface if its own surfaces are not in the way. The check stops at a work limit and says so.</p>
-<p><strong>Export and saving.</strong> Export plan writes one file with the venue setup, the pixel layout, the room, every projector with its matrices and cone, the surfaces, the LED walls, the coverage and the list of issues. Import layout brings back the room, platforms, LED walls and saved views of such a file, and nothing else. Save picture writes the preview as a PNG file. The room layout is saved in <code>stagesim.json</code> in the data folder when you change it. A file that cannot be read is kept as <code>stagesim.json.damaged</code>. Details, the limits, the measurements and what was not tested are in docs/adr/0068 of the project.</p>
-<aside class="note warning"><strong class="note-label">Warning</strong><p>The stage simulator was tested with software graphics and with the data of this program. It was not compared with real projectors in a real room, with a real LED wall or on a real graphics card. Treat the picture as a plan of where things should land, not as proof of how bright or how sharp the result will be.</p></aside>
+<p>The stage simulator is a 3D room that shows what your outputs would cover: the surfaces, the projectors with their cones, LED walls and platforms. It uses your real settings from the 3D mapping, the venue setups and the pixel mapping. It is a plan, it does not show real brightness.</p>
+<h3 id="stagesim-look"><a class="anchor" href="#stagesim-look" aria-label="Link">#</a>Look at the room</h3>
+<ol><li>Set up the <a href="outputs.html#spatial">3D mapping</a> of your outputs first. An output without it has no place in a room.</li><li>Open Output, Stage simulator... and choose the source: Current outputs or a saved setup under Venue preview.</li><li>Choose the camera: Free camera, Audience, Top view, Side view or the view of a projector. Drag to turn, right drag to move, wheel to zoom. Save current camera keeps a view under a name, up to 8. Use as current camera goes back to it, Store current camera replaces it with what you see.</li><li>Under Picture on the surfaces choose Program output for the live picture, or Grid, Colour bars or Corner markers to see where edges land.</li><li>Press Check coverage. It shows the area that no projector reaches, that one reaches, that several reach and where an overlap has no blending.</li></ol>
+<p>Projection cones, Names and Floor grid in the section Preview switch the lines and texts in the room on and off. A smaller Preview size and a lower Preview rate save graphics power. The LED walls stay dark while the pixel mapping is off, and Switch on Offline test turns it on without sending anything.</p>
+<h3 id="stagesim-build"><a class="anchor" href="#stagesim-build" aria-label="Link">#</a>Build the room</h3>
+<ul><li>Set the size of the room in metres. +X is to the right, +Y up.</li><li>Add platform adds a box, up to 16.</li><li>Add LED wall adds a wall, up to 8. Link it to a fixture of the pixel mapping, and its pixels show the colours that go out.</li></ul>
+<p>The status lists what does not fit, for example a projector outside the room or a surface that no light reaches.</p>
+<h3 id="stagesim-export"><a class="anchor" href="#stagesim-export" aria-label="Link">#</a>Export</h3>
+<p>Export plan writes one file with the venue, the pixel layout, the room, every projector and the coverage. Import layout brings back the room, platforms, LED walls and views of such a file. Save picture writes the preview as a PNG. The room is saved in <code>stagesim.json</code> in the data folder.</p>
+<p>If a platform shows stripes on the floor, change Depth order in the section Preview. This changes only the preview.</p>
+<h2 id="laser"><a class="anchor" href="#laser" aria-label="Link">#</a>Laser output</h2>
+<aside class="note warning"><strong class="note-label">Warning</strong><p>A laser can blind people. NyrexVJ does not replace a safety system. Let a person with the required knowledge set up the laser, keep the beam above heads and have a hardware emergency stop at hand.</p></aside>
+<ol><li>Open Timeline, Laser output... and choose the DAC: an Ether Dream (found in the network, or typed as an address) or a Helios on USB.</li><li>Choose the source. Output picture traces the outlines of everything brighter than the Threshold. Shape draws a circle, square, triangle, star, line, Lissajous figure or spiral that moves with Speed.</li><li>Under Area and safety set the size, position, rotation, mirroring and a low Brightness limit.</li><li>Look at the Preview. It shows the points that the DAC gets.</li><li>Press Arm the laser. Stop the laser or Blackout darkens it. After a start of NyrexVJ the laser is never armed.</li></ol>
+<div class="tablewrap"><table><thead><tr><th scope="col">Setting</th><th scope="col">What it does</th></tr></thead><tbody><tr><td>Detail, Smoothing, Shortest line</td><td>Output picture only: how fine the outlines are traced, how much they are smoothed, and from which length a line is drawn at all</td></tr><tr><td>Colours of the picture</td><td>Off uses the one colour you choose</td></tr><tr><td>Points per second</td><td>The speed your scanners are made for, for example 30000. Too fast can damage them</td></tr><tr><td>Frames per second</td><td>10 to 60</td></tr><tr><td>Blank points</td><td>Points with the beam off on the way from one line to the next. More when you see tails between the lines</td></tr><tr><td>Dwell points</td><td>How long the beam waits at the start and at the end of a line. More when lines start too late</td></tr><tr><td>Corner dwell</td><td>How long it waits at a corner. More makes sharp corners, less makes them round</td></tr><tr><td>Largest step</td><td>How far apart two points may be. Smaller draws straighter lines and needs more points</td></tr></tbody></table></div>
+<p>Save 10 seconds as ILDA writes the frames of the next 10 seconds as an ILDA file into the exports folder, for other laser software.</p>
+<p>A Helios needs libusb, which NyrexVJ does not ship. On Windows put libusb-1.0.dll next to NyrexVJ and give the Helios the WinUSB driver, for example with Zadig. On Linux and macOS install libusb from the package manager.</p>
+<aside class="note note"><strong class="note-label">Note</strong><p>The laser output was tested with a simulated DAC, not with a real laser.</p></aside>
 <h2 id="stage-limits"><a class="anchor" href="#stage-limits" aria-label="Link">#</a>Limits and what is not built</h2>
-<p>What the stage part does not do:</p>
-<ul><li><strong>sACN.</strong> Only Art-Net is sent. sACN (E1.31) does not exist in NyrexVJ.</li><li><strong>Replies.</strong> There are no ArtPoll replies. The DMX input reads ArtDmx only.</li><li><strong>Channel rows.</strong> Not more than 4 universes. For more, use the LED pixel mapping.</li><li><strong>Lights with other jobs.</strong> Pan, tilt and gobo channels, and a library of moving lights, are not built. Every pixel of the mapping gets its channels from the picture.</li><li><strong>VRSL.</strong> An RGB mode, a vertical strip and BinaryStageFlight are not built. The RGB and vertical layouts wait until the order of the blocks is checked against a real VRSL world.</li><li><strong>Other.</strong> A gamma option, OSCQuery, finding nodes by broadcast and a switch that hides the toolkit are not built.</li></ul>
-<p>Nothing on this page was tried with a real Art-Net node, HNode, QLC+, a lighting desk, an LED controller or panel, a real VRSL world, VRChat itself, the strip after video compression, or a long run next to VRChat. It was tested with programs on the same computer that stand in for them, with packets over the loopback address and with software graphics. The open manual test for this is M-VST-1 in the hardware list of the project.</p>
-<nav class="pager" aria-label="Pager"><a class="prev" href="show-tools.html"><small>Previous</small><span>More control for big shows</span></a><a class="next" href="plugins.html"><small>Next</small><span>Plugins</span></a></nav>
+<ul><li><strong>Four universes</strong> in the channel list. For more use the LED pixel mapping.</li><li><strong>No library of moving lights.</strong> You set pan, tilt and gobo channel by channel.</li><li><strong>VRSL.</strong> An RGB strip, a vertical strip and light for BinaryStageFlight are not built.</li><li><strong>VRChat.</strong> NyrexVJ does not ask VRChat for the names of the parameters, so you type them.</li></ul>
+<p>The maintainers tested the stage part with programs that stand in for the real devices. A lighting desk, an LED controller and a long evening in a VRSL world were not tried in these tests. Check your chain with the <a href="stage.html#stage-test">test patterns</a> before every event.</p>
+<nav class="pager" aria-label="Pager"><a class="prev" href="hnode.html"><small>Previous</small><span>Light with HNode</span></a><a class="next" href="midi-controller.html"><small>Next</small><span>Set up a MIDI controller</span></a></nav>
 <p class="small help">Found a mistake or something missing? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Tell us on GitHub</a>. The same manual is built into the program, so you have it without internet. Open it with F1 or from the Help menu, then User manual.</p>
 </main>
 </div>
 <footer class="footer">
 <div class="wrap">
 <div class="fcols">
-<div><h4>Software</h4><ul><li><a href="../index.html">Overview</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CHANGELOG.md" target="_blank" rel="noopener noreferrer">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li></ul></div>
-<div><h4>Learn</h4><ul><li><a href="index.html">Manual</a></li><li><a href="first-show.html">Your first show</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li></ul></div>
-<div><h4>Project</h4><ul><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
-<div><h4>About</h4><ul><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li><li><a href="../docs.html">All documents</a></li></ul></div>
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Overview</a></li><li><a href="../features.html">Features</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">For events</a></li><li><a href="../compare.html">Compare</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Official plugins</a></li></ul></div>
+<div><p class="fh">Learn</p><ul><li><a href="../getting-started.html">Getting started</a></li><li><a href="index.html">Manual</a></li><li><a href="recipes.html">Step by step</a></li><li><a href="shortcuts.html">Keyboard and mouse</a></li><li><a href="troubleshooting.html">Troubleshooting</a></li><li><a href="../faq.html">Questions and answers</a></li></ul></div>
+<div><p class="fh">Project</p><ul><li><a href="../changelog.html">Changelog</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Contributing</a></li></ul></div>
+<div><p class="fh">About</p><ul><li><a href="../docs.html">All documents</a></li><li><a href="../privacy.html">Privacy</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT licence</a></li></ul></div>
 </div>
 <p class="fine">NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.</p>
 </div>

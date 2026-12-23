@@ -27,11 +27,12 @@ The source is the only place that is edited by hand. The program embeds it at bu
 
 - **Open and close:** menu Help, User manual, or `F1` (it toggles). The start option `--manual` opens it at start, `--manual outputs` at the chapter with that id and `--manual outputs/section-id` at a section. An id that does not exist opens the window at the page it was left on (the first chapter at first). The Welcome window and the list of shortcuts in Settings name `F1`.
 - **Language:** with the interface in German the German manual is shown, with every other language the English one. For languages other than English and German the window adds one line under the contents that says so.
-- **Contents:** all chapters on the left; the open chapter shows its sections (level 2 headings) under it. At the end of each chapter are the buttons to the previous and the next chapter.
-- **Search:** the field above the contents. `Ctrl+F` focuses it while the manual window has focus. A chapter is a hit when every word you typed occurs somewhere in it (title, headings or text). Hits are ordered by where the words are: in the title first, then in headings, then in the text; chapters with the same score keep the order of the manual. Under each hit the window shows a snippet around the first word. Search ignores case, including `Ä`, `Ö`, `Ü`, but it does not treat `ä` as `a`, so type the umlaut.
+- **Contents:** the parts of the manual on the left, each with its chapters under a heading that folds. The part of the open chapter is unfolded, and the open chapter shows its sections (level 2 headings) under it. Above the text stands the name of the part. At the end of each chapter are the buttons to the previous and the next chapter.
+- **Search:** the field above the contents. `Ctrl+F` focuses it while the manual window has focus. A chapter is a hit when every word you typed occurs somewhere in it (title, headings or text). Hits are ordered by where the words are: in the title first, then in headings, then in the text; chapters with the same score keep the order of the manual. Under each hit the window shows the title of the section and a snippet around the first word. The result is kept until the text of the field changes, so typing stays fast with the long manual. Search ignores case, including `Ä`, `Ö`, `Ü`, but it does not treat `ä` as `a`, so type the umlaut.
 - **Links:** a link to another chapter or section jumps there, and **Back** returns to where you were (64 steps). A link to GitHub goes to the browser. Nothing else can be linked.
 - **Pictures:** the window skips the pictures of the website. The text says everything that matters without them.
 - **Tables:** each column is as wide as its text needs and at least as wide as its longest word; the cells wrap if the window is narrow.
+- **Long chapters:** the window remembers the height of every block and draws only the blocks that are visible. A change of the chapter, the width or the text size measures again.
 
 Nothing is loaded from the network, and the program carries no manual file next to it.
 
@@ -52,9 +53,10 @@ The files are a small subset of Markdown. The parser in `src/core/manual.cpp` an
 | `**bold**`, `` `code` `` | Bold and code, also inside table cells and notes. A backslash writes the next character as it is. |
 | `[text](#chapter)`, `[text](#chapter/section)` | A link inside the manual. `#` is required. |
 | `[text](https://github.com/...)` | A link to GitHub. The program refuses every other address. |
+| `<!-- part: Title {#id} -->` | Starts a part. All chapters after this line belong to it until the next one. The line stands alone and outside of a paragraph. |
 | `<!-- text -->` | A comment, ignored (also over several lines). |
 
-Limits: the program reads at most 1 MiB of each file and cuts the rest without a message, so keep each file under about 1,000,000 bytes (the English file is about 778,000 and the German file about 876,000 bytes at version 0.114.0). Text before the first chapter is ignored. A reference to a file such as `docs/PLUGINS.md` in plain text becomes a link to that file on GitHub on the website (the build fails if the file does not exist).
+Limits: the program reads at most 2 MiB of each file (`kMaxManualBytes` in `src/core/manual.hpp`, `MAX_MANUAL_BYTES` in the script) and cuts the rest without a message, so keep each file under about 2,000,000 bytes (the English file is about 800,000 and the German file about 884,000 bytes). Text before the first chapter is ignored. A reference to a file such as `docs/PLUGINS.md` in plain text becomes a link to that file on GitHub on the website (the build fails if the file does not exist).
 
 ### Pictures
 
@@ -67,21 +69,29 @@ The window in the program skips pictures. Never put information into a picture t
 - Every chapter starts, after its first heading, with a paragraph. It is the description of the web page and of the card on the contents page.
 - Both files have the same structure. The test fails if the chapters, the section ids, the kind and number of blocks, the columns of tables or the picture files differ. Text is translated, not copied.
 - Use the names the interface uses. The German manual uses the German texts of the interface (`Einstellungen`, `Steuerung`, `Bühne`), the English one the English texts.
+- Every chapter starts with two or three sentences on what it is for and ends this paragraph with `Related:` (German `Dazu passen:`) and links to the chapters that belong to it.
+- Steps are numbered lists, values and controls are tables, errors are tables of what the reader sees and what to do. A paragraph has at most about 550 characters.
+- The German manual uses Ebene, Spalte, Ausgabe, Zeitleiste, Knoten, Reiter, Protokoll and Web-Oberfläche and speaks to the reader with `du`.
 - Say only what is true of the program. If something was never tried (real hardware, VRChat, projectors), the chapter says so in a note, as the Stage and Sync chapters do.
 - Write the way you would explain it to a friend next to you: short sentences, no marketing words.
 
 ## Adding a chapter
 
-1. Add `# Title {#id}` with its sections to both files, in the same place.
-2. Add the id to the list `PARTS` in `scripts/build_manual_site.py`. The script stops with a message if a chapter is missing from it or listed twice.
-3. Run `python3 scripts/build_manual_site.py`, then `nvj_manual_tests` (`ctest -R manual`).
-4. Add the new interface texts, if any, to all seven tables (`python3 scripts/check_i18n.py`).
+1. Add `# Title {#id}` with its sections to both files, in the same place and below the part line it belongs to. The parts come from the `<!-- part: ... -->` lines of the manual, there is no second list. The script stops with a message if a chapter stands before the first part or if the parts of the two languages differ.
+2. Run `python3 scripts/build_manual_site.py`, then `nvj_manual_tests` (`ctest -R manual`).
+3. Link the chapter from the chapters that belong to it, and from `recipes` when it answers a question that people ask.
+4. Add the new interface texts, if any, to the tables of all languages (`python3 scripts/check_i18n.py`).
 
-Chapter titles that are used in text links of other chapters change the link text only, never the id. Do not rename an id that was published: web addresses and links from other documents use it.
+Avoid removing a chapter or a section, because web addresses and other documents use the ids. When it has to be, move the text first, then keep the old address alive in `scripts/build_manual_site.py`:
+
+- `SPLIT_CHAPTERS` names a chapter that is gone and, for each of its old section ids, the places that have the text now. The old page stays and shows these links under the old ids.
+- `KEPT_ANCHORS` names a place in a chapter and the ids of sections that were there before. The page gets an empty anchor with each old id.
+
+The script stops with a message if one of the new places does not exist, or if an old id is in use again. Write the change into the changelog, as [INTERFACES.md](INTERFACES.md) asks for.
 
 ## Tests
 
-- `nvj_manual_tests` (92,447 checks): the parser (every block kind, inline styles, escapes, an unclosed code block, ragged tables, the 1 MiB limit and 4,000 random hostile texts), links and targets, search (several words, upper and lower case including umlauts, snippets, sections, ranking), the outline of `tests/data/manual_fixture.md` against `tests/data/manual_fixture.outline.txt`, and the two real manuals: at least 20 chapters and 3,000 words, text in every chapter, unique section ids, tables whose cells divide by their columns, no leftover `**` or backticks, every link resolves, English and German have the same structure, each file stays at least 30,000 bytes below the 1 MiB the program reads (a longer file would be cut off at the end without a message), and the search finds `timeline`, `Zeitleiste` and `blackout`.
+- `nvj_manual_tests` (about 135,000 checks): the parser (every block kind, inline styles, escapes, an unclosed code block, ragged tables, part lines, the 2 MiB limit and 4,000 random hostile texts), links and targets, search (several words, upper and lower case including umlauts, snippets, sections, ranking), the outline of `tests/data/manual_fixture.md` against `tests/data/manual_fixture.outline.txt`, and the two real manuals: at least 20 chapters and 3,000 words, text in every chapter, every chapter in a part, the same parts in both languages, unique section ids, tables whose cells divide by their columns, no leftover `**` or backticks, every link resolves, English and German have the same structure, each file stays at least 30,000 bytes below the 2 MiB the program reads (a longer file would be cut off at the end without a message), and the search finds `timeline`, `Zeitleiste` and `blackout`.
 - `python3 scripts/build_manual_site.py --check` (CI, Windows and Linux job, and before every deployment of the website): the generated pages are current, the Python parser gives the outline of the fixture that the C++ parser gives, the structure of both languages agrees, every chapter is in a part, every link and picture exists, every anchor exists, no `<script>`, no inline event handler, no address except `github.com` and `docs.github.com`, no picture without `alt`, `width` and `height`, no unused picture.
 - `ctest` runs the manual tests with the others.
 
@@ -96,5 +106,5 @@ The pictures show the Mesa software renderer's output of the clips, so frame rat
 ## Not checked
 
 - The window was looked at only on Linux with a software renderer, in English and German. It was not opened on Windows beyond the build.
-- Nobody who speaks German as a first language has read the German manual yet, apart from the author of the text. The statements about hardware (MIDI controllers, Spout in OBS, NDI, LTC, VRChat, projectors) come from the code and from the other documents and were not tried with the hardware.
+- The statements about hardware (MIDI controllers, Spout in OBS, NDI, LTC, VRChat, projectors) come from the code and from the other documents and were not tried with the hardware.
 - The pages were looked at in one browser (Chrome, desktop and phone width), not in Firefox, Safari or a screen reader.

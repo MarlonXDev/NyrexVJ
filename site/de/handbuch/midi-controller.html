@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MIDI-Controller einrichten - NyrexVJ-Handbuch</title>
+<meta name="description" content="Mit einem Controller spielst du, ohne die Maus zu suchen. Hier schließt du das Gerät an, legst die ersten Regler darauf und speicherst alles als Profil.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../../assets/icon.png">
+<link rel="icon" href="../../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../../manual/midi-controller.html">
+<link rel="stylesheet" href="../../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Zum Inhalt springen</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="../index.html" aria-label="NyrexVJ"><img src="../../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menü</summary><ul><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html" aria-current="page">Handbuch</a></li><li><a href="../download.html">Download</a></li><li><a href="../../manual/midi-controller.html" hreflang="en" lang="en">English</a></li></ul></details>
+<nav class="nav" aria-label="Navigation">
+<a href="../features.html">Funktionen</a>
+<a href="../vrchat.html">VRChat</a>
+<a href="../events.html">Für Events</a>
+<a href="../compare.html">Vergleich</a>
+<a href="../getting-started.html">Erste Schritte</a>
+<a href="index.html" aria-current="page">Handbuch</a>
+<a href="../download.html">Download</a>
+<a class="lang" href="../../manual/midi-controller.html" hreflang="en" lang="en">English</a>
+</nav>
+</div>
+</header>
+<div class="manual">
+<aside class="toc" aria-label="Inhalt">
+<p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html" aria-current="page">MIDI-Controller einrichten</a>
+<ul><li><a href="#midi-need">Das brauchst du</a></li><li><a href="#midi-connect">Anschließen</a></li><li><a href="#midi-map">Etwas auf einen Regler legen</a></li><li><a href="#midi-first">Was du zuerst belegst</a></li><li><a href="#midi-lights">Lichter und Motorfader</a></li><li><a href="#midi-save">Speichern</a></li><li><a href="#midi-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul>
+<p class="alllink"><a href="alle.html">Das ganze Handbuch auf einer Seite lesen</a></p>
+</aside>
+<main id="main" class="doc">
+<details class="toc-m"><summary>Inhalt</summary><p class="toc-h">Hier anfangen</p><ul>
+<li><a href="welcome.html">Willkommen bei NyrexVJ</a>
+</li>
+<li><a href="install.html">Installation und erster Start</a>
+</li>
+<li><a href="first-show.html">Schnellstart in 10 Minuten</a>
+</li>
+<li><a href="first-evening.html">Dein erster Abend als VJ</a>
+</li>
+<li><a href="recipes.html">Was willst du tun?</a>
+</li>
+<li><a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>
+</li>
+<li><a href="tour.html">Das Fenster im Überblick</a>
+</li>
+</ul>
+<p class="toc-h">Live spielen</p><ul>
+<li><a href="clip-grid.html">Das Clip-Raster</a>
+</li>
+<li><a href="decks.html">Decks und Übergänge</a>
+</li>
+<li><a href="layers.html">Ebenen und Mischmodi</a>
+</li>
+<li><a href="clip-window.html">Das Clip-Fenster</a>
+</li>
+<li><a href="library.html">Die Bibliothek</a>
+</li>
+<li><a href="presets.html">Presets und Sitzungen</a>
+</li>
+<li><a href="master.html">Das Master-Fenster</a>
+</li>
+<li><a href="build-a-show.html">Show bauen und speichern</a>
+</li>
+</ul>
+<p class="toc-h">Ton und Beat</p><ul>
+<li><a href="audio.html">Audio und Musik</a>
+</li>
+<li><a href="one-program-sound.html">Nur den Ton eines Programms</a>
+</li>
+<li><a href="modulation.html">Makros, LFOs und das Beat-Raster</a>
+</li>
+</ul>
+<p class="toc-h">Bild und Effekte</p><ul>
+<li><a href="effects.html">Effekte</a>
+</li>
+<li><a href="video.html">Video- und Bild-Clips</a>
+</li>
+<li><a href="color.html">Farbe: LUTs, HDR-Videos und die Anzeige</a>
+</li>
+<li><a href="live-sources.html">Live-Quellen: Spout, NDI und Kameras</a>
+</li>
+</ul>
+<p class="toc-h">Ausgabe und Streaming</p><ul>
+<li><a href="stream-to-vrchat.html">In eine VRChat-Welt streamen</a>
+</li>
+<li><a href="world-screens.html">Mehrere Welt-Bildschirme in einem Bild</a>
+</li>
+<li><a href="projector-led.html">Projektor oder LED-Wand</a>
+</li>
+<li><a href="outputs.html">Ausgaben, Mapping und OBS</a>
+</li>
+<li><a href="record-render.html">Set aufnehmen oder Video rendern</a>
+</li>
+<li><a href="recording.html">Aufnahme</a>
+</li>
+</ul>
+<p class="toc-h">Licht und Steuerung</p><ul>
+<li><a href="vrsl-light.html">VRSL-Licht durch das Bild</a>
+</li>
+<li><a href="hnode.html">Licht mit HNode</a>
+</li>
+<li><a href="stage.html">Bühne: DMX, VRSL und VRChat</a>
+</li>
+<li><a href="midi-controller.html" aria-current="page">MIDI-Controller einrichten</a>
+<ul><li><a href="#midi-need">Das brauchst du</a></li><li><a href="#midi-connect">Anschließen</a></li><li><a href="#midi-map">Etwas auf einen Regler legen</a></li><li><a href="#midi-first">Was du zuerst belegst</a></li><li><a href="#midi-lights">Lichter und Motorfader</a></li><li><a href="#midi-save">Speichern</a></li><li><a href="#midi-trouble">Wenn es nicht klappt</a></li></ul>
+</li>
+<li><a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>
+</li>
+</ul>
+<p class="toc-h">DJs und Events</p><ul>
+<li><a href="event-checklists.html">Checklisten: vor und während des Events</a>
+</li>
+<li><a href="several-djs.html">Ein Abend mit mehreren DJs</a>
+</li>
+<li><a href="remote-djs.html">DJs aus der Ferne über einen Stream</a>
+</li>
+<li><a href="backup-pc.html">Ein Reserve-PC für den Abend</a>
+</li>
+<li><a href="sync.html">Show-Sync und Timecode</a>
+</li>
+<li><a href="timeline.html">Die Show-Zeitleiste</a>
+</li>
+<li><a href="show-tools.html">Mehr Kontrolle für große Shows</a>
+</li>
+</ul>
+<p class="toc-h">Eigenes bauen</p><ul>
+<li><a href="own-content.html">Eigene Clips und 3D-Szenen</a>
+</li>
+<li><a href="creator.html">Der Clip Creator</a>
+</li>
+<li><a href="models.html">3D-Modelle</a>
+</li>
+<li><a href="generators.html">Text, Partikel und Effektketten</a>
+</li>
+<li><a href="shaders.html">Deine eigenen Shader</a>
+</li>
+<li><a href="nodes.html">Der Node-Effekt-Editor</a>
+</li>
+<li><a href="plugins.html">Plugins</a>
+</li>
+<li><a href="resolume-import.html">Show aus Resolume übernehmen</a>
+</li>
+<li><a href="move-show.html">Show auf einen anderen PC bringen</a>
+</li>
+</ul>
+<p class="toc-h">Einstellungen und Hilfe</p><ul>
+<li><a href="troubleshooting.html">Fehlersuche und häufige Fragen</a>
+</li>
+<li><a href="stutter.html">Wenn es ruckelt</a>
+</li>
+<li><a href="performance.html">Leistung</a>
+</li>
+<li><a href="settings.html">Einstellungen im Überblick</a>
+</li>
+<li><a href="interface.html">Oberfläche, Arbeitsbereiche und Barrierefreiheit</a>
+</li>
+<li><a href="languages.html">Sprachen</a>
+</li>
+</ul>
+<p class="toc-h">Nachschlagen</p><ul>
+<li><a href="shortcuts.html">Tastenkürzel und Maus</a>
+</li>
+<li><a href="files.html">Dateien und der Datenordner</a>
+</li>
+<li><a href="cli.html">Die Befehlszeile</a>
+</li>
+<li><a href="versions.html">Was mit welcher Version kam</a>
+</li>
+<li><a href="glossary.html">Glossar</a>
+</li>
+</ul></details>
+<p class="crumb"><a href="index.html">Handbuch</a> / Licht und Steuerung</p>
+<h1>MIDI-Controller einrichten</h1>
+<p class="meta">Kapitel 32 von 60 &middot; 3 Min. Lesezeit</p>
+<nav class="onpage" aria-label="Auf dieser Seite"><span>Auf dieser Seite</span><a href="#midi-need">Das brauchst du</a><a href="#midi-connect">Anschließen</a><a href="#midi-map">Etwas auf einen Regler legen</a><a href="#midi-first">Was du zuerst belegst</a><a href="#midi-lights">Lichter und Motorfader</a><a href="#midi-save">Speichern</a><a href="#midi-trouble">Wenn es nicht klappt</a></nav>
+<p>Mit einem Controller spielst du, ohne die Maus zu suchen. Hier schließt du das Gerät an, legst die ersten Regler darauf und speicherst alles als Profil. Alle Modi und Grenzen stehen unter <a href="control.html#midi">MIDI</a> und <a href="show-tools.html#midi-modes">MIDI-Modi und Farben der Rückmeldung</a>. Dazu passen: <a href="control.html">Steuerung: MIDI, OSC und die Webseite</a>, <a href="cheat-sheet.html">Spickzettel: Tasten und Handgriffe</a>.</p>
+<h2 id="midi-need"><a class="anchor" href="#midi-need" aria-label="Link">#</a>Das brauchst du</h2>
+<ul><li>Einen Controller, den Windows als MIDI-Gerät kennt. Installier den Treiber des Herstellers, falls es einen gibt.</li><li>Kein anderes Programm, das das Gerät festhält. Ein DJ-Programm mit demselben Controller behält ihn meistens für sich.</li></ul>
+<h2 id="midi-connect"><a class="anchor" href="#midi-connect" aria-label="Link">#</a>Anschließen</h2>
+<ol><li>Steck den Controller an und öffne Einstellungen, Steuerung, Abschnitt MIDI.</li><li>Drück Geräte aktualisieren und wähl den Controller unter Gerät. Eine grüne Zeile sagt Empfängt von und den Namen.</li><li>Beweg einen Fader. Die Zeile Letzte Nachricht zeigt, was angekommen ist. Ändert sie sich, stimmt die Verbindung.</li><li>Schau unter Fertige Profile nach. Für Akai APC mini, APC40 mk2 und Korg nanoKONTROL2 gibt es eine Belegung, die du mit einem Klick lädst. Sie ersetzt deine Zuordnungen.</li></ol>
+<h2 id="midi-map"><a class="anchor" href="#midi-map" aria-label="Link">#</a>Etwas auf einen Regler legen</h2>
+<p>Es gibt zwei Wege, und beide enden in derselben Tabelle.</p>
+<p><strong>Aus dem Raster.</strong> Rechtsklick auf einen Fader oder Knopf in der Ebenenleiste, MIDI lernen wählen und den Regler am Controller bewegen.</p>
+<p><strong>Aus der Liste.</strong></p>
+<ol><li>Drück im Abschnitt Zuordnungen auf Zuordnung hinzufügen.</li><li>Tipp einen Teil des Namens in das Suchfeld, zum Beispiel Blackout, und klick auf den Eintrag.</li><li>Die Seite sagt Bewege einen Regler oder drücke eine Taste für und den Namen. Mach das am Controller.</li><li>Die neue Zeile zeigt den Regler als <code>CC 7  ch 1</code> oder die Taste als Note. Invertieren dreht die Richtung um, Lernen nimmt einen anderen Regler, Entfernen löscht die Zeile.</li></ol>
+<h2 id="midi-first"><a class="anchor" href="#midi-first" aria-label="Link">#</a>Was du zuerst belegst</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Am Controller</th><th scope="col">Steuert in NyrexVJ</th><th scope="col">Warum</th></tr></thead><tbody><tr><td>Das größte Pad</td><td>Blackout</td><td>Das findest du auch im Dunkeln</td></tr><tr><td>Vier Fader</td><td>Ebene 1 bis 4, Deckkraft</td><td>Damit mischst du das Bild</td></tr><tr><td>Eine Reihe Pads</td><td>Spalte 1 bis 8</td><td>Ein Look pro Pad</td></tr><tr><td>Zwei Pads</td><td>Vorheriges Deck, Nächstes Deck</td><td>Für den nächsten Stil oder den nächsten DJ</td></tr><tr><td>Ein Regler</td><td>Crossfader</td><td>Wenn du mit Seite A und B spielst</td></tr><tr><td>Ein Regler</td><td>Makro 1</td><td>Er kann vieles auf einmal bewegen, siehe <a href="modulation.html#macros">Makros</a></td></tr><tr><td>Ein Pad</td><td>Tempo tippen</td><td>Wenn der Beat davonläuft</td></tr></tbody></table></div>
+<aside class="note tip"><strong class="note-label">Tipp</strong><p>Fang damit an. Mehr Zuordnungen, als du dir merken kannst, helfen dir im Dunkeln nicht.</p></aside>
+<h2 id="midi-lights"><a class="anchor" href="#midi-lights" aria-label="Link">#</a>Lichter und Motorfader</h2>
+<ol><li>Hak Rückmeldung an den Controller senden an.</li><li>Wähl das Rückmelde-Gerät. Es heißt oft genauso wie der Eingang.</li><li>Starte einen Clip. Sein Pad muss aufleuchten.</li><li>Stimmen die Farben nicht, stell in der Zeile der Zuordnung die drei Werte für leer, geladen und spielt ein. Die Zahlen stehen im Handbuch des Controllers.</li></ol>
+<h2 id="midi-save"><a class="anchor" href="#midi-save" aria-label="Link">#</a>Speichern</h2>
+<ol><li>Tipp im Abschnitt Controller-Profile einen Namen ein, zum Beispiel APC Club.</li><li>Drück Profil speichern. Die Datei liegt im Ordner <code>midi_profiles</code> des Datenordners, du kannst sie auf einen anderen Rechner kopieren.</li><li>Leg ein zweites Profil an, wenn du mit einem anderen Controller spielst, und lad vor der Show das richtige.</li></ol>
+<h2 id="midi-trouble"><a class="anchor" href="#midi-trouble" aria-label="Link">#</a>Wenn es nicht klappt</h2>
+<div class="tablewrap"><table><thead><tr><th scope="col">Was du siehst</th><th scope="col">Was du tust</th></tr></thead><tbody><tr><td>Keine MIDI-Geräte gefunden</td><td>Prüf Kabel und Treiber, drück Geräte aktualisieren</td></tr><tr><td>Das Gerät ist da, aber es kommt keine Nachricht an</td><td>Ein anderes Programm hält es fest. Schließ dieses Programm oder nimm einen zweiten MIDI-Port des Controllers</td></tr><tr><td>Ein Regler springt, wenn du ihn anfasst</td><td>Der Wert auf dem Bildschirm und die Stellung des Reglers passen nicht zusammen. Dreh einmal langsam durch den Wert</td></tr><tr><td>Ein Endlosregler läuft sofort bis zum Anschlag</td><td>Stell den Modus der Zuordnung auf Endlosregler</td></tr><tr><td>Ein Pad geht aus, sobald du loslässt</td><td>Stell den Modus auf Umschalter</td></tr><tr><td>Die Lichter bleiben dunkel</td><td>Hak die Rückmeldung an und prüf das Rückmelde-Gerät. Manche Controller brauchen für Licht von außen einen eigenen Modus</td></tr><tr><td>Nach dem Abziehen des Kabels geht nichts mehr</td><td>Wähl das Gerät unter Gerät neu aus</td></tr></tbody></table></div>
+<nav class="pager" aria-label="Pager"><a class="prev" href="stage.html"><small>Zurück</small><span>Bühne: DMX, VRSL und VRChat</span></a><a class="next" href="control.html"><small>Weiter</small><span>Steuerung: MIDI, OSC und die Webseite</span></a></nav>
+<p class="small help">Fehler gefunden oder etwas vergessen? <a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Sag es uns auf GitHub</a>. Dasselbe Handbuch steckt im Programm, du hast es also auch ohne Internet. Öffne es mit F1 oder über das Menü Hilfe, Handbuch.</p>
+</main>
+</div>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Software</p><ul><li><a href="../index.html">Überblick</a></li><li><a href="../features.html">Funktionen</a></li><li><a href="../vrchat.html">VRChat</a></li><li><a href="../events.html">Für Events</a></li><li><a href="../compare.html">Vergleich</a></li><li><a href="../download.html">Download</a></li><li><a href="../plugins.html">Offizielle Plugins</a></li></ul></div>
+<div><p class="fh">Lernen</p><ul><li><a href="../getting-started.html">Erste Schritte</a></li><li><a href="index.html">Handbuch</a></li><li><a href="recipes.html">Schritt für Schritt</a></li><li><a href="shortcuts.html">Tastatur und Maus</a></li><li><a href="troubleshooting.html">Fehlersuche</a></li><li><a href="../faq.html">Fragen und Antworten</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Änderungen</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Releases</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issues</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Roadmap</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Mitmachen</a></li></ul></div>
+<div><p class="fh">Über</p><ul><li><a href="../docs.html">Alle Dokumente</a></li><li><a href="../privacy.html">Datenschutz</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-Lizenz</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.</p>
+</div>
+</footer>
+</body>
+</html>

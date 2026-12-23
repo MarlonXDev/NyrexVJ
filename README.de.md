@@ -49,7 +49,9 @@ Die [Seite Funktionen](https://marlonxdev.github.io/NyrexVJ/de/features.html) ha
 
 Du brauchst eine Grafikkarte mit einem Treiber für OpenGL 3.3. Videos, Kameras, Streams und Aufnahmen benutzen die FFmpeg-Bibliotheken. In der macOS-App stecken sie schon drin. Unter Windows und Linux holt sie der Knopf *FFmpeg herunterladen und einrichten* unter *Einstellungen, Video*.
 
-Diese Links führen zur neuesten fertigen Version. Ältere Versionen, der neueste Build und die Prüfsummen liegen auf der [Release-Seite](https://github.com/MarlonXDev/NyrexVJ/releases). NyrexVJ sucht beim Start nach Updates, lädt sie im Hintergrund und bittet um einen Neustart. Am Anfang folgt es dem neuesten Build, der mit jeder Änderung neu entsteht. Für Events wählst du unter *Einstellungen, Updates* den Kanal *Stabile Releases*.
+Diese Links führen zur neuesten fertigen Version. Die Datei für macOS kommt manchmal etwas später als die anderen. Nimm bis dahin die der Version davor von der [Release-Seite](https://github.com/MarlonXDev/NyrexVJ/releases). Dort liegen auch der neueste Build und die Prüfsummen.
+
+NyrexVJ sucht beim Start nach Updates, lädt sie im Hintergrund und bittet um einen Neustart. Am Anfang folgt es dem neuesten Build, der mit jeder Änderung neu entsteht. Für Events wählst du unter *Einstellungen, Updates* den Kanal *Stabile Releases*.
 
 ## Erste Schritte
 

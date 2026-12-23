@@ -13,7 +13,7 @@ The folder `site/` holds the static website of NyrexVJ: plain HTML and CSS, no s
 | `site/compare.html` | NyrexVJ and Resolume Arena side by side with the day of the check and the names of the sources, when Arena is the better choice, bringing in a composition, the trademark note |
 | `site/getting-started.html` | Three steps from the download to the first picture, then the next things to try |
 | `site/faq.html` | Questions and answers in six groups: sound, streaming, during the show, installing, licence and privacy, help |
-| `site/download.html` | One file per system, requirements, updates, checksums |
+| `site/download.html` | One file per system, requirements, updates, checksums. The buttons lead to `releases/latest/download/`, the newest finished version. The Nightly release is made again with every push and has no file for a system whose job failed or found no free machine |
 | `site/plugins.html` | The official plugins and how to install them |
 | `site/docs.html` | Every file in `docs/*.md` with one line of description, and the decision records |
 | `site/privacy.html` | Privacy note |
@@ -84,7 +84,7 @@ A change in `site/` does not start the program build: `build.yml` ignores pushes
 
 ## Separation from the program
 
-- The program files (`NyrexVJ.exe`, `NyrexVJ-linux-x64` and the archives) are built by CI and attached to the Nightly release. They never contain `site/`.
+- The program files (`NyrexVJ.exe`, `NyrexVJ-linux-x64` and the archives) are built by CI and attached to the Nightly release and to the release of a version. They never contain `site/`.
 - `site/` is marked `export-ignore` in `.gitattributes`, so the source archives that GitHub makes ("Source code (zip)") leave it out. A normal `git clone` still contains it (about 18 MB, most of it the generated pages of the languages and the manual, about 3 MB of it pictures).
 - CMake does not know the folder; nothing in `site/` is compiled or installed.
 

@@ -213,9 +213,28 @@ static int32_t modulation(void* instance, double time, double delta, float* valu
             if (touch != NULL && touch[0] == '1') {
                 volatile unsigned char* bytes = (volatile unsigned char*)block;
                 size_t at;
+#ifdef __APPLE__
+                const char* path = getenv("NVJ_MEMHOG_NOTES");
+                FILE* notes = path != NULL ? fopen(path, "a") : NULL;
+                struct timespec began;
+                clock_gettime(CLOCK_MONOTONIC, &began);
+#endif
                 for (at = 0; at < ((size_t)1 << 30); at += 4096u) {
                     bytes[at] = 1u;
+#ifdef __APPLE__
+                    if (notes != NULL && (at & (((size_t)1 << 25) - 1u)) == 0u) {
+                        struct timespec now;
+                        clock_gettime(CLOCK_MONOTONIC, &now);
+                        fprintf(notes, "%u MiB after %.0f ms, ", (unsigned)(at >> 20), (double)(now.tv_sec - began.tv_sec) * 1000.0 + (double)(now.tv_nsec - began.tv_nsec) / 1000000.0);
+                        fflush(notes);
+                    }
+#endif
                 }
+#ifdef __APPLE__
+                if (notes != NULL) {
+                    fclose(notes);
+                }
+#endif
             }
             free(block);
             *value = 0.9f;

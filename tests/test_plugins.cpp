@@ -2931,6 +2931,8 @@ void testIsolatedMemoryLimit() {
         enablePlugins(dir, {"broken"});
         isolate(dir, {"broken"});
         EnvGuard guard("NVJ_MEMHOG_TOUCH", "1");
+        const fs::path notes = dir / "touched.txt";
+        EnvGuard noted("NVJ_MEMHOG_NOTES", notes.string().c_str());
         PluginLimits limits = workerLimits();
         limits.workerMemoryMiB = 96;
         limits.workerSlack = 5.0;
@@ -2942,6 +2944,8 @@ void testIsolatedMemoryLimit() {
             return host.modulationStats(0).restarts > 0 || host.modulationStats(0).failed;
         }, 10.0));
         std::printf("memory limit on macOS: %u restarts, failed %d, message %s\n", static_cast<unsigned>(host.modulationStats(0).restarts), host.modulationStats(0).failed ? 1 : 0, messageOf(host, "broken").c_str());
+        std::ifstream touched(notes);
+        std::printf("memory touched by the plugin process: %s\n", std::string(std::istreambuf_iterator<char>(touched), std::istreambuf_iterator<char>()).c_str());
         host.stopAll();
         CHECK(host.waitForThreads(3.0) == 0);
     }

@@ -182,6 +182,9 @@ class ReleaseGuards(unittest.TestCase):
             self.assertIn("  %s) run_part%s ;;" % (part, part), script)
         for needed in ("--check-shaders", "--interface-uitest", "--shader-editor-uitest", "test_stream_input.py", "test_restart.sh", "--bench-nodes 5", "--video-selftest"):
             self.assertEqual(script.count(needed), 1, needed)
+        self.assertIn("set -Eo pipefail", script)
+        self.assertIn("' ERR", script)
+        self.assertIn("self tests failed:", script)
 
     def test_the_windows_smoke_status_is_read_from_its_report_and_the_smoke_steps_stay_informational(self):
         windows = self.jobs["windows"]

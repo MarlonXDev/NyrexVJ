@@ -254,11 +254,14 @@ def run_process(command, env, cwd, timeout, output_path):
     return {"started": True, "error": "", "exit_code": None if timed_out else process.returncode, "timed_out": timed_out, "seconds": round(time.monotonic() - started, 2)}
 
 
+WINDOWS_SIGNAL_EXIT = 3
+
+
 def is_abnormal_exit(code, windows=None):
     if code is None:
         return False
     if (os.name == "nt") if windows is None else windows:
-        return code >= 0xC0000000 or code < 0
+        return code >= 0xC0000000 or code < 0 or code == WINDOWS_SIGNAL_EXIT
     return code < 0
 
 
@@ -273,6 +276,8 @@ def describe_exit(code, windows=None):
             return "killed by signal %d" % -code
     if windows and (code >= 0xC0000000 or code < 0):
         return "exit code 0x%08X" % (code & 0xFFFFFFFF)
+    if windows and code == WINDOWS_SIGNAL_EXIT:
+        return "exit code 3 (ended by a signal of the C runtime)"
     return "exit code %d" % code
 
 

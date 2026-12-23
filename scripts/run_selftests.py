@@ -11,7 +11,7 @@ ROOT = os.path.dirname(HERE)
 DATA = os.path.join(ROOT, "tests", "data")
 SCHEMA = "nyrexvj-selftest-run"
 LONG_RUN = ["--audio-demo", "--frames", "100000"]
-SHOWN_LINES = 40
+SHOWN_LINES = 120
 PARTS = {
     "basics": [
         ("check-shaders", ["--check-shaders"], 900),
@@ -125,7 +125,14 @@ def markdown(part, results):
     return "\n".join(lines) + "\n"
 
 
+def readable_output():
+    for stream in (sys.stdout, sys.stderr):
+        if hasattr(stream, "reconfigure"):
+            stream.reconfigure(encoding="utf-8", errors="replace")
+
+
 def main(argv=None):
+    readable_output()
     parser = argparse.ArgumentParser(description="Runs the self tests that are built into NyrexVJ one after the other, each with an empty data folder and a time limit, and goes on after a failure")
     parser.add_argument("--binary", required=True)
     parser.add_argument("--part", choices=sorted(PARTS) + ["all"], default="all")

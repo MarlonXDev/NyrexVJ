@@ -338,13 +338,16 @@ class Helpers(unittest.TestCase):
         self.assertFalse(s.is_abnormal_exit(None))
 
     def test_a_windows_exception_code_is_a_crash_whichever_way_it_is_reported(self):
-        for code in (3221225477, -1073741819, 0xC0000409, 0xC000001D):
+        for code in (3221225477, -1073741819, 0xC0000409, 0xC000001D, 3):
             self.assertTrue(s.is_abnormal_exit(code, windows=True), code)
-        for code in (0, 1, 2, 3, 255, 0x40010005):
+        for code in (0, 1, 2, 255, 0x40010005):
             self.assertFalse(s.is_abnormal_exit(code, windows=True), code)
         self.assertEqual(s.describe_exit(3221225477, windows=True), "exit code 0xC0000005")
         self.assertEqual(s.describe_exit(-1073741819, windows=True), "exit code 0xC0000005")
         self.assertEqual(s.describe_exit(1, windows=True), "exit code 1")
+        self.assertEqual(s.describe_exit(3, windows=False), "exit code 3")
+        self.assertIn("signal", s.describe_exit(3, windows=True))
+        self.assertFalse(s.is_abnormal_exit(3, windows=False))
         self.assertTrue(s.is_abnormal_exit(-11, windows=False))
         self.assertFalse(s.is_abnormal_exit(3221225477, windows=False))
         self.assertEqual(s.describe_exit(-11, windows=False), "killed by SIGSEGV")

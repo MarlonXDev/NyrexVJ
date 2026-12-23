@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-set -eo pipefail
+set -Eo pipefail
 
 part="${1:-all}"
 RUNNER_TEMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
@@ -9,6 +9,24 @@ if [ -n "${FFMPEG_SDK:-}" ]; then
   export LD_LIBRARY_PATH="$PWD/build/ffmpeg"
 fi
 export NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-data"
+
+failed=()
+note_failure() {
+    local code=$?
+    local command="$1"
+    printf '::error title=Self test failed::%s (exit code %s)\n' "$command" "$code"
+    failed+=("$command (exit code $code)")
+    find "$RUNNER_TEMP" -path '*/recovery/crash-report.txt' -newer "$started_file" -print0 2>/dev/null | while IFS= read -r -d '' report; do
+        printf '%s\n' "--- $report"
+        cat "$report"
+        if nm --defined-only build/NyrexVJ > "$RUNNER_TEMP/symbols.txt" 2>/dev/null; then
+            python3 scripts/crash_places.py "$report" "$RUNNER_TEMP/symbols.txt" || true
+        fi
+    done
+    touch "$started_file"
+}
+started_file="$(mktemp)"
+trap 'note_failure "$BASH_COMMAND"' ERR
 
 run_part1() {
     build/NyrexVJ --check-shaders
@@ -63,6 +81,7 @@ run_part1() {
     test -s "$RUNNER_TEMP/gpudiag.json"
     NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-stress" build/NyrexVJ --fresh --no-update-check --no-welcome --stress 40 --bench-out "$RUNNER_TEMP/stress.json"
     test -s "$RUNNER_TEMP/stress.json"
+    return 0
 }
 
 run_part2() {
@@ -77,6 +96,7 @@ run_part2() {
       NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-offline" build/NyrexVJ --fresh --no-update-check --no-welcome --offline-selftest --bench-out "$RUNNER_TEMP/offline.json"
       test -s "$RUNNER_TEMP/offline.json"
     fi
+    return 0
 }
 
 run_part3() {
@@ -90,6 +110,7 @@ run_part3() {
     test -s "$RUNNER_TEMP/interface-recovery.json"
     python3 scripts/test_library_kind.py build/NyrexVJ --with-window --output "$RUNNER_TEMP/library-kind.json"
     test -s "$RUNNER_TEMP/library-kind.json"
+    return 0
 }
 
 run_part4() {
@@ -119,6 +140,7 @@ run_part4() {
     fi
     bash scripts/test_restart.sh build/NyrexVJ
     build/NyrexVJ --bench-nodes 5
+    return 0
 }
 
 case "$part" in
@@ -129,3 +151,14 @@ case "$part" in
   all) run_part1; run_part2; run_part3; run_part4 ;;
   *) echo "Unknown part $part, use 1, 2, 3, 4 or all" >&2; exit 2 ;;
 esac
+
+if [ "${#failed[@]}" -gt 0 ]; then
+    printf '%s\n' "${#failed[@]} self tests failed:"
+    printf '  %s\n' "${failed[@]}"
+    if [ -n "${GITHUB_STEP_SUMMARY:-}" ]; then
+        printf '%s\n' "### Self tests, part $part: ${#failed[@]} failed" "" >> "$GITHUB_STEP_SUMMARY"
+        printf -- '- `%s`\n' "${failed[@]}" >> "$GITHUB_STEP_SUMMARY"
+    fi
+    exit 1
+fi
+echo "All self tests of part $part passed"

@@ -2075,12 +2075,14 @@ void App::redoEdit() {
 }
 
 editclip::Kind App::clipboardKind() const {
+    static bool inFront = false;
     const double now = ImGui::GetTime();
     if (clipboardKindTime_ < 0.0 || now - clipboardKindTime_ >= 0.5) {
         const bool first = clipboardKindTime_ < 0.0;
         clipboardKindTime_ = now;
         const unsigned long change = platform::clipboardChangeCount();
-        if (first || change == 0 || change != clipboardChange_) {
+        const bool wasInFront = std::exchange(inFront, window_ == nullptr || glfwGetWindowAttrib(window_, GLFW_FOCUSED) != 0);
+        if (first || (change == 0 ? inFront && !wasInFront : change != clipboardChange_)) {
             clipboardChange_ = change;
             clipboardKindCached_ = editclip::Kind::None;
             if (platform::clipboardHasText()) {

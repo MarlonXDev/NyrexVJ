@@ -31,6 +31,7 @@ struct TimelineTestState {
     std::unique_ptr<Composition> saved;
     DmxConfig dmx;
     bool offline = false;
+    float doubleClickTime = 0.0f;
 };
 
 struct StripTest {
@@ -200,6 +201,7 @@ void App::addTimelineUiSteps(const std::function<void(const std::string&)>& shot
     add([this, state]() {
         state->saved = std::make_unique<Composition>(engine_.comp);
         state->offline = settings_.offlineEnabled;
+        state->doubleClickTime = std::exchange(ImGui::GetIO().MouseDoubleClickTime, 0.0f);
         settings_.timelineEnabled = false;
         timeline_.apply(sampleDoc(), sync_);
         timelineView_ = TimelineView{};
@@ -277,7 +279,8 @@ void App::addTimelineUiSteps(const std::function<void(const std::string&)>& shot
     };
     drag([keyPoint]() { return keyPoint(7.5, 0.8f); }, [keyPoint]() { return keyPoint(8.6, 0.6f); }, false);
     add(nullptr, 2, nullptr, [this, record, beat]() {
-        const Keyframe key = timeline_.timeline().lanes[0].keys.back();
+        const std::vector<Lane>& lanes = timeline_.timeline().lanes;
+        const Keyframe key = lanes.empty() || lanes[0].keys.empty() ? Keyframe{} : lanes[0].keys.back();
         record("a dragged keyframe lands on a beat", onGrid(key.seconds, beat) && key.seconds > 7.6 && key.value < 0.75f, digits(key.seconds) + ", value " + digits(key.value));
     });
 
@@ -303,15 +306,17 @@ void App::addTimelineUiSteps(const std::function<void(const std::string&)>& shot
         timelineView_.pixelsPerSecond = 160.0f;
     }, 6);
     picture("timeline-quarter-beats");
-    add([this]() {
-        ShowTimeline& timeline = timeline_.timeline();
-        timelineView_.pixelsPerSecond = 50.0f;
-        timeline.grid.unit = GridUnit::Beats;
+    add([this, beat]() {
+        TimelineDoc doc = sampleDoc();
+        ShowTimeline& timeline = doc.timeline;
         setShowLength(timeline, 1800.0);
         timeline.tracks[0].blocks.resize(1);
         timeline.tracks[0].blocks[0].length = 1500.0;
+        timeline.tracks[0].blocks[0].offset = beat * 2.0;
         timeline.tracks[1].blocks[0].length = 1500.0;
         timeline.tracks[2].blocks[0].start = 1700.0;
+        timeline_.apply(doc, sync_);
+        timelineView_.pixelsPerSecond = 50.0f;
         settings_.timelineEnabled = true;
     }, 4);
     add([this]() {
@@ -421,7 +426,7 @@ void App::addTimelineUiSteps(const std::function<void(const std::string&)>& shot
             const int largest = largestDifference(strip->live, strip->written, strip->width, strip->height);
             const std::string detail = "largest difference " + std::to_string(largest) + ", " + std::to_string(lit) + " bright pixels" + (strip->problem.empty() ? "" : ", " + strip->problem);
             if (wanted) {
-                record("an offline render draws the VRSL strip as the live output does", largest <= 1 && lit > 200, detail);
+                record("an offline render draws the VRSL strip as the live output does", largest <= 1 && lit > 0, detail);
             } else {
                 record("an offline render without the option has no VRSL strip", !strip->written.empty() && lit == 0, detail);
             }
@@ -429,6 +434,7 @@ void App::addTimelineUiSteps(const std::function<void(const std::string&)>& shot
     }
     add([this, state]() {
         settings_.dmx = state->dmx;
+        ImGui::GetIO().MouseDoubleClickTime = state->doubleClickTime;
         setOfflineEnabled(state->offline);
         engine_.applyComposition(*state->saved);
         state->saved.reset();

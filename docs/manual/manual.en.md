@@ -67,7 +67,7 @@ The interface has 45 languages, see [Languages](#languages).
 
 ## What has been tried {#what-tried}
 
-NyrexVJ is young. Its author plays VRChat events with it on a Windows PC with an NVIDIA graphics card. Most automatic tests run on Linux without a graphics card.
+NyrexVJ is young. Its author builds it for his VRChat events, on a Windows PC with an NVIDIA graphics card. The automatic tests run with every change on Linux, Windows and macOS, all of them without a graphics card.
 
 Many things have been tested only with programs that stand in for the real device: projectors and LED walls, lamps, lasers, DJ equipment, many controllers, NDI and SDI cards, AMD and Intel graphics cards and Macs. The chapters say so where it matters, and docs/KNOWN_ISSUES.md lists the open limits.
 
@@ -2419,7 +2419,7 @@ It comes at once, over everything, also over Blackout and over an output with Fr
 
 **By itself:** tick Switch it on by itself when a live source on air has no picture and set After, 5 seconds at first. When the stream of a DJ or a camera drops out, the emergency picture comes, and it goes when the picture is back. A source that was only just opened and has not shown a picture yet gets 20 seconds to connect first. If you take it away by hand, it stays away until the source was back once. Only a source that can be seen counts, not one on a layer that is switched off or faded out. During a blackout and behind the still picture it waits.
 
-With The recording shows them too off, a recording goes on with the real picture of the show behind the still or the emergency picture. That goes for the main picture. A recording of an output or a crossfader bus always shows them.
+With The recording shows them too off, a recording of the whole picture goes on with the real picture of the show behind the still or the emergency picture. A recording of one output or of a crossfader bus always shows what the audience sees.
 
 > Tip: Put Emergency picture on a button of your controller that you can find in the dark, but do not hit by accident. The name of the control is `output/emergency`.
 
@@ -4577,7 +4577,7 @@ Everything else, such as a file or a web page, is refused with a message. The li
 | Balanced | 1 s | 250 ms |
 | Smooth | 2 s | 800 ms |
 
-When the stream falls too far behind, NyrexVJ jumps to the next key frame and counts a catch-up. When the sender stops, the last picture stays and the input reconnects by itself. Its longer side can have up to 8192 pixels, and it is shown as 8 bit video.
+When the stream falls too far behind, NyrexVJ jumps to the next key frame and counts a catch-up. When the sender stops, the last picture stays and the input reconnects by itself. The picture of a stream can have up to 8192 pixels on its longer side and is shown as 8 bit video.
 
 ### The sound of a stream {#stream-sound}
 
@@ -10855,9 +10855,9 @@ Version 0.137 moved a few things and changed what a click does. This is on purpo
 | A preset that you deleted is not gone from the disk | It waits in the [trash](#presets/preset-trash) of the tab Presets, and you can bring it back |
 | A key without `Ctrl` does nothing to the show | An editor is in front, for example the timeline or the Clip Creator. That way you start nothing by mistake while you build, see [Safe during the show](#interface/live-safety) |
 | A question comes before the outputs close or something is deleted | A wrong click no longer turns the screen dark. `Enter` is a yes, `Esc` is a no |
-| The old picture stays for a moment while a show loads | It stays until the first clips of the new show are ready, then the transition runs. The switch is called Load a show with its transition, see [Settings, Output](#settings) |
+| The old picture stays for a moment while a show loads | It stays until the first clips of the new show are ready, then the transition runs. The switch is called Load a show with its transition, see [Settings, Output](#settings/settings-output) |
 | A new Strobe flashes more slowly than its rate says | All Strobes together flash at most 3 times a second, see [Flashing light](#effects/strobe). The effect Strobe in old shows keeps its speed |
-| The visuals react more strongly with Voicemeeter or a 7.1 headset | Devices with more than two channels are heard louder on Windows now. Turn the gain down if you had turned it up before, see [Automatic gain](#audio/analysis-gain) |
+| The visuals react more strongly with Voicemeeter or a 7.1 headset | On Windows NyrexVJ now hears devices with more than two channels louder. Turn the gain down if you had turned it up before, see [Automatic gain](#audio/analysis-gain) |
 | A key or a cue for a deck does nothing, and a message says The deck is missing | This deck does not exist any more. Before, an empty deck went on the screen |
 | The laser stays off after an emergency stop | It waits until somebody arms it again, see [After an emergency stop](#stage/laser-stop) |
 | The standby PC sends no light | It is silent while it waits and starts in the moment it takes over, see [Hot standby](#sync/sync-failover) |

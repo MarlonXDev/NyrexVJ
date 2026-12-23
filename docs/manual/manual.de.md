@@ -67,7 +67,7 @@ Die Oberfläche gibt es in 45 Sprachen, siehe [Sprachen](#languages).
 
 ## Was ausprobiert wurde {#what-tried}
 
-NyrexVJ ist jung. Sein Autor spielt damit VRChat-Events auf einem Windows-PC mit einer NVIDIA-Grafikkarte. Die meisten automatischen Tests laufen unter Linux ohne Grafikkarte.
+NyrexVJ ist jung. Sein Autor baut es für seine VRChat-Events, auf einem Windows-PC mit einer NVIDIA-Grafikkarte. Die automatischen Tests laufen bei jeder Änderung unter Linux, Windows und macOS, alle ohne Grafikkarte.
 
 Vieles wurde nur mit Programmen getestet, die das echte Gerät nachahmen: Projektoren und LED-Wände, Lampen, Laser, DJ-Geräte, viele Controller, NDI- und SDI-Karten, Grafikkarten von AMD und Intel und Macs. Die Kapitel sagen es, wo es eine Rolle spielt, und in docs/KNOWN_ISSUES.md stehen die offenen Grenzen.
 
@@ -1278,7 +1278,7 @@ Die Quantisierung im Clip-Fenster gibt einem einzelnen Clip sein eigenes Raster.
 ### Gut zu wissen {#quantize-notes}
 
 - Startest du dieselbe Ebene, Spalte oder dasselbe Deck vor dem Beat zweimal, zählt nur der letzte Start. Wer eine Ebene von Hand startet oder leert, bricht einen wartenden Start ab.
-- Geht die Beat-Uhr verloren oder ist die Show pausiert, startet alles sofort. Nichts wartet auf einen Beat, der nicht kommt.
+- Geht die Beat-Clock verloren oder ist die Show pausiert, startet alles sofort. Nichts wartet auf einen Beat, der nicht kommt.
 - Höchstens 32 Starts können warten. Der nächste startet sofort.
 
 > Tipp: Nimm Takt, solange du spielst, und Aus beim Proben. Du kannst jederzeit umschalten.
@@ -1410,7 +1410,7 @@ Eine Datei mit einem Fehler hat im Fenster einen roten Namen. Klick sie an, dann
 
 Hak Auto-Wechsel an und wähl mit dem Regler alle eine Anzahl Beats von 4 bis 128 (anfangs 16). NyrexVJ geht dann von selbst durch die benutzten Decks und wechselt in diesem Abstand. Das ist gut für die ruhige Stunde einer Party, wenn du die Regler jemand anderem überlassen willst.
 
-Auto-Wechsel zählt auf der Beat-Uhr, wechselt also bei Vielfachen dieser Beat-Zahl, und eine pausierte Show wechselt nicht. Er braucht mindestens zwei benutzte Decks und geht zum nächsten benutzten Deck, dann wieder rundherum. Läuft zur gegebenen Zeit noch ein Übergang, wird dieser Wechsel übersprungen.
+Auto-Wechsel zählt auf der Beat-Clock, wechselt also bei Vielfachen dieser Beat-Zahl, und eine pausierte Show wechselt nicht. Er braucht mindestens zwei benutzte Decks und geht zum nächsten benutzten Deck, dann wieder rundherum. Läuft zur gegebenen Zeit noch ein Übergang, wird dieser Wechsel übersprungen.
 
 ## Mit Decks arbeiten {#deck-menu}
 
@@ -1437,7 +1437,7 @@ Unter dem Clip-Raster, und unter der Leiste für gewählte Zellen, sitzt die Tra
 - **Beat 2/4**, der Schlag im Takt, mit kleinen Strichen, die sich mit dem Schlag füllen, und **Phase**, die Position im Schlag von 0 bis 1.
 - **Übergang**, **Beat-Sync** und **Auto-Wechsel**, wie im Trigger-Fenster.
 
-Die Leiste passt sich der Breite des Fensters an. Ist es schmal, fallen rechts Regler weg, zuerst Beat-Sync und Auto-Wechsel. Im Trigger-Fenster ist immer alles da. Während ein Übergang läuft, zeigt eine dünne Linie am unteren Rand des Fensters seinen Fortschritt. Mehr zu Tempo und Beat-Uhr steht unter [Tempo und Beat-Clock](#modulation/tempo).
+Die Leiste passt sich der Breite des Fensters an. Ist es schmal, fallen rechts Regler weg, zuerst Beat-Sync und Auto-Wechsel. Im Trigger-Fenster ist immer alles da. Während ein Übergang läuft, zeigt eine dünne Linie am unteren Rand des Fensters seinen Fortschritt. Mehr zu Tempo und Beat-Clock steht unter [Tempo und Beat-Clock](#modulation/tempo).
 
 ## Das Trigger-Fenster {#trigger-window}
 
@@ -1445,7 +1445,7 @@ Das Trigger-Fenster enthält die Einstellungen dafür, wie Dinge starten und wec
 
 - **Clip-Start**: Quantisierung mit Aus, Beat, Takt und 2, 4, 8, 16 oder 32 Takten. Eine Zahl neben der Liste sagt, wie viele Starts warten. Die Wahl wird mit deinen Einstellungen gespeichert.
 - **Übergang**: Typ, der Haken Beat-Sync, Länge (Sekunden, oder Beats mit Beat-Sync), der Haken Auto-Wechsel und sein Regler alle. Darunter kommen die Regler des gewählten Übergangs und der Knopf Übergänge... für das [große Fenster](#decks/transition-window).
-- **Beat-Raster**: Schläge pro Takt (2 bis 8, anfangs 4). **<<** und **>>** schieben das Raster um einen Sechzehntel-Schlag nach früher oder später. **-** und **+** machen die Beat-Uhr langsamer oder schneller, solange du sie hältst, wie wenn du eine Platte bremst oder anschiebst. Wie viel, steht unter Einstellungen, Allgemein, Standardwerte bei Tempo-Nudge, am Anfang 8 Prozent. **Auf Schlag einrasten** richtet das Raster am nächsten Schlag aus, ohne die Zählung zu ändern, und **Takt beginnt hier** macht den nächsten Schlag zum ersten des Takts. Siehe [Das Beat-Raster](#modulation/beat-grid).
+- **Beat-Raster**: Schläge pro Takt (2 bis 8, anfangs 4). **<<** und **>>** schieben das Raster um einen Sechzehntel-Schlag nach früher oder später. **-** und **+** machen die Beat-Clock langsamer oder schneller, solange du sie hältst, wie wenn du eine Platte bremst oder anschiebst. Wie viel, steht unter Einstellungen, Allgemein, Standardwerte bei Tempo-Nudge, am Anfang 8 Prozent. **Auf Schlag einrasten** richtet das Raster am nächsten Schlag aus, ohne die Zählung zu ändern, und **Takt beginnt hier** macht den nächsten Schlag zum ersten des Takts. Siehe [Das Beat-Raster](#modulation/beat-grid).
 - **Tempo**: der Haken BPM mit Audio synchronisieren, daneben das erkannte BPM. Dieser Teil erscheint nur, solange ein Audio-Eingang aktiv ist.
 
 # Ebenen und Mischmodi {#layers}
@@ -1656,7 +1656,7 @@ Ein Shader-Clip wird in der Größe der Ausgabe gezeichnet, bei ihm sehen alle v
 Drei Effekte bewegen das Bild an ihrer Stelle der Kette:
 
 - **Transform** bewegt es genau dort, zum Beispiel vor einem Rückkopplungs-Effekt oder nach einem Farb-Effekt.
-- **Slice Transform** setzt das Bild in eine Slice einer Ausgabe, mit der Anpassung des Effekts und zugeschnitten von der Maske der Slice. Der Effekt findet die Slice über eine Nummer, die sich nie ändert. Er funktioniert also weiter, wenn du Slices verschiebst, umbenennst oder umsortierst. Wird die Slice gelöscht, zeigt der Effekt eine Warnung, und das Bild läuft unverändert durch.
+- **Slice Transform** setzt das Bild in ein Slice einer Ausgabe, mit der Anpassung des Effekts und zugeschnitten von der Maske des Slices. Der Effekt findet das Slice über eine Nummer, die sich nie ändert. Er funktioniert also weiter, wenn du Slices verschiebst, umbenennst oder umsortierst. Wird das Slice gelöscht, zeigt der Effekt eine Warnung, und das Bild läuft unverändert durch.
 - **Smooth Transform** arbeitet wie Transform, aber das Bild gleitet zu neuen Werten, statt zu springen. Gleiten ist die Zeit für den halben Weg: 0 folgt sofort, 1 sind vier Sekunden. Es zählt echte Sekunden, sieht also bei 30 und 144 Bildern pro Sekunde gleich aus, und es bleibt stehen, solange die Show pausiert. Nur der Anker springt.
 
 Jede Transformation, die nicht neutral ist, kostet einen weiteren Bilddurchlauf, etwa so viel wie ein einfacher Effekt. Starke Verkleinerungen können rau aussehen.
@@ -1804,7 +1804,7 @@ Ein Clip kann eigene Effekte haben. Sie wandern mit dem Clip und laufen nach sei
 
 Die Beat-Schleife erscheint, solange der gewählte Clip spielt. Sie ist gut für einen Aufbau vor dem Drop.
 
-1. Drück 1/4, 1/2, 1, 2, 4 oder 8. Der Clip wiederholt ab diesem Moment so viele Beats im Takt der Beat-Uhr, solange der Knopf leuchtet.
+1. Drück 1/4, 1/2, 1, 2, 4 oder 8. Der Clip wiederholt ab diesem Moment so viele Beats im Takt der Beat-Clock, solange der Knopf leuchtet.
 2. Drück den leuchtenden Knopf noch einmal oder Schleife beenden, um loszulassen.
 
 Mit Aufholen macht der Clip danach dort weiter, wo er ohne die Schleife wäre, er bleibt also im Takt der Musik. Ohne Aufholen geht er ab der Schleife weiter. Ein neuer Clip auf der Ebene, ein Deckwechsel oder das Laden einer Show beendet die Schleife.
@@ -2419,7 +2419,7 @@ Es kommt sofort, über alles, auch über Blackout und über eine Ausgabe mit Ein
 
 **Von selbst:** Hak Von selbst einschalten, wenn eine laufende Live-Quelle kein Bild hat an und stell Nach ein, am Anfang 5 Sekunden. Fällt der Stream eines DJs oder eine Kamera aus, kommt das Notfallbild, und es geht, wenn das Bild wieder da ist. Eine Quelle, die gerade erst geöffnet wurde und noch kein Bild gezeigt hat, bekommt vorher 20 Sekunden Zeit, sich zu verbinden. Nimmst du es von Hand weg, bleibt es weg, bis die Quelle einmal wieder da war. Es zählt nur eine Quelle, die man auch sieht, also keine auf einer ausgeschalteten oder heruntergezogenen Ebene. Während eines Blackouts und hinter dem Standbild wartet es.
 
-Ist Auch in der Aufnahme zeigen aus, nimmt eine Aufnahme hinter dem Standbild oder dem Notfallbild das echte Bild der Show weiter auf. Das gilt für das Hauptbild. Eine Aufnahme eines Ausgangs oder eines Crossfader-Busses zeigt sie immer.
+Ist Auch in der Aufnahme zeigen aus, nimmt eine Aufnahme des ganzen Bildes hinter dem Standbild oder dem Notfallbild das echte Bild der Show weiter auf. Eine Aufnahme einer einzelnen Ausgabe oder eines Crossfader-Busses zeigt immer das, was das Publikum sieht.
 
 > Tipp: Leg das Notfallbild auf einen Knopf deines Controllers, den du im Dunkeln findest, aber nicht aus Versehen triffst. Die Steuerung heißt `output/emergency`.
 
@@ -2720,8 +2720,8 @@ Diese Einstellungen gehören zum Programm und nicht zu einem Projekt, sie bleibe
 | Trennung Mitten und Höhen | 800 bis 6000 Hz, bleibt mindestens 200 Hz über der anderen Trennung | 2000 Hz |
 | Verstärkung eines weiteren Eingangs | 0,1 bis 8, logarithmischer Regler | 1,00 |
 | Im Mix | an oder aus, für jeden Eingang | an |
-| Steuert die Show | Eingang 1 bis 8, Mix aller Eingänge oder Sound der Clips | Eingang 1 |
-| Quelle der Aufnahme | Eingang 1 bis 8, Mix aller Eingänge oder Sound der Clips | Eingang 1 |
+| Steuert die Show | Eingang 1 bis 8, Mix aller Eingänge oder Ton der Clips | Eingang 1 |
+| Quelle der Aufnahme | Eingang 1 bis 8, Mix aller Eingänge oder Ton der Clips | Eingang 1 |
 | Verlorene Geräte wieder verbinden | an oder aus | an |
 
 ## Mehrere Eingänge und ein Mix {#multi-input}
@@ -2770,7 +2770,7 @@ Der Knopf Verwenden neben Erkanntes Tempo übernimmt das Tempo einmal, und BPM m
 
 Videoclips und Audiodateien können ihren eigenen Ton über deine Soundkarte abspielen. Das ist etwas anderes als der Audio-Eingang: Es ist ein Ausgang, er ist anfangs aus, und die Analyse hört ihn nicht von selbst. Den Mixer öffnest du mit Fenster, Clip-Ton. Alles dazu steht in [Clip-Ton](#video/clip-sound).
 
-Soll das Bild auf den Ton deiner Clips reagieren, wähl unter Steuert die Show Sound der Clips, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input).
+Soll das Bild auf den Ton deiner Clips reagieren, wähl unter Steuert die Show Ton der Clips, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input).
 
 ## Visuals reagieren lassen {#making-react}
 
@@ -2897,7 +2897,7 @@ Ein virtuelles Kabel ist eine Soundkarte, die es nur als Software gibt. Was ein 
 > Hinweis: Einzelne Programme wurden unter Linux mit einem echten PulseAudio und einem echten PipeWire getestet. Unter Windows folgt es der Anleitung von Microsoft, wurde aber nicht mit jedem Programm und jedem Treiber ausprobiert. Teste es vor dem Abend mit deinem Musikprogramm.
 
 # Makros, LFOs und das Beat-Raster {#modulation}
-Das Bild muss nicht nur der Musik folgen. Auch ein Regler, eine langsame Welle, der Beat oder ein Ereignis kann einen Wert bewegen. Dieses Kapitel erklärt Makros, LFOs, das Dashboard, die Namen, die jede Steuerung hat, und die Beat-Uhr, die alles im Takt hält.
+Das Bild muss nicht nur der Musik folgen. Auch ein Regler, eine langsame Welle, der Beat oder ein Ereignis kann einen Wert bewegen. Dieses Kapitel erklärt Makros, LFOs, das Dashboard, die Namen, die jede Steuerung hat, und die Beat-Clock, die alles im Takt hält.
 
 Dazu passen: [Audio und Musik](#audio), [Steuerung: MIDI, OSC und die Webseite](#control) für MIDI und OSC, [MIDI-Controller einrichten](#midi-controller) und [Show-Sync und Timecode](#sync).
 ## Quellen außer der Musik {#more-sources}
@@ -3055,7 +3055,7 @@ Jeder LFO hat seine eigene Zufallsfolge, zwei LFOs kopieren sich also nie. Nach 
 
 ## Tempo und Beat-Clock {#tempo}
 
-Die Beat-Uhr treibt alles an, was dem Tempo folgt. Ihre Regler sitzen in der Transportleiste:
+Die Beat-Clock treibt alles an, was dem Tempo folgt. Ihre Regler sitzen in der Transportleiste:
 
 | Regler | Was er macht |
 | --- | --- |
@@ -3236,7 +3236,7 @@ Der Effekt Strobe blitzt auf einem Clip, auf einer Ebene oder auf dem ganzen Bil
 | Triolen | Blitzt dreimal, wo er zweimal blitzen würde |
 | Ausblenden | Lässt jeden Blitz ausklingen, statt ihn abzuschneiden |
 | Blitze hintereinander | So viele Blitze, dann eine gleich lange Pause |
-| Kick, Snare | Blitzt auf den Schlägen der Musik statt auf der Beat-Uhr. Blitze hintereinander sagt dann, wie viele nach jedem Schlag kommen. Braucht eine [Audioquelle](#audio/sources) |
+| Kick, Snare | Blitzt auf den Schlägen der Musik statt auf der Beat-Clock. Blitze hintereinander sagt dann, wie viele nach jedem Schlag kommen. Braucht eine [Audioquelle](#audio/sources) |
 | Höchstens Blitze pro Sekunde (0 = ohne Grenze) | Am Anfang 3, gemeinsam für alle Strobes mit Grenze. Ist die Rate schneller, fällt jeder zweite Blitz weg, bis es passt |
 
 In der Bibliothek liegt auch ein Clip Strobe. Unter Shader-Regler im Clip-Fenster hat er Rate, Ausblenden, Blitze hintereinander, Zufall, Trigger (Beat, Kick, Snare oder beide), Farbe, Invertieren und dieselbe Grenze. Er nimmt die erste Farbe der Ebene, und Farbe sagt, wie stark sie ist.
@@ -3277,7 +3277,7 @@ Die Regel dahinter: Wo die Ebene leer ist, wird die hellste Farbe, die der Effek
 Die nächsten Abschnitte listen jeden eingebauten Effekt in Gruppen auf. Effektnamen bleiben in jeder Sprache englisch.
 
 - Jeder Regler geht von 0 bis 1, und die Tabellen sagen, was der echte Bereich ist, zum Beispiel "von 2 bis 16".
-- Beat-Puls und Beat-Blitz fügen mit jedem Schlag der [Beat-Uhr](#modulation/tempo) eine kurze Bewegung hinzu.
+- Beat-Puls und Beat-Blitz fügen mit jedem Schlag der [Beat-Clock](#modulation/tempo) eine kurze Bewegung hinzu.
 - Deckkraft, Mischen und die Musikreaktion sind für jeden Effekt gleich und stehen nicht in den Tabellen.
 
 Alles in den Tabellen wurde aus dem Programmcode gelesen. Kein Effekt wurde mit einem ähnlichen Effekt eines anderen Programms verglichen, und das Aussehen der Effekte wurde nicht auf einer Grafikkarte geprüft.
@@ -3509,11 +3509,11 @@ Drei Ideen: Drehung mit einer Animation in Beats, Skalierung mit einer Reaktion 
 | Effekt | Was er tut | Werte |
 | --- | --- | --- |
 | Transform | Verschiebt, skaliert und dreht das Bild an dieser Stelle der Kette. | **Position X** und **Position Y** gehen von -200 % bis 200 % des Bildes, positives Y bewegt nach oben. **Skalierung** geht von 0,05 bis 8 (bei ausgeschalteter Skalierung koppeln gibt es Skalierung X und Skalierung Y). **Drehung**, **Drehung X** und **Drehung Y** gehen von -360 bis 360 Grad, X und Y mit Perspektive. **Anker X** und **Anker Y** (0 bis 1) legen den Punkt fest, um den gedreht und skaliert wird. Das sind Felder mit echten Werten, keine Regler von 0 bis 1. |
-| Slice Transform | Setzt das Bild an dieser Stelle der Kette in das Rechteck einer Slice einer Ausgabe. | **Slice** wählt die Slice, aufgeführt als Ausgabe 1 / Name der Slice. **Anpassung** ist Einpassen, Füllen, Strecken oder Originalgröße. Darunter stehen dieselben Felder wie bei Transform. |
+| Slice Transform | Setzt das Bild an dieser Stelle der Kette in das Rechteck eines Slices einer Ausgabe. | **Slice** wählt das Slice, aufgeführt als Ausgabe 1 / Name des Slices. **Anpassung** ist Einpassen, Füllen, Strecken oder Originalgröße. Darunter stehen dieselben Felder wie bei Transform. |
 | Smooth Transform | Der Transform-Effekt mit Verzögerung: Das Bild gleitet zu den Werten, statt zu springen. | **Gleiten** ist die Zeit, die das Bild für den halben Weg braucht, von 0 bis 4 Sekunden. Der Regler ist unten feiner: 0 folgt sofort, 0,25 ist eine Viertelsekunde, 0,5 ist 1 Sekunde und 1 sind 4 Sekunden. Darunter stehen dieselben Felder wie bei Transform. |
 
-- **Wirkt auf** legt fest, wohin Slice Transform das Bild setzt: in diese Slice, in mehrere Slices der Ausgabe (B lässt eine aus, S behält nur diese), über die ganze Ausgabe oder in eine Slice-Gruppe.
-- **Spiegeln** spiegelt das Bild in der Slice: links/rechts, oben/unten oder beides.
+- **Wirkt auf** legt fest, wohin Slice Transform das Bild setzt: in dieses Slice, in mehrere Slices der Ausgabe (B lässt eins aus, S behält nur dieses), über die ganze Ausgabe oder in eine Slice-Gruppe.
+- **Spiegeln** spiegelt das Bild im Slice: links/rechts, oben/unten oder beides.
 - **Modus** steht am Anfang auf Im Slice platzieren. Maske lässt das Bild, wo es ist, und zeigt es nur in den Slices, Invertierte Maske nur außerhalb.
 
 ## Strokes {#strokes-effect}
@@ -3962,11 +3962,11 @@ Es gehen nur 64-Bit-Effekte mit Stereo- oder Mono-Ton. Instrumente werden gelist
 
 ### Gut zu wissen {#clip-sound-notes}
 
-- Soll das Bild auf den Ton der Clips reagieren, wähl unter Steuert die Show Sound der Clips, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input).
+- Soll das Bild auf den Ton der Clips reagieren, wähl unter Steuert die Show Ton der Clips, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input).
 - Das Fenster warnt dich, wenn ein Audio-Eingang die Ausgabe abhört, auf der der Clip-Ton läuft, denn das kann rückkoppeln.
 - Der Mixer wird im Projekt gespeichert. Rückgängig nimmt Änderungen an den Effekt-Einstellungen zurück, nicht am Mixer.
 - Ist das Gerät einer Tonausgabe weg, etwa ein ausgeschaltetes Headset, öffnet sich die Ausgabe von selbst wieder, sobald es zurück ist. Das gilt auch für die weiteren Tonausgaben und den Cue-Ausgang.
-- Ein Offline-Render schreibt den Ton mit den Pegeln und Effekten der Show, aber ohne Audio-Plugins. Eine Aufnahme bekommt ihn, wenn Quelle der Aufnahme auf Sound der Clips steht, genau so, wie du ihn hörst.
+- Ein Offline-Render schreibt den Ton mit den Pegeln und Effekten der Show, aber ohne Audio-Plugins. Eine Aufnahme bekommt ihn, wenn Quelle der Aufnahme auf Ton der Clips steht, genau so, wie du ihn hörst.
 
 ## Weitere Tonausgaben und der Cue-Ausgang {#sound-outputs}
 
@@ -4303,7 +4303,7 @@ Keines der Werkzeuge unten ist nötig, und sind alle aus, sieht eine Show genaus
 
 Die Farbstufe, die HDR-Optionen und das lineare Licht sind Einstellungen des Programms. Ein Preset oder ein Show-Paket trägt sie nicht, eine Show, die du auf einen anderen Computer mitnimmst, sieht also so aus, wie die Einstellungen dieses Computers es sagen. Die Anzeige einer Ausgabe gehört zum Venue-Setup, siehe [Venue-Setups](#outputs/venues).
 
-> Hinweis: Damit zwei Projektoren zueinander passen, nimm die Farbregler der Ausgabe und der Slice, siehe [Kantenüberblendung und Farbe](#outputs/blending). Die Werkzeuge in diesem Kapitel tun das nicht.
+> Hinweis: Damit zwei Projektoren zueinander passen, nimm die Farbregler der Ausgabe und des Slices, siehe [Kantenüberblendung und Farbe](#outputs/blending). Die Werkzeuge in diesem Kapitel tun das nicht.
 
 ## Ein Look aus einer .cube-Datei {#color-lut}
 
@@ -4577,7 +4577,7 @@ Alles andere, etwa eine Datei oder eine Webseite, wird mit einer Meldung abgeleh
 | Ausgewogen | 1 s | 250 ms |
 | Weich | 2 s | 800 ms |
 
-Fällt der Stream zu weit zurück, springt NyrexVJ zum nächsten Keyframe und zählt einen Aufholsprung. Hört der Sender auf, bleibt das letzte Bild stehen, und der Eingang verbindet sich von selbst neu. Seine längere Seite darf bis zu 8192 Pixel haben, und er wird als 8-Bit-Video gezeigt.
+Fällt der Stream zu weit zurück, springt NyrexVJ zum nächsten Keyframe und zählt einen Aufholsprung. Hört der Sender auf, bleibt das letzte Bild stehen, und der Eingang verbindet sich von selbst neu. Das Bild eines Streams darf an der längeren Seite bis zu 8192 Pixel haben und wird als 8-Bit-Video gezeigt.
 
 ### Der Ton eines Streams {#stream-sound}
 
@@ -4675,7 +4675,7 @@ Die letzten vier stehen unter Erweitert. Die Einstellungen sind gesperrt, solang
 
 ### Ton {#network-sound}
 
-Wähl bei Ton Aus, Testton, einen deiner Eingänge, den Mix aller Eingänge oder den Sound der Clips. Der Stream trägt ihn als AAC in Stereo mit 48 kHz und 128 bis 320 kbit/s.
+Wähl bei Ton Aus, Testton, einen deiner Eingänge, den Mix aller Eingänge oder den Ton der Clips. Der Stream trägt ihn als AAC in Stereo mit 48 kHz und 128 bis 320 kbit/s.
 
 - Solange die Ausgabe läuft, zeigen zwei Balken den Pegel links und rechts. Nach drei Sekunden Stille steht darunter Kein Signal.
 - Ton-Versatz verschiebt den Ton gegen das Bild, von -2000 bis 2000 ms. Eine positive Zahl spielt ihn später. Das geht auch live.
@@ -4830,7 +4830,7 @@ Alle nehmen 30 Bilder pro Sekunde und eine konstante Bitrate. Das sind Vorschlä
 
 ### Der Ton, ohne Echo {#direct-sound}
 
-Wähl bei Ton den Eingang, auf dem die Musik ankommt, den Mix aller Eingänge oder den Sound der Clips. Testton schickt einen gleichmäßigen Ton, gut für den ersten Versuch.
+Wähl bei Ton den Eingang, auf dem die Musik ankommt, den Mix aller Eingänge oder den Ton der Clips. Testton schickt einen gleichmäßigen Ton, gut für den ersten Versuch.
 
 > Warnung: Schick nicht den ganzen Systemton, während VRChat auf demselben Computer läuft. Der Stream würde seinen eigenen Ton zurücksenden, und alle hören ein Echo. Nimm als Audioquelle [Nur den Ton eines Programms](#one-program-sound), zum Beispiel den Browser oder das DJ-Programm, oder den Eingang deines Interfaces.
 
@@ -4925,10 +4925,10 @@ Es gibt zwei Wege, die Flächen in NyrexVJ zu füllen:
 1. Öffne Ausgabe, Ausgänge und Mapping.... Bleib auf dem Reiter Ausgabe 1, hak Virtueller Screen an und stell 1920 x 1080 ein. Dann ist kein Fenster im Weg, und die Größe stimmt auf den Pixel.
 2. Klapp bei den Slices Hilfsbild und LED-Raster auf, such mit ... das Template aus und drück Verwenden. Der Plan liegt jetzt halb durchsichtig auf der Zeichenfläche unter Ecken und Verzerrung. Nur du siehst ihn, er wird nie gesendet.
 3. Hak unter Bildausschnitt Ganzes Fenster füllen an.
-4. Zieh für den ersten Bildschirm unter Bildausschnitt den Rahmen auf den Teil deines Bildes, den er zeigen soll, oder lass Ganzes Bild. Zieh dann die vier Ecken der Slice auf die Fläche des Templates. Kennst du die Fläche in Pixeln, tipp sie unter Ecken als Zahlen ein.
-5. Drück Slice hinzufügen für den nächsten Bildschirm und mach dasselbe. Bis zu 16 Slices gehen. Ab der zweiten kannst du jeder einen Namen geben, die erste heißt immer Slice 1.
+4. Zieh für den ersten Bildschirm unter Bildausschnitt den Rahmen auf den Teil deines Bildes, den er zeigen soll, oder lass Ganzes Bild. Zieh dann die vier Ecken des Slices auf die Fläche des Templates. Kennst du die Fläche in Pixeln, tipp sie unter Ecken als Zahlen ein.
+5. Drück Slice hinzufügen für den nächsten Bildschirm und mach dasselbe. Bis zu 16 Slices gehen. Ab dem zweiten kannst du jedem einen Namen geben, das erste heißt immer Slice 1.
 6. Soll ein Bildschirm nur eine Ebene zeigen, wähl diese Ebene im Abschnitt der Slices unter Bild von.
-7. Hak Testbild an. Jede Slice zeigt jetzt ihren Namen und ihre Größe, so siehst du in der Welt, welche Fläche zu welchem Bildschirm gehört.
+7. Hak Testbild an. Jedes Slice zeigt jetzt seinen Namen und seine Größe, so siehst du in der Welt, welche Fläche zu welchem Bildschirm gehört.
 8. Sende diese Ausgabe, siehe unten.
 9. Speicher die Arbeit: Tipp unter Venue-Setups den Namen der Welt ein und drück Speichern unter.
 
@@ -4959,10 +4959,10 @@ Die Transformation gehört zur Ebene, jeder Clip darauf landet also in derselben
 
 | Was du siehst | Was du tust |
 | --- | --- |
-| Eine dünne Linie vom Nachbarbild am Rand | Zieh die Slice ein oder zwei Pixel kleiner. Die Kompression des Streams mischt die Farben an der Grenze |
-| Das Bild auf einem Seitenbildschirm ist spiegelverkehrt | Manche Welten drehen die Fläche. Nimm für diese Slice Horizontal spiegeln |
+| Eine dünne Linie vom Nachbarbild am Rand | Zieh das Slice ein oder zwei Pixel kleiner. Die Kompression des Streams mischt die Farben an der Grenze |
+| Das Bild auf einem Seitenbildschirm ist spiegelverkehrt | Manche Welten drehen die Fläche. Nimm für dieses Slice Horizontal spiegeln |
 | Alles sitzt ein Stück neben der Fläche | OBS skaliert die Quelle. Nimm An Bildschirm anpassen und stell Basis- und Ausgabeauflösung auf 1920 x 1080 |
-| Das Licht spinnt, sobald das Bild hell wird | Eine Slice liegt über dem VRSL-Streifen, siehe [VRSL-Licht durch das Bild](#vrsl-light) |
+| Das Licht spinnt, sobald das Bild hell wird | Ein Slice liegt über dem VRSL-Streifen, siehe [VRSL-Licht durch das Bild](#vrsl-light) |
 | Die Welt zeigt das alte Bild ohne Flächen | OBS liest noch den Sender des Hauptbilds, oder in der Netzwerk-Ausgabe steht bei Bild von Komposition |
 
 # Projektor oder LED-Wand {#projector-led}
@@ -5005,7 +5005,7 @@ Ein LED-Prozessor ist für den PC ein Bildschirm. Die Wand zeigt davon oft nur e
 
 1. Schließ den Prozessor an, wähl ihn bei einer Ausgabe unter Bildschirm und drück Öffnen und dann Vollbild.
 2. Frag nach der Größe der Wand in Pixeln, zum Beispiel 1536 x 768. Gib deiner Show dieselbe Größe: Master, Auflösung, Eigene Größe.... Dann ist jeder Pixel deines Bildes eine Lampe, und nichts wird gestaucht.
-3. Hak unter Bildausschnitt Ganzes Fenster füllen an. Klapp dann unter Ecken und Verzerrung Ecken als Zahlen auf und tipp X 0, Y 0, Breite 1536 und Höhe 768 ein. Die Slice liegt jetzt genau in dieser Größe in der linken oberen Ecke. Neben den Zahlen steht die Größe des Fensters. Sie muss zur Auflösung des Prozessors passen.
+3. Hak unter Bildausschnitt Ganzes Fenster füllen an. Klapp dann unter Ecken und Verzerrung Ecken als Zahlen auf und tipp X 0, Y 0, Breite 1536 und Höhe 768 ein. Das Slice liegt jetzt genau in dieser Größe in der linken oberen Ecke. Neben den Zahlen steht die Größe des Fensters. Sie muss zur Auflösung des Prozessors passen.
 4. Hat die Wand mehrere Teile, drück für jeden Slice hinzufügen. Stell seinen Bildausschnitt mit der Maus ein, siehe [Genau arbeiten im Bildausschnitt](#outputs/slice-picture), und seinen Platz an der Wand mit Ecken als Zahlen.
 5. Hak Testbild an. Jeder Teil zeigt seinen Namen und seine Größe in Pixeln. Vergleich das mit dem Plan der Wand.
 6. Füllt die Wand die ganze Ausgabe, klapp Hilfsbild und LED-Raster auf und trag bei LED-Panels ein, wie viele quer und nach unten hängen. Dann siehst du im Editor ihre Grenzen.
@@ -5127,7 +5127,7 @@ Unter Windows laufen die Ausgaben auch weiter, während du das Fenster ziehst, s
 
 ## Testbild {#test-pattern}
 
-Testbild im Reiter einer Ausgabe zeigt statt des Bildes ein Raster mit Diagonalen, einen Kreis, ein Kreuz und einen Verlauf. Es wird mit den Slices, Ecken, der Verzerrung, den Masken und der Überblendung der Ausgabe gezeichnet, aber ohne die Farbe der Ausgabe. Jede Slice trägt ihren Namen und ihre Größe in Pixeln. Nimm es, um Projektoren auszurichten, bevor die Türen aufgehen. Die Option `--output-pattern` startet NyrexVJ mit eingeschaltetem Testbild, siehe [Die Befehlszeile](#cli). Sync-Balken sind ein zweites Testbild, siehe [Frame-Lock und Verzögerung](#outputs/frame-lock).
+Testbild im Reiter einer Ausgabe zeigt statt des Bildes ein Raster mit Diagonalen, einen Kreis, ein Kreuz und einen Verlauf. Es wird mit den Slices, Ecken, der Verzerrung, den Masken und der Überblendung der Ausgabe gezeichnet, aber ohne die Farbe der Ausgabe. Jedes Slice trägt seinen Namen und seine Größe in Pixeln. Nimm es, um Projektoren auszurichten, bevor die Türen aufgehen. Die Option `--output-pattern` startet NyrexVJ mit eingeschaltetem Testbild, siehe [Die Befehlszeile](#cli). Sync-Balken sind ein zweites Testbild, siehe [Frame-Lock und Verzögerung](#outputs/frame-lock).
 
 ## Wenn sich der Grafiktreiber zurücksetzt {#driver-reset}
 
@@ -5137,17 +5137,17 @@ Einstellungen, Leistung, Grafiktreiber hat die Option Grafiktreiber-Resets erken
 
 ## Slices und Bildausschnitt {#slices}
 
-Eine Slice zeigt einen Teil des Bildes in einem Teil der Ausgabe. Du brauchst Slices, wenn eine Ausgabe mehrere Flächen füttert oder wenn sich mehrere Projektoren ein Bild teilen. Eine Ausgabe hat bis zu 16.
+Ein Slice zeigt einen Teil des Bildes in einem Teil der Ausgabe. Du brauchst Slices, wenn eine Ausgabe mehrere Flächen füttert oder wenn sich mehrere Projektoren ein Bild teilen. Eine Ausgabe hat bis zu 16.
 
 1. Öffne den Reiter der Ausgabe unter Einstellungen, Ausgabe, Ausgabefenster und drück Slice hinzufügen. Duplizieren und Entfernen stehen daneben.
-2. Öffne Bildausschnitt. Du siehst das Bild, das die Slice nimmt, in seiner echten Form, mit einem Rahmen für jede Slice. Zieh den Rahmen auf den Teil, den du zeigen willst, und zieh an den orangen Quadraten, um seine Größe zu ändern.
-3. Öffne Ecken und Verzerrung. Die Zeichenfläche dort ist die Ausgabe, und eine neue Slice füllt sie ganz. Zieh ihre vier orangen Quadrate an den richtigen Platz. Die anderen Slices siehst du dort in Blau.
-4. Gib ihr einen Namen. Diese Slice anzeigen schaltet sie ein und aus.
+2. Öffne Bildausschnitt. Du siehst das Bild, das dieses Slice nimmt, in seiner echten Form, mit einem Rahmen für jedes Slice. Zieh den Rahmen auf den Teil, den du zeigen willst, und zieh an den orangen Quadraten, um seine Größe zu ändern.
+3. Öffne Ecken und Verzerrung. Die Zeichenfläche dort ist die Ausgabe, und ein neues Slice füllt sie ganz. Zieh seine vier orangen Quadrate an den richtigen Platz. Die anderen Slices siehst du dort in Blau.
+4. Gib ihm einen Namen. Dieses Slice anzeigen schaltet es ein und aus.
 
-- **Ganzes Fenster füllen** streckt das Bild über das Fenster. Ist es aus, behält das Bild seine Proportionen und bekommt schwarze Balken. Der Haken steht bei der ersten Slice und gilt für alle.
+- **Ganzes Fenster füllen** streckt das Bild über das Fenster. Ist es aus, behält das Bild seine Proportionen und bekommt schwarze Balken. Der Haken steht beim ersten Slice und gilt für alle.
 - **Horizontal spiegeln** und Vertikal spiegeln drehen es für Rückprojektion um.
-- Spätere Slices werden über frühere gezeichnet. Wo eine Slice eine Maske hat, scheint die darunter durch.
-- Die erste Slice bestimmt den Rahmen des Fensters. Entfernst du sie, wird die zweite zur ersten.
+- Spätere Slices werden über frühere gezeichnet. Wo ein Slice eine Maske hat, scheint das darunter durch.
+- Das erste Slice bestimmt den Rahmen des Fensters. Entfernst du es, wird das zweite zum ersten.
 - **Alles für diesen Ausgang zurücksetzen** entfernt alle zusätzlichen Slices, die Maske und die Farbe.
 
 ### Genau arbeiten im Bildausschnitt {#slice-picture}
@@ -5156,33 +5156,33 @@ Eine Slice zeigt einen Teil des Bildes in einem Teil der Ausgabe. Du brauchst Sl
 | --- | --- |
 | Mehrere Slices wählen | `Strg+Klick`, oder zieh einen Rahmen darum. `Strg+A` wählt alle |
 | Die Proportionen behalten | Halt `Umschalt`, während du an einer Ecke ziehst |
-| An der Kante einer anderen Slice ausrichten | Einrasten ist an: Kanten halten an anderen Slices und am Bild. Halt `Alt`, um frei zu setzen |
+| An der Kante eines anderen Slices ausrichten | Einrasten ist an: Kanten halten an anderen Slices und am Bild. Halt `Alt`, um frei zu setzen |
 | Um einzelne Pixel verschieben | Die Pfeiltasten, zehn Pixel mit `Umschalt` |
 | Genaue Werte eintippen | X, Y, Breite und Höhe unter der Ansicht sind Pixel. Die Regler darunter sind Prozent |
 | Slices kopieren | Kopieren und Einfügen, oder `Strg+C` und `Strg+V`, auch in eine andere Ausgabe. Wo derselbe Bereich schon benutzt wird, liegen die Kopien ein Stück weiter rechts unten |
 | Mehrere ausrichten | Ausrichten... bringt Kanten oder Mitten auf eine Linie. Gleiche Abstände verteilt sie gleichmäßig |
-| Gewählte Slices löschen | `Entf`. Eine Slice bleibt immer übrig |
+| Gewählte Slices löschen | `Entf`. Ein Slice bleibt immer übrig |
 | Näher herangehen | Das Mausrad zoomt, die mittlere Maustaste verschiebt die Ansicht, Alle anzeigen geht zurück |
 
-Solange eine Slice ein aufrechtes Rechteck ist, hat auch Ecken als Zahlen unter Ecken und Verzerrung X, Y, Breite und Höhe, in Pixeln der Ausgabe. Das ist der schnellste Weg für LED-Wände, deren Prozessor genaue Zahlen will. Öffne die Ausgabe vorher im Vollbild, denn die Zahlen gelten für die Größe ihres Fensters. Hak auch Ganzes Fenster füllen an. Ohne den Haken rutschen die Slices weg, sobald du den Bildausschnitt der ersten änderst.
+Solange ein Slice ein aufrechtes Rechteck ist, hat auch Ecken als Zahlen unter Ecken und Verzerrung X, Y, Breite und Höhe, in Pixeln der Ausgabe. Das ist der schnellste Weg für LED-Wände, deren Prozessor genaue Zahlen will. Öffne die Ausgabe vorher im Vollbild, denn die Zahlen gelten für die Größe ihres Fensters. Hak auch Ganzes Fenster füllen an. Ohne den Haken rutschen die Slices weg, sobald du den Bildausschnitt des ersten änderst.
 
-> Tipp: Schalt Testbild ein. Dann zeigt jede Slice ihren Namen und ihre Größe in Pixeln, und du siehst an der Wand, welches Panel zu welcher Slice gehört.
+> Tipp: Schalt Testbild ein. Dann zeigt jedes Slice seinen Namen und seine Größe in Pixeln, und du siehst an der Wand, welches Panel zu welchem Slice gehört.
 
-Ein Controller, eine Taste oder OSC schaltet eine Slice mit `output/1/slice/2` ein und aus.
+Ein Controller, eine Taste oder OSC schaltet ein Slice mit `output/1/slice/2` ein und aus.
 
 ## Mehr Werkzeuge im Ausgabe-Editor {#output-editor}
 
 | Werkzeug | Was es macht |
 | --- | --- |
 | Rückgängig, Wiederherstellen | Oben in den Ausgabe-Einstellungen, oder `Strg+Z` und `Strg+Y`, solange das Fenster vorne ist. Der Editor hat eine eigene Liste mit 64 Schritten |
-| Wiederholen (`Strg+D`) | Kopiert die Slice neben sich selbst, versetzt um ihre eigene Breite im Bild und auf der Ausgabe. Gut für eine Reihe gleicher Bildschirme |
-| Auf Ausgang verschieben... | Verschiebt die Slice samt Mapping auf eine andere Ausgabe |
-| Mitte, Links/rechts spiegeln, Oben/unten spiegeln | Setzen die Slice an ihren Platz auf der Ausgabe |
-| Eingang übernehmen | Gibt der Slice auf der Ausgabe denselben Platz und dieselbe Größe wie ihrem Bildausschnitt |
-| Nach links drehen, Nach rechts drehen | Drehen das Bild der Slice um 90 Grad, für einen hochkant stehenden Bildschirm |
+| Wiederholen (`Strg+D`) | Kopiert das Slice neben sich selbst, versetzt um seine eigene Breite im Bild und auf der Ausgabe. Gut für eine Reihe gleicher Bildschirme |
+| Auf Ausgang verschieben... | Verschiebt das Slice samt Mapping auf eine andere Ausgabe |
+| Mitte, Links/rechts spiegeln, Oben/unten spiegeln | Setzen das Slice an seinen Platz auf der Ausgabe |
+| Eingang übernehmen | Gibt dem Slice auf der Ausgabe denselben Platz und dieselbe Größe wie seinem Bildausschnitt |
+| Nach links drehen, Nach rechts drehen | Drehen das Bild des Slices um 90 Grad, für einen hochkant stehenden Bildschirm |
 | Pfeile | Ändern die Zeichenreihenfolge |
-| Slice-Gruppen | Neue Gruppe mit dem gewählten Slice legt eine Gruppe an. An und Aus schalten alle ihre Slices, Gleiche Farbe gibt ihnen die Farbe der gewählten Slice |
-| Bild von | Lässt eine Slice eine Ebene, eine Gruppe, die Vorschau oder das Bild einer anderen Ausgabe zeigen statt der Komposition |
+| Slice-Gruppen | Neue Gruppe mit dem gewählten Slice legt eine Gruppe an. An und Aus schalten alle ihre Slices, Gleiche Farbe gibt ihnen die Farbe des gewählten Slices |
+| Bild von | Lässt ein Slice eine Ebene, eine Gruppe, die Vorschau oder das Bild einer anderen Ausgabe zeigen statt der Komposition |
 | Ganzes Bild, Linke Hälfte, Rechte Hälfte, Obere Hälfte, Untere Hälfte | Setzen den Bildausschnitt mit einem Klick |
 | Drehung | Dreht den Bildausschnitt um seine Mitte, für Bildschirme, die schräg hängen |
 | Slice-Raster | Spalten, Zeilen und Slice-Raster erstellen ersetzen alle Slices durch ein Raster gleich großer |
@@ -5193,9 +5193,9 @@ Jedes Zahlenfeld rechnet auch, zum Beispiel `1920/3`.
 
 ## Polygon-Slices und virtuelle Screens {#polygon-slices}
 
-**Polygon-Slice** ist eine Slice mit bis zu 32 Punkten. Leg die Slice zuerst mit ihren Ecken an ihren Platz und drück dann Dreieck, Fünfeck, Sechseck, Stern oder Kreis, die Form füllt genau diese Fläche. In der Liste darunter hat jeder Punkt seinen Platz im Bild und seinen Platz auf der Ausgabe, als Zahlen von 0 bis 1, von oben links gezählt. Zieh an einer Zahl, oder klick doppelt darauf und tipp sie ein. Punkt hinzufügen macht einen neuen, das x am Anfang der Zeile nimmt einen weg.
+**Polygon-Slice** ist ein Slice mit bis zu 32 Punkten. Leg das Slice zuerst mit seinen Ecken an seinen Platz und drück dann Dreieck, Fünfeck, Sechseck, Stern oder Kreis, die Form füllt genau diese Fläche. In der Liste darunter hat jeder Punkt seinen Platz im Bild und seinen Platz auf der Ausgabe, als Zahlen von 0 bis 1, von oben links gezählt. Zieh an einer Zahl, oder klick doppelt darauf und tipp sie ein. Punkt hinzufügen macht einen neuen, das x am Anfang der Zeile nimmt einen weg.
 
-Die ganze Form ziehst du unter Bildausschnitt an ihren Platz im Bild. Ausgang wie Eingang setzt dann alle Punkte auf der Ausgabe an dieselbe Stelle, und Zurück zum Rechteck macht wieder eine normale Slice daraus. Verzerrung und Kantenüberblendung gehen bei Polygon-Slices nicht, Weiche Kante schon.
+Die ganze Form ziehst du unter Bildausschnitt an ihren Platz im Bild. Ausgang wie Eingang setzt dann alle Punkte auf der Ausgabe an dieselbe Stelle, und Zurück zum Rechteck macht wieder ein normales Slice daraus. Verzerrung und Kantenüberblendung gehen bei Polygon-Slices nicht, Weiche Kante schon.
 
 ### Virtuelle Screens {#virtual-screens}
 
@@ -5231,18 +5231,18 @@ Ecken zurücksetzen und Verzerrung zurücksetzen gehen zurück zum einfachen Rec
 
 ### Eine Form ausschneiden {#mask-shape}
 
-Eine Maske schneidet eine Slice auf eine Form zu, zum Beispiel um einen Pfeiler oder ein Bühnenbild herum. Sie liegt im Raum der Ausgabe, bleibt also, wo sie ist, wenn das Bild wechselt.
+Eine Maske schneidet ein Slice auf eine Form zu, zum Beispiel um einen Pfeiler oder ein Bühnenbild herum. Sie liegt im Raum der Ausgabe, bleibt also, wo sie ist, wenn das Bild wechselt.
 
 | Art | So geht es |
 | --- | --- |
 | Polygon | Schalt Maske verwenden ein und wähl Maske über der Zeichenfläche. Rechteck, Ellipse, Dreieck und Sechseck sind gute Anfänge. Zieh an den grünen Punkten, Doppelklick setzt einen dazu, Rechtsklick nimmt einen weg. Zieh einen Rahmen, um mehrere zusammen zu bewegen. Bis zu 32 Punkte |
 | Gekrümmte Kanten | Kanten glätten macht aus den Ecken Kurven mit je zwei blauen Griffen. Mit Alt bewegst du einen Griff allein. Gerade Kanten geht zurück |
 | Freihand | Drück, zeichne um die Fläche herum und lass los. Der Strich wird eine normale Maske, die du bearbeiten kannst |
-| Bild | Such mit ... die Bilddatei aus und drück Bild verwenden. PNG, JPG, BMP, TGA und SVG gehen, bis 8192 Pixel und 16 MB. Weiße oder deckende Teile zeigen die Slice |
+| Bild | Such mit ... die Bilddatei aus und drück Bild verwenden. PNG, JPG, BMP, TGA und SVG gehen, bis 8192 Pixel und 16 MB. Weiße oder deckende Teile zeigen das Slice |
 
 - **Weiche Kante** verwischt den Rand um bis zu 25 Prozent der Bildhöhe, **Invertieren** versteckt das Innere statt des Äußeren.
-- **Maske hinzufügen** legt eine weitere Maske für die Slice an. Du bearbeitest immer Maske Nummer 1, und **Nächster** tauscht sie mit der nächsten. Alle Masken schneiden die Slice gemeinsam aus, eine umgekehrte Maske macht also ein Loch. **Diese Maske entfernen** nimmt eine weg.
-- NyrexVJ kopiert ein Maskenbild in seinen eigenen Ordner. Fehlt es später, bleibt die Slice versteckt, und die Seite sagt, warum. Bild neu laden versucht es noch einmal.
+- **Maske hinzufügen** legt eine weitere Maske für das Slice an. Du bearbeitest immer Maske Nummer 1, und **Nächster** tauscht sie mit der nächsten. Alle Masken schneiden das Slice gemeinsam aus, eine umgekehrte Maske macht also ein Loch. **Diese Maske entfernen** nimmt eine weg.
+- NyrexVJ kopiert ein Maskenbild in seinen eigenen Ordner. Fehlt es später, bleibt das Slice versteckt, und die Seite sagt, warum. Bild neu laden versucht es noch einmal.
 
 ## Kantenüberblendung und Farbe {#blending}
 
@@ -5255,11 +5255,11 @@ Wo sich zwei Projektoren überlappen, leuchten beide. Die Kantenüberblendung bl
 3. Schau dir ein graues Bild an. Ist die Überlappung heller oder dunkler als der Rest, ändere Verlauf und Gamma. 2,2 passt zu den meisten Projektoren. Luminanz und Gamma R/G/B sind für die Feinarbeit.
 4. Heb den Schwarzwert, wenn ein schwarzes Bild in der Überlappung heller aussieht als daneben.
 
-Weiche Kante blendet das Bild zum Umriss einer Slice jeder Form aus, auch bei Polygonen und Kreisen.
+Weiche Kante blendet das Bild zum Umriss eines Slices jeder Form aus, auch bei Polygonen und Kreisen.
 
 ### Die Farben angleichen {#blending-colour}
 
-Jede Slice hat ihre eigene Farbkorrektur, und die ganze Ausgabe auch. Damit gleichst du Projektoren unterschiedlichen Alters an.
+Jedes Slice hat seine eigene Farbkorrektur, und die ganze Ausgabe auch. Damit gleichst du Projektoren unterschiedlichen Alters an.
 
 | Regler | Bereich |
 | --- | --- |
@@ -5269,7 +5269,7 @@ Jede Slice hat ihre eigene Farbkorrektur, und die ganze Ausgabe auch. Damit glei
 | Gamma | 0,4 bis 2,5 |
 | Schwarzanhebung | 0 bis 30 % |
 
-Farbe dieser Slice wirkt zuerst, dann Farbe dieses Ausgangs, die beiden addieren sich also. Auf dem Testbild siehst du keine von beiden. Farbe zurücksetzen geht zurück. Anzeige dieses Ausgangs sagt NyrexVJ, was der Projektor erwartet, siehe [Die Anzeige einer Ausgabe](#color/color-display).
+Farbe dieses Slices wirkt zuerst, dann Farbe dieses Ausgangs, die beiden addieren sich also. Auf dem Testbild siehst du keine von beiden. Farbe zurücksetzen geht zurück. Anzeige dieses Ausgangs sagt NyrexVJ, was der Projektor erwartet, siehe [Die Anzeige einer Ausgabe](#color/color-display).
 
 ## Mehrere Projektoren auf einmal {#arrange}
 
@@ -5286,7 +5286,7 @@ Ecken, Verzerrung, Helligkeit, Masken, Schwarzwert und Farben, die du vorher ein
 
 Ecken und Verzerrung passen ein Bild auf einen flachen Bildschirm an. 3D-Mapping ist für einen Raum mit echten Dingen darin, etwa einer Wand, einem Pfeiler oder einem Quader: Du sagst NyrexVJ, wo der Projektor steht und wo die Flächen sind, und das Bild wird mit der richtigen Perspektive darauf gezeichnet. Es ist aus, bis du es einschaltest, es gilt pro Slice, und die anderen Slices und Ausgaben bleiben flach, ein Venue kann also beides mischen.
 
-Öffne Einstellungen, Ausgabe, wähl die Ausgabe und such den Block 3D-Mapping. Hak 3D-Mapping für diese Slice verwenden an. NyrexVJ beginnt mit einem Projektor und einer Wand davor. Solange es an ist, werden die Ecken und die Verzerrung dieser Slice nicht benutzt; die Maske, die Kantenüberblendung und die Farbe gelten weiter.
+Öffne Einstellungen, Ausgabe, wähl die Ausgabe und such den Block 3D-Mapping. Hak 3D-Mapping für dieses Slice verwenden an. NyrexVJ beginnt mit einem Projektor und einer Wand davor. Solange es an ist, werden die Ecken und die Verzerrung dieses Slices nicht benutzt; die Maske, die Kantenüberblendung und die Farbe gelten weiter.
 
 ### Den Raum beschreiben {#spatial-room}
 
@@ -5596,7 +5596,7 @@ Ein Bild mit einer anderen Form bekommt schwarze Balken. Verzerrt wird es nie. �
 
 ## Ton {#record-sound}
 
-Hak Ton aufnehmen an. Der Ton ist in Stereo und kommt aus der Audioquelle unter Einstellungen, Audio oder aus dem Eingang, den du als Quelle der Aufnahme wählst, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input). Dort kannst du auch Mix aller Eingänge oder Sound der Clips wählen.
+Hak Ton aufnehmen an. Der Ton ist in Stereo und kommt aus der Audioquelle unter Einstellungen, Audio oder aus dem Eingang, den du als Quelle der Aufnahme wählst, siehe [Mehrere Eingänge und ein Mix](#audio/multi-input). Dort kannst du auch Mix aller Eingänge oder Ton der Clips wählen.
 
 - Ist deine Audioquelle [Nur den Ton eines Programms](#one-program-sound), ist nur dieses Programm in der Datei. Stimmen aus dem Voicechat bleiben draußen.
 - Das Demo-Signal wird nicht aufgenommen. Ohne echte Quelle hat die Datei keine Tonspur, und die Seite sagt es.
@@ -5644,7 +5644,7 @@ Eine Aufnahme hält die Show fest, während sie läuft. Ein Offline-Render rechn
 
 1. Öffne Ausgabe, Offline-Render... und hak Offline-Rendern erlauben an.
 2. Wähl auf dem Reiter Neuer Job den Namen, das Format, die Größe, die Bildrate, die Qualität sowie Start und Länge in Sekunden.
-3. Wähl die Audioquelle. Sie bewegt die Reaktionen: eine WAV-Datei, die zugleich der Ton des Videos wird, Sound der Clips, das Demo-Signal oder Stille.
+3. Wähl die Audioquelle. Sie bewegt die Reaktionen: eine WAV-Datei, die zugleich der Ton des Videos wird, Ton der Clips, das Demo-Signal oder Stille.
 4. Wähl die Optionen aus der Tabelle unten. Lass Clip-Ton an, wenn deine Videos Ton haben.
 5. Drück Zur Warteschlange hinzufügen. Der Job behält eine Kopie der Show, wie sie jetzt ist, du kannst also weiterarbeiten.
 6. Öffne den Reiter Warteschlange. Hak Die Warteschlange Job für Job abarbeiten an, oder starte einen einzelnen Job. Nach jedem Programmstart ist der Haken wieder aus.
@@ -5673,9 +5673,9 @@ Beginnt ein Job mitten in der Show und liegen davor Cues oder Spalten, spielt Ny
 
 1. Hak einmal unter Ausgabe, Offline-Render... Offline-Rendern erlauben an.
 2. Klick mit rechts auf eine Zelle mit einem Clip und wähl Diesen Clip als Videodatei rendern....
-3. Das Fenster Offline-Render öffnet sich auf dem Reiter Warteschlange. Starte den Auftrag dort wie jeden anderen.
+3. Das Fenster Offline-Render öffnet sich auf dem Reiter Warteschlange. Starte den Job dort wie jeden anderen.
 
-Der Auftrag rendert nur diesen Clip mit den Effekten seiner Ebene auf einer sonst leeren Komposition.
+Der Job rendert nur diesen Clip mit den Effekten seiner Ebene auf einer sonst leeren Komposition.
 
 - Die Länge ist die Länge des Clips geteilt durch sein Tempo, höchstens eine Stunde. Ein Clip ohne feste Länge, etwa ein Shader oder ein Text, rendert 10 Sekunden.
 - Format, Größe, Bildrate und Ordner kommen aus dem Fenster Offline-Render, so wie sie dort eingestellt sind.
@@ -5803,7 +5803,7 @@ Ausgabe 2, die Vorschau und jede Aufnahme der Komposition bleiben frei vom Strei
 | Kanäle am Ende von Universum 3 sind tot | VRSL kann die Kanäle 497 bis 512 von Universum 3 nicht lesen | Leg diese Lampen auf kleinere Kanäle |
 | Die Universen sind durcheinander | Neun Universen in Rot, Grün und Blau ist an, und die Welt liest Grau, oder umgekehrt | Stell beide auf denselben Modus |
 | Das Licht flackert ohne Musik | Der Stream ist zu stark komprimiert, oder der Streifen wurde skaliert | Mehr Bitrate, Basis- und Ausgabeauflösung auf 1920 x 1080 |
-| Das Licht springt, wenn sich das Bild schnell ändert | Eine Slice oder eine andere Quelle liegt über dem Streifen, oder der Player der Welt glättet das Bild | Halt den Rand frei. Schau in die Einstellungen des Players |
+| Das Licht springt, wenn sich das Bild schnell ändert | Ein Slice oder eine andere Quelle liegt über dem Streifen, oder der Player der Welt glättet das Bild | Halt den Rand frei. Schau in die Einstellungen des Players |
 | Der Streifen fehlt in OBS | Spout sendet eine Ebene statt des Masters | Öffne Ausgabe, Video-Routing... und stell Spout auf Master |
 | Lampen bleiben nach der Show an | Im Player steht noch das letzte Bild | Drück Licht-Blackout, bevor du den Stream beendest, und warte ein paar Sekunden |
 
@@ -6390,7 +6390,7 @@ In der Tabelle ist L die Ebene von 1 bis 16, C die Spalte von 1 bis 32, S der Ef
 | `column/C`, `column/C/stop`, `column/next`, `column/previous`, `column/random` | Auslöser | Eine Spalte starten oder stoppen, durch die Spalten gehen, eine zufällige gefüllte Spalte starten |
 | `transport/play` | an / aus | Abspielen oder pausieren |
 | `tempo/halve`, `tempo/double` | Auslöser | Halbes und doppeltes Tempo, nur wenn das Ergebnis zwischen 40 und 240 BPM bleibt |
-| `tempo/nudge-down`, `tempo/nudge-up` | an / aus | Die Beat-Uhr läuft langsamer oder schneller, solange du hältst, höchstens 10 Sekunden |
+| `tempo/nudge-down`, `tempo/nudge-up` | an / aus | Die Beat-Clock läuft langsamer oder schneller, solange du hältst, höchstens 10 Sekunden |
 | `layer/L/opacity`, `speed`, `scale`, `hue`, `saturation`, `brightness`, `contrast`, `mix`, `transition-time` | Wert | Einstellungen einer Ebene |
 | `layer/L/transform/` mit `x`, `y`, `scale`, `scale-x`, `scale-y`, `rotation`, `rotation-x`, `rotation-y` | Wert | Position, Größe und Drehung der Ebene. Die Mitte eines Reglers ist die normale Lage, siehe [Mit einem Controller bewegen](#layers/transform-live) |
 | `layer/L/clip-transform/`, `group/G/transform/`, `master/transform/` mit denselben Namen | Wert | Dasselbe für den Clip, der gerade läuft, für eine Gruppe und für das ganze Bild |
@@ -6411,7 +6411,7 @@ In der Tabelle ist L die Ebene von 1 bis 16, C die Spalte von 1 bis 32, S der Ef
 | `output/freeze` | an / aus | Das [Standbild](#master/still-picture) auf allen Wegen nach außen, dahinter läuft die Show weiter |
 | `output/1/freeze` bis `output/4/freeze` | an / aus | Ein Standbild nur auf einem Ausgang |
 | `output/emergency` | an / aus | Das [Notfallbild](#master/emergency-picture) |
-| `output/1/slice/1` bis `output/4/slice/16` | an / aus | Eine [Slice](#outputs/slices) einer Ausgabe |
+| `output/1/slice/1` bis `output/4/slice/16` | an / aus | Ein [Slice](#outputs/slices) einer Ausgabe |
 | `venue/1` und so weiter | Auslöser | Lädt ein [Venue-Setup](#outputs/venues), in der Reihenfolge der Liste gezählt |
 | `look/1` bis `look/64`, `look/next`, `look/previous` | Auslöser | Geht zu einem [Look](#show-tools/looks) |
 | `look/blend` | Wert | Der Fader zwischen zwei Looks |
@@ -6442,7 +6442,7 @@ MIDI funktioniert unter Windows, Linux und macOS.
 | Regler oder Fader (CC) | Bewegt einen Wert über seinen ganzen Bereich |
 | Taste oder Pad (Note) | Löst etwas aus oder schaltet es ein, solange du sie hältst. Bei einem Wert bestimmt deine Anschlagstärke den Wert |
 
-Jede Zeile zeigt, was sie gehört hat, zum Beispiel `CC 7  ch 1`. Bereich legt fest, welchen Teil der Steuerung der Regler bewegt, zum Beispiel 0 bis 60 Prozent der Deckkraft. Invertieren dreht einen Fader um, Lernen gibt der Zeile einen neuen Regler, und Entfernen löscht sie. Ein Regler kann mehrere Steuerungen bewegen, wenn du ihn mehrmals zuordnest. Die Zuordnungen stehen in `controls.json` im Datenordner. MIDI-Clock ist keine Zuordnung, sie geht an die Beat-Uhr, siehe [MIDI-Clock](#sync/midi-clock).
+Jede Zeile zeigt, was sie gehört hat, zum Beispiel `CC 7  ch 1`. Bereich legt fest, welchen Teil der Steuerung der Regler bewegt, zum Beispiel 0 bis 60 Prozent der Deckkraft. Invertieren dreht einen Fader um, Lernen gibt der Zeile einen neuen Regler, und Entfernen löscht sie. Ein Regler kann mehrere Steuerungen bewegen, wenn du ihn mehrmals zuordnest. Die Zuordnungen stehen in `controls.json` im Datenordner. MIDI-Clock ist keine Zuordnung, sie geht an die Beat-Clock, siehe [MIDI-Clock](#sync/midi-clock).
 
 > Tipp: Leg den Blackout-Schalter zuerst auf ein großes Pad. Ihn willst du am dringendsten, wenn etwas schiefgeht.
 
@@ -7266,9 +7266,9 @@ Sync hält NyrexVJ im Takt mit etwas anderem: mit dem DJ-Programm, den Playern i
 | Mit Freunden an einer Show arbeiten | [Zusammenarbeit](#sync/sync-collab) |
 | Clips zu festen Zeiten eines Timecodes | [Die Cue-Liste](#sync/cues) |
 
-## Eine Beat-Uhr {#sync-clock}
+## Eine Beat-Clock {#sync-clock}
 
-Eine einzige Beat-Uhr treibt alles an, was dem Beat folgt. Unter Einstellungen, Sync wählst du, woher sie ihren Beat bekommt.
+Eine einzige Beat-Clock treibt alles an, was dem Beat folgt. Unter Einstellungen, Sync wählst du, woher sie ihren Beat bekommt.
 
 1. Öffne Einstellungen, Sync. Lass die Clock-Quelle auf Automatisch, oder wähl eine feste Quelle.
 2. Schau auf den Zustand. Eingerastet heißt, dass die Uhr mit der Quelle läuft.
@@ -7309,7 +7309,7 @@ Automatisch geht diese Tabelle von oben nach unten durch und nimmt die erste Que
 
 ## Timecode {#timecode}
 
-Ein Timecode ist eine Uhr, die mit der Show läuft, zum Beispiel aus einem Player oder einer DAW. Er bewegt die Beat-Uhr, die Cue-Liste, die Show-Zeitleiste und die beiden Quellen TC-Sekunde und TC-Minute.
+Ein Timecode ist eine Uhr, die mit der Show läuft, zum Beispiel aus einem Player oder einer DAW. Er bewegt die Beat-Clock, die Cue-Liste, die Show-Zeitleiste und die beiden Quellen TC-Sekunde und TC-Minute.
 
 | Art | Wie er ankommt |
 | --- | --- |
@@ -7361,7 +7361,7 @@ Ableton Link hält Tempo und Beat zwischen Programmen im selben Netzwerk im Takt
 | Schläge pro Takt | Die Länge des Takts in der Sitzung. Stell dieselbe Zahl ein wie im anderen Programm, meist 4 |
 | Mein Tempo an Link senden | Teilt dein Tempo, wenn du es änderst. Anfangs aus. Für einen PC, der das Tempo vorgibt, nimm eine feste Clock-Quelle, nicht Automatisch |
 | Play und Pause teilen | Verbindet Abspielen und Pause mit Start und Stopp der anderen Programme. Anfangs aus |
-| Halbes und doppeltes Tempo | Die Beat-Uhr läuft von 40 bis 240 BPM. Automatisch folgt einer langsameren oder schnelleren Sitzung mit doppeltem oder halbem Tempo. Halbes Tempo und Doppeltes Tempo tun das immer, zum Beispiel 174 BPM mit 87. Aus übergeht so eine Sitzung |
+| Halbes und doppeltes Tempo | Die Beat-Clock läuft von 40 bis 240 BPM. Automatisch folgt einer langsameren oder schnelleren Sitzung mit doppeltem oder halbem Tempo. Halbes Tempo und Doppeltes Tempo tun das immer, zum Beispiel 174 BPM mit 87. Aus übergeht so eine Sitzung |
 
 Die Seite zeigt, ob die Uhr folgt (Eingerastet), das Tempo der Sitzung und wie viele Programme verbunden sind.
 
@@ -7424,7 +7424,7 @@ Mixxx-Diagnose zeigt die Nachrichten und Zeiten, und Diagnose kopieren kopiert s
 
 ## Plugin-Sync {#plugin-sync}
 
-Ein Plugin der Kategorie sync.provider kann der Beat-Uhr Tempo, Beat-Position und Abspielzustand eines anderen Programms oder Geräts geben. So arbeitet auch die Link-Brücke.
+Ein Plugin der Kategorie sync.provider kann der Beat-Clock Tempo, Beat-Position und Abspielzustand eines anderen Programms oder Geräts geben. So arbeitet auch die Link-Brücke.
 
 1. Schalt das Plugin unter Einstellungen, Plugins ein, siehe [Plugins](#plugins).
 2. Wähl seine Quelle unter Einstellungen, Sync, Plugin-Sync, bei Sync-Anbieter.
@@ -8439,8 +8439,8 @@ Der Ausgabe-Editor hat ein paar Helfer für genaues Arbeiten:
 - Punkte rasten an einem Raster und an anderen Slices ein.
 - Zieh einen Rahmen um mehrere Maskenpunkte, beweg sie mit den Pfeiltasten und entferne sie mit Entf.
 - Ecken aus dem Eingabebereich und Eingabebereich aus den Ecken übertragen eine Form auf die andere.
-- Schwarzer Hintergrund lässt eine Slice verdecken, was unter ihr liegt, auch wo ihr Bild durchsichtig ist.
-- Ist Key versteckt die Slice und nimmt ihr Bild als Maske für die Slices darunter.
+- Schwarzer Hintergrund lässt ein Slice verdecken, was unter ihm liegt, auch wo sein Bild durchsichtig ist.
+- Ist Key versteckt das Slice und nimmt sein Bild als Maske für die Slices darunter.
 
 Die Grundlagen stehen unter [Slices und Bildausschnitt](#outputs/slices).
 
@@ -10734,7 +10734,7 @@ Das Fenster Ausgabe in NyrexVJ zeigt ein Bild, aber der Projektor, der zweite Bi
 
 | Was du siehst | Wahrscheinliche Ursache | Was du tust |
 | --- | --- | --- |
-| Das Ausgabefenster ist schwarz | Eine Slice versteckt alles: Diese Slice anzeigen ist aus, oder ein Maskenbild fehlt | Einstellungen, Ausgabe: Schau dir die Slices an. Alles für diesen Ausgang zurücksetzen hilft, wenn du kein Mapping zu verlieren hast |
+| Das Ausgabefenster ist schwarz | Ein Slice versteckt alles: Dieses Slice anzeigen ist aus, oder ein Maskenbild fehlt | Einstellungen, Ausgabe: Schau dir die Slices an. Alles für diesen Ausgang zurücksetzen hilft, wenn du kein Mapping zu verlieren hast |
 | Das Ausgabefenster zeigt ein Gitter | Testbild ist an | Haken wegnehmen |
 | Das Ausgabefenster steht | Einfrieren ist für diese Ausgabe an | Haken wegnehmen |
 | Alles, was das Publikum sieht, steht, und im Fenster Ausgabe steht Noch nicht zu sehen | Das [Standbild](#master/still-picture) ist an | Drück `Strg+Umschalt+F` |
@@ -10855,9 +10855,9 @@ Mit Version 0.137 sind ein paar Dinge umgezogen, und ein Klick tut an manchen St
 | Ein Preset, das du gelöscht hast, liegt noch auf der Festplatte | Es wartet im [Papierkorb](#presets/preset-trash) des Reiters Presets, und du kannst es zurückholen |
 | Eine Taste ohne `Strg` tut nichts an der Show | Ein Editor ist vorn, zum Beispiel die Zeitleiste oder der Clip Creator. So startest du beim Bauen nichts aus Versehen, siehe [Sicher während der Show](#interface/live-safety) |
 | Vor dem Schließen der Ausgaben oder dem Löschen kommt eine Frage | Ein falscher Klick macht die Leinwand nicht mehr dunkel. Mit `Enter` sagst du Ja, mit `Esc` Nein |
-| Beim Laden einer Show steht kurz das alte Bild | Es bleibt, bis die ersten Clips der neuen Show bereit sind, dann läuft der Übergang. Der Schalter heißt Eine Show mit Übergang laden, siehe [Einstellungen, Ausgabe](#settings) |
+| Beim Laden einer Show steht kurz das alte Bild | Es bleibt, bis die ersten Clips der neuen Show bereit sind, dann läuft der Übergang. Der Schalter heißt Eine Show mit Übergang laden, siehe [Einstellungen, Ausgabe](#settings/settings-output) |
 | Ein neuer Strobe blitzt langsamer, als seine Rate sagt | Alle Strobes zusammen blitzen höchstens dreimal pro Sekunde, siehe [Blitzlicht](#effects/strobe). Der Effekt Strobe in alten Shows behält sein Tempo |
-| Die Visuals schlagen mit Voicemeeter oder einem 7.1-Headset stärker aus | Geräte mit mehr als zwei Kanälen werden unter Windows jetzt lauter gehört. Dreh die Verstärkung zurück, wenn du sie früher hochgedreht hast, siehe [Automatische Verstärkung](#audio/analysis-gain) |
+| Die Visuals schlagen mit Voicemeeter oder einem 7.1-Headset stärker aus | Unter Windows hört NyrexVJ Geräte mit mehr als zwei Kanälen jetzt lauter. Dreh die Verstärkung zurück, wenn du sie früher hochgedreht hast, siehe [Automatische Verstärkung](#audio/analysis-gain) |
 | Eine Taste oder ein Cue für ein Deck tut nichts, und eine Meldung sagt Das Deck fehlt | Dieses Deck gibt es nicht mehr. Früher kam dann ein leeres Deck auf die Leinwand |
 | Der Laser bleibt nach einem Not-Aus aus | Er wartet, bis ihn jemand wieder scharf schaltet, siehe [Nach einem Not-Aus](#stage/laser-stop) |
 | Der Reserve-PC sendet kein Licht | Er schweigt, solange er wartet, und beginnt in dem Moment, in dem er übernimmt, siehe [Hot-Standby](#sync/sync-failover) |
@@ -12252,7 +12252,7 @@ Schick diese Dateien nie jemandem. Sie stecken in keinem Paket.
 | `ffmpeg` | FFmpeg, wenn NyrexVJ es eingerichtet hat |
 | `cache`, `thumbnails` | HAP-Kopien umgewandelter Videos, kleine Bilder der Clips. Lassen sich neu erzeugen |
 | `models/person`, `models/depth` | Die KI-Modelle, nur wenn du sie geladen hast |
-| `offline_queue.json` | Die Warteschlange der Render-Aufträge |
+| `offline_queue.json` | Die Warteschlange der Render-Jobs |
 | `show_backups`, `package_backups` | Deine Dateien, die ein Import ersetzt hat |
 | `packages` | Ein Eintrag für jedes installierte Community-Paket |
 

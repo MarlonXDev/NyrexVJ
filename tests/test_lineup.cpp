@@ -16,6 +16,7 @@
 #include "core/signal_guard.hpp"
 #include "core/show_workflow.hpp"
 #include "core/text_tokens.hpp"
+#include "core/visible_layers.hpp"
 
 #include <algorithm>
 #include <array>
@@ -350,6 +351,8 @@ void testRecordingNames() {
     CHECK(recordNameFromPattern("{unknown}", parts, "mp4") == "{unknown}.mp4");
     parts.dj = "con";
     CHECK(recordNameFromPattern("{dj}", parts, "mp4") == "_con.mp4");
+    parts.dj = "AUX -";
+    CHECK(recordNameFromPattern("{dj}", parts, "mp4") == "_AUX.mp4");
     std::string wide;
     for (int i = 0; i < 100; ++i) {
         wide += "\xE3\x81\x82";
@@ -463,6 +466,56 @@ void testUndoOfThePreparedDeck() {
     comp->lineupNow.playing = comp->lineup.entries[0].id;
     history.checkpoint(*comp);
     CHECK(history.undoCount() == 2);
+}
+
+void testUndoOfThePreparedDeckStaysInItsShow() {
+    auto comp = std::make_unique<Composition>();
+    comp->deckUsed[1] = true;
+    comp->layers[0].cells[0] = 1;
+    restartShapeOrder(comp->order);
+    const std::uint32_t before = comp->order.epoch;
+    EditHistory history;
+    history.reset(*comp);
+    auto next = std::make_unique<Composition>();
+    next->deckUsed[1] = true;
+    next->layers[0].cells[0] = 5;
+    next->layers[0].activeColumn = 0;
+    next->decks[1].layers[0].cells[0] = 6;
+    restartShapeOrder(next->order);
+    const std::uint32_t loaded = next->order.epoch;
+    *comp = *next;
+    history.checkpoint(*comp);
+
+    const auto edit = [&](const auto& change) {
+        const EditHistory::Transaction batch(history, *comp);
+        change();
+    };
+    DeckView view;
+    CHECK(openDeckView(*comp, 1, view));
+    edit([&]() { comp->layers[0].opacity = 0.4f; });
+    edit([&]() { insertColumn(*comp, 0); });
+    CHECK(comp->layers[0].cells[1] == 6);
+    CHECK(history.undo(*comp, 100, 1) && comp->layers[0].cells[0] == 6);
+    CHECK(history.undo(*comp, 100, 1) && comp->layers[0].opacity == 1.0f);
+    CHECK(!history.undo(*comp, 100, 1) && comp->order.epoch == loaded);
+    CHECK(history.redo(*comp, 100, 1) && history.redo(*comp, 100, 1) && comp->layers[0].cells[1] == 6);
+    closeDeckView(*comp, view);
+    CHECK(comp->layers[0].cells[1] == 5 && comp->layers[0].activeColumn == 1);
+
+    comp->layers[0].setCell(3, 9);
+    history.checkpoint(*comp);
+    CHECK(openDeckView(*comp, 1, view));
+    CHECK(!history.undo(*comp, 100, 1) && comp->layers[0].cells[1] == 6);
+    closeDeckView(*comp, view);
+    CHECK(comp->layers[0].cells[1] == 5 && comp->layers[0].cells[3] == 9);
+    CHECK(history.undo(*comp, 100) && comp->layers[0].cells[3] < 0);
+    CHECK(history.undo(*comp, 100) && comp->layers[0].cells[0] == 5);
+    CHECK(history.undo(*comp, 100) && history.undo(*comp, 100) && comp->order.epoch == before);
+
+    CHECK(openDeckView(*comp, 1, view));
+    CHECK(!history.redo(*comp, 100, 1) && comp->order.epoch == before);
+    closeDeckView(*comp, view);
+    CHECK(history.redo(*comp, 100) && comp->order.epoch == loaded);
 }
 
 class QuietHost final : public EventHost {
@@ -644,6 +697,56 @@ void testLiveSourcesThatDropOut() {
     CHECK(!guard.anyCovered() && guard.secondsWithout("Stream 1") == 0.0 && guard.lost().empty() && guard.back().empty());
 }
 
+void testWhichLayersReachTheOutput() {
+    auto comp = std::make_unique<Composition>();
+    Layer& layer = comp->layers[1];
+    CHECK(!layerReachesOutput(*comp, 1, 1.0f));
+    layer.cells[0] = 3;
+    layer.activeColumn = 0;
+    CHECK(layerReachesOutput(*comp, 1, 1.0f) && !layerReachesOutput(*comp, 1, 0.0f));
+    layer.transport[0].hideVideo = true;
+    CHECK(!layerReachesOutput(*comp, 1, 1.0f));
+    layer.transport[0].hideVideo = false;
+    comp->layers[0].solo = true;
+    CHECK(!layerReachesOutput(*comp, 1, 1.0f));
+    layer.solo = true;
+    CHECK(layerReachesOutput(*comp, 1, 1.0f));
+
+    layer.bus = MixBus::A;
+    comp->crossfader.position = 0.5f;
+    CHECK(layerReachesOutput(*comp, 1, 1.0f));
+    comp->crossfader.position = 1.0f;
+    CHECK(!layerReachesOutput(*comp, 1, 1.0f));
+    layer.bus = MixBus::B;
+    CHECK(layerReachesOutput(*comp, 1, 1.0f));
+
+    LayerGroup& group = comp->groups[1];
+    layer.group = 2;
+    group.bus = MixBus::A;
+    CHECK(!layerReachesOutput(*comp, 1, 1.0f));
+    group.bus = MixBus::Neutral;
+    CHECK(layerReachesOutput(*comp, 1, 1.0f));
+    group.opacity = 0.0f;
+    CHECK(!layerReachesOutput(*comp, 1, 1.0f));
+    group.opacity = 1.0f;
+    group.bypass = true;
+    CHECK(!layerReachesOutput(*comp, 1, 1.0f));
+    group.bypass = false;
+    comp->groups[0].solo = true;
+    CHECK(!layerReachesOutput(*comp, 1, 1.0f));
+    group.solo = true;
+    CHECK(layerReachesOutput(*comp, 1, 1.0f));
+    layer.bypass = true;
+    CHECK(!layerReachesOutput(*comp, 1, 1.0f));
+
+    CHECK(masterReachesOutput(comp->master));
+    comp->master.mix = 0.0f;
+    CHECK(!masterReachesOutput(comp->master));
+    comp->master.mix = 1.0f;
+    comp->master.level = 0.0f;
+    CHECK(!masterReachesOutput(comp->master));
+}
+
 void testEmergencyPictureByItself() {
     AutoCover cover;
     CHECK(cover.update(true, false, false) == AutoCoverStep::None);
@@ -731,9 +834,11 @@ int main() {
     testViewingADeckThatIsNotOnAir();
     testViewWithAKeptLayer();
     testUndoOfThePreparedDeck();
+    testUndoOfThePreparedDeckStaysInItsShow();
     testRulesByClockAndSound();
     testRulesByProgramEvents();
     testLiveSourcesThatDropOut();
+    testWhichLayersReachTheOutput();
     testEmergencyPictureByItself();
     testSettingsOfTheEvening();
     return testing::finish();

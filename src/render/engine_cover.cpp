@@ -93,7 +93,7 @@ bool Engine::holdForNewShow() {
         return false;
     }
     CoverWay& main = cover_.ways[kWayOut];
-    const RenderTarget& shown = pictureCovered() && cover_.behind.fbo ? cover_.behind : out_;
+    const RenderTarget& shown = cover_.emergencyLevel > 0.0f && cover_.behind.fbo ? cover_.behind : out_;
     const auto keep = [this](CoverWay& way, const RenderTarget& picture) {
         way.usedFrame = frameId_;
         way.held = sameShape(way.frozen, picture) || makeTarget(way.frozen, picture.width, picture.height);
@@ -281,12 +281,26 @@ bool Engine::restUnderCover() {
     const double lasted = cover_.frameAt >= 0.0 ? now - cover_.frameAt : 0.0;
     cover_.frameAt = now;
     const bool emergencyShown = cover_.emergencyLevel >= 1.0f && cover_.picture.fbo && (!blackout || cover_.overBlack);
-    const bool hidden = !offline_ && !cover_.grab && coverProgram_ != 0 && (emergencyShown || (cover_.still && cover_.stillLevel >= 1.0f));
+    const bool hidden = !offline_ && !cover_.grab && !holdingForNewShow() && coverProgram_ != 0 && (emergencyShown || (cover_.still && cover_.stillLevel >= 1.0f));
     if (hidden && cover_.deckDrawn && lasted > kSlowFrameSeconds) {
         cover_.restUntil = now + std::min(lasted * kRestShare, kLongestRest);
     }
     cover_.resting = hidden && now < cover_.restUntil;
     cover_.deckDrawn = !cover_.resting;
+    if (cover_.resting) {
+        for (const LiveKind kind : {LiveKind::Ndi, LiveKind::Camera, LiveKind::Plugin, LiveKind::Stream}) {
+            for (int slot = 0; slot < kLiveInputSlots; ++slot) {
+                if (liveInput(kind, slot) != nullptr && clock_ - liveLastUse_[liveIndex(kind, slot)] <= kLiveIdleSeconds) {
+                    prepareLiveSlot(kind, slot);
+                }
+            }
+        }
+        for (int slot = 0; slot < kSpoutInputSlots; ++slot) {
+            if (clock_ - spoutLastUse_[static_cast<size_t>(slot)] <= kLiveIdleSeconds) {
+                prepareSpout(slot);
+            }
+        }
+    }
     return cover_.resting;
 }
 

@@ -962,6 +962,10 @@ bool EditHistory::takeStep(std::deque<Step>& steps, int onlyDeck, Step& taken) {
         const auto place = steps.begin() + static_cast<std::ptrdiff_t>(i - 1);
         std::vector<Change>& changes = place->changes;
         const bool moved = std::any_of(changes.begin(), changes.end(), [](const Change& change) { return change.id.kind == PartKind::Order || change.id.kind == PartKind::Shape; });
+        const bool otherShow = std::any_of(changes.begin(), changes.end(), [](const Change& change) { return change.id.kind == PartKind::Order && std::get<ShapeOrder>(change.before).epoch != std::get<ShapeOrder>(change.after).epoch; });
+        if (otherShow || (moved && i != steps.size())) {
+            return false;
+        }
         if (!moved && std::none_of(changes.begin(), changes.end(), own)) {
             continue;
         }

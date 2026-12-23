@@ -409,6 +409,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/record_name.cpp
     src/core/cover_settings.cpp
     src/core/signal_guard.cpp
+    src/core/visible_layers.cpp
     src/core/deck_view.cpp
     src/core/scopes.cpp
     src/core/qr_code.cpp

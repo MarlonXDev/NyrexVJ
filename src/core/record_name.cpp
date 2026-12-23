@@ -96,6 +96,7 @@ std::string recordNameFromPattern(const std::string& pattern, const RecordNamePa
     }
     name = safeFileName(name, kMaxRecordNameBytes);
     trimJoins(name);
+    name = reservedOnWindows(name) ? "_" + name : name;
     if (name.empty()) {
         name = "NyrexVJ_" + numbers("%04d-%02d-%02d", parts.year, parts.month, parts.day) + "_" + numbers("%02d-%02d-%02d", parts.hour, parts.minute, parts.second);
     }

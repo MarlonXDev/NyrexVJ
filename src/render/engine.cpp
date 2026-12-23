@@ -5376,7 +5376,7 @@ bool Engine::switchDeck(int index) {
     const bool carryShaders = smooth && !transition_.active;
     if (smooth) {
         if (transition_.active) {
-            blit(out_, deckTex_[0]);
+            blit(pictureCovered() && cover_.behind.fbo ? cover_.behind : out_, deckTex_[0]);
             transition_.frozen = true;
         } else {
             outLayers_ = comp.layers;

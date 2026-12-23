@@ -89,10 +89,13 @@ bool Engine::clipOnAir(int clip) const {
     if (!deckView_.on()) {
         return clipOnScreen(clip);
     }
-    const auto playing = [clip](const std::array<Layer, kLayerCount>& layers) {
-        return std::any_of(layers.begin(), layers.end(), [clip](const Layer& layer) { return cellInColumn(layer, layer.activeColumn) == clip; });
+    const auto plays = [clip](const Layer& layer) { return cellInColumn(layer, layer.activeColumn) == clip; };
+    const auto playing = [&plays](const std::array<Layer, kLayerCount>& layers) { return std::any_of(layers.begin(), layers.end(), plays); };
+    const auto kept = [&](const KeptLayer& item) {
+        const std::array<Layer, kLayerCount>& home = item.home == comp.activeDeck ? comp.layers : std::as_const(comp.decks)[static_cast<size_t>(item.home)].layers;
+        return plays(home[static_cast<size_t>(item.layer)]);
     };
-    return playing(std::as_const(comp.decks)[static_cast<size_t>(deckView_.air)].layers) || (transition_.active && playing(outLayers_));
+    return playing(std::as_const(comp.decks)[static_cast<size_t>(deckView_.air)].layers) || std::any_of(deckView_.kept.begin(), deckView_.kept.end(), kept) || (transition_.active && playing(outLayers_));
 }
 
 void Engine::cuePreparedClip(int layer, int column) {

@@ -833,8 +833,11 @@ void App::servicePlannedStarts() {
 }
 
 void App::serviceSchedule() {
+    if (offline_.active()) {
+        return;
+    }
     const Composition& comp = engine_.comp;
-    if (scheduleStart_.deck >= 0 && ImGui::GetTime() > scheduleStartUntil_) {
+    if (scheduleStart_.deck >= 0 && engine_.quantizer().pendingDeck() != scheduleStart_.deck && ImGui::GetTime() > scheduleStartUntil_) {
         scheduleStart_.deck = -1;
     }
     if (scheduleStart_.deck == comp.activeDeck) {

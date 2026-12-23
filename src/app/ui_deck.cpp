@@ -820,8 +820,10 @@ void App::drawDeck() {
                     stopColumn(c);
                 }
                 int picked = 0;
+                bool pickedOnAir = false;
                 for (int k = 0; k < comp.columnCount; ++k) {
                     picked += columnPicked_[static_cast<size_t>(k)] ? 1 : 0;
+                    pickedOnAir = pickedOnAir || (columnPicked_[static_cast<size_t>(k)] && playsBehindTheView(engine_, -1, k));
                 }
                 if (picked > 1 && columnPicked_[static_cast<size_t>(c)]) {
                     ImGui::Separator();
@@ -838,7 +840,7 @@ void App::drawDeck() {
                         EditHistory::Transaction batch(history_, engine_.comp);
                         shape(movePickedColumns(1), tr("Columns moved"));
                     }
-                    if (ImGui::MenuItem(tr("Remove the picked columns"), nullptr, false, comp.columnCount - picked >= 1)) {
+                    if (ImGui::MenuItem(tr("Remove the picked columns"), nullptr, false, comp.columnCount - picked >= 1 && !pickedOnAir)) {
                         EditHistory::Transaction batch(history_, engine_.comp);
                         shape(removePickedColumns(), tr("Columns removed"));
                     }
@@ -865,7 +867,7 @@ void App::drawDeck() {
                     shape(moveColumn(comp, c, c + 1), tr("Column moved"));
                 }
                 ImGui::Separator();
-                if (ImGui::MenuItem(tr("Remove this column"), nullptr, false, comp.columnCount > 1)) {
+                if (ImGui::MenuItem(tr("Remove this column"), nullptr, false, comp.columnCount > 1 && !playsBehindTheView(engine_, -1, c))) {
                     EditHistory::Transaction batch(history_, engine_.comp);
                     shape(removeColumn(comp, c), tr("Column removed"));
                 }

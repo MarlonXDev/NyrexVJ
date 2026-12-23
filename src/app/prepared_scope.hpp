@@ -20,4 +20,6 @@ private:
     bool opened_;
 };
 
+bool playsBehindTheView(const Engine& engine, int layer, int column);
+
 }

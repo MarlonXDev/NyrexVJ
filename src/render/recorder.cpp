@@ -549,6 +549,9 @@ void Recorder::serviceParts() {
         closing_.push_back(std::move(following_));
         overlapUntil_ = -1.0;
     }
+    if (following_ && !recording()) {
+        passOn(clock_());
+    }
     for (auto it = closing_.begin(); it != closing_.end();) {
         const RecordEvent event = (*it)->service();
         if (event == RecordEvent::None) {
@@ -622,6 +625,9 @@ RecordEvent Recorder::service() {
     }
     if (state == RecordState::Recording) {
         finishWhenHarvested();
+        return RecordEvent::None;
+    }
+    if (following_) {
         return RecordEvent::None;
     }
     stopping_ = false;

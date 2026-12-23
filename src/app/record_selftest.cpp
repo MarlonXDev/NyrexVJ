@@ -479,6 +479,67 @@ void testNextFile(Report& report, RecordProfile profile, const fs::path& directo
     report.check(glGetError() == GL_NO_ERROR, "next file: no GL error");
 }
 
+void testNextFileTakesOver(Report& report, RecordProfile profile, const fs::path& directory, const RenderTarget& source) {
+    constexpr int kFrames = 90;
+    constexpr int kSplitAt = 30;
+    Recorder recorder;
+    RecorderTestHooks hooks;
+    hooks.failWritesAfter = 40;
+    recorder.setTestHooks(hooks);
+    RecordSettings settings;
+    settings.profile = profile;
+    settings.fps = 30;
+    settings.quality = 100;
+    settings.audio = false;
+    settings.crashSafe = false;
+    const std::string extension = std::string(".") + recordProfileInfo(profile).extension;
+    const std::string first = (directory / ("broken_one" + extension)).string();
+    const std::string second = (directory / ("broken_two" + extension)).string();
+    std::string error;
+    std::string detail;
+    if (!recorder.start(settings, source.width, source.height, 0, first, error, detail)) {
+        report.check(false, "next file after an error: recording starts", error);
+        return;
+    }
+    recorder.setTestHooks({});
+    RecordPart part;
+    bool closed = false;
+    bool ended = false;
+    double time = 0.0;
+    const auto turn = [&](int frame) {
+        time = 0.5 + static_cast<double>(frame) / 30.0;
+        if (recorder.recording()) {
+            paintPattern(source, frame);
+            recorder.capture(source.texture, source.width, source.height, time);
+        }
+        ended = recorder.service() != RecordEvent::None || ended;
+        closed = recorder.takePart(part) || closed;
+        std::this_thread::sleep_for(std::chrono::milliseconds(8));
+    };
+    for (int i = 0; i < kFrames; ++i) {
+        if (i == kSplitAt) {
+            report.check(recorder.split(second, error, detail), "next file after an error: it starts", error);
+        }
+        turn(i);
+    }
+    const auto deadline = Clock::now() + std::chrono::seconds(20);
+    for (int i = kFrames; !closed && Clock::now() < deadline; ++i) {
+        turn(i);
+    }
+    report.check(closed && part.event == RecordEvent::Failed && !part.neverStarted && part.status.path == first, "next file after an error: the broken file is reported", part.status.path);
+    report.check(!ended && recorder.recording() && !recorder.splitting() && recorder.status().path == second, "next file after an error: the recording goes on in the new one", recorder.status().path);
+    recorder.stop(time);
+    RecordEvent event = RecordEvent::None;
+    while (event == RecordEvent::None && Clock::now() < deadline) {
+        event = recorder.service();
+        std::this_thread::sleep_for(std::chrono::milliseconds(2));
+    }
+    recorder.shutdown(5.0);
+    std::error_code ec;
+    report.check(event == RecordEvent::Finished && fs::file_size(second, ec) > 0 && !ec, "next file after an error: the new file is finished");
+    report.check(glGetError() == GL_NO_ERROR, "next file after an error: no GL error");
+}
+
 struct Spread {
     double avg = 0.0;
     double p50 = 0.0;
@@ -609,6 +670,7 @@ int runRecordSelfTest(Engine& engine, const std::string& outputPath) {
         testSizeChange(report, profile, directory, source, small);
         testStall(report, profile, directory, source);
         testNextFile(report, profile, directory, source);
+        testNextFileTakesOver(report, profile, directory, source);
     }
     source.destroy();
     other.destroy();

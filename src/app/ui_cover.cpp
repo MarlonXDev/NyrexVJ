@@ -5,6 +5,7 @@
 #include "core/i18n.hpp"
 #include "core/log.hpp"
 #include "core/text_search.hpp"
+#include "core/visible_layers.hpp"
 #include "render/clip_library.hpp"
 
 #include <imgui.h>
@@ -19,16 +20,11 @@ namespace nvj {
 
 namespace {
 
-constexpr float kVisible = 0.002f;
 constexpr float kQuietDb = -48.0f;
 constexpr double kNewShowSeconds = 4.0;
 constexpr int kNewShowFrames = 3;
 constexpr int kMostClipsShown = 200;
 const ImVec4 kStillTone(0.45f, 0.80f, 1.0f, 1.0f);
-
-bool shownOnAir(const Layer& layer, bool anySolo) {
-    return !layer.bypass && (!anySolo || layer.solo) && layer.opacity > kVisible && layer.mix > kVisible && layer.activeColumn >= 0 && layer.activeColumn < kColumnCount;
-}
 
 void placeNextButton(const char* label, float left) {
     const ImGuiStyle& style = ImGui::GetStyle();
@@ -61,7 +57,6 @@ void App::serviceCover(double dt) {
     engine_.setCover(settings_.cover);
     const Composition& comp = engine_.comp;
     const std::vector<ClipDef>& library = clipLibrary();
-    const bool anySolo = std::any_of(comp.layers.begin(), comp.layers.end(), [](const Layer& layer) { return layer.solo; });
     run.inputs.clear();
     const auto watch = [&](int clip) {
         if (clip < 0 || static_cast<size_t>(clip) >= library.size()) {
@@ -72,8 +67,9 @@ void App::serviceCover(double dt) {
             run.inputs.push_back({def.name, engine_.livePictureArrives(def)});
         }
     };
-    for (const Layer& layer : comp.layers) {
-        if (!shownOnAir(layer, anySolo)) {
+    for (int l = 0; l < kLayerCount; ++l) {
+        const Layer& layer = comp.layers[static_cast<size_t>(l)];
+        if (!layerReachesOutput(comp, l, engine_.liveLayerValues(l)[0])) {
             continue;
         }
         const int clip = layer.cells[static_cast<size_t>(layer.activeColumn)];
@@ -83,7 +79,8 @@ void App::serviceCover(double dt) {
             watch(clip);
         }
     }
-    run.guard.update(run.inputs, settings_.cover.byItself ? static_cast<double>(settings_.cover.afterSeconds) : -1.0, dt);
+    const bool seen = !engine_.blackout && !engine_.stillPicture() && masterReachesOutput(comp.master);
+    run.guard.update(run.inputs, settings_.cover.byItself && seen ? static_cast<double>(settings_.cover.afterSeconds) : -1.0, dt);
     for (const std::string& name : run.guard.lost()) {
         run.signals.push_back({EventKind::InputLost, name});
         logLine("Live source without a picture: " + name);
@@ -114,9 +111,6 @@ void App::serviceCover(double dt) {
 }
 
 void App::serviceShowChange() {
-    if (!showChange_.waiting) {
-        return;
-    }
     if (!engine_.holdingForNewShow()) {
         showChange_.waiting = false;
         return;
@@ -125,8 +119,8 @@ void App::serviceShowChange() {
     bool ready = true;
     for (int l = 0; l < kLayerCount; ++l) {
         const Layer& layer = engine_.comp.layers[static_cast<size_t>(l)];
-        const int clip = layer.activeColumn >= 0 && layer.activeColumn < kColumnCount ? layer.cells[static_cast<size_t>(layer.activeColumn)] : -1;
-        if (clip < 0 || layer.bypass || static_cast<size_t>(clip) >= library.size() || library[static_cast<size_t>(clip)].missing) {
+        const int clip = layerReachesOutput(engine_.comp, l, engine_.liveLayerValues(l)[0]) ? layer.cells[static_cast<size_t>(layer.activeColumn)] : -1;
+        if (clip < 0 || static_cast<size_t>(clip) >= library.size() || library[static_cast<size_t>(clip)].missing) {
             continue;
         }
         const MediaPlayer* player = engine_.mediaPlayer(clip);
@@ -134,7 +128,7 @@ void App::serviceShowChange() {
         ready = ready && (failed || (engine_.layerLive(l) && (player == nullptr || player->ready())));
     }
     showChange_.readyFrames = ready ? showChange_.readyFrames + 1 : 0;
-    if (showChange_.readyFrames >= kNewShowFrames || steadyNowSeconds() - showChange_.since > kNewShowSeconds) {
+    if (!showChange_.waiting || showChange_.readyFrames >= kNewShowFrames || steadyNowSeconds() - showChange_.since > kNewShowSeconds) {
         engine_.showNewShow(showChange_.transition, showChange_.seconds);
         showChange_.waiting = false;
     }

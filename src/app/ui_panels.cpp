@@ -1411,6 +1411,7 @@ void App::drawEffectRack(EffectChain& slots) {
     }
     if (feedbackInChain) {
         ImGui::Separator();
+        ImGui::BeginDisabled(engine_.viewingPreparedDeck());
         bool frozen = engine_.feedbackFrozen();
         if (ImGui::Checkbox(trId("Freeze feedback", "fbFreezeRack"), &frozen)) {
             engine_.setFeedbackFrozen(frozen);
@@ -1421,6 +1422,7 @@ void App::drawEffectRack(EffectChain& slots) {
             engine_.resetFeedback();
         }
         ImGui::SetItemTooltip("%s", tr("Clears all feedback pictures."));
+        ImGui::EndDisabled();
     }
     ImGui::Separator();
     drawChainButtons(slots);

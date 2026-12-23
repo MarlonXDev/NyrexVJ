@@ -2,6 +2,7 @@
 #include "app/deck_bar_probe.hpp"
 
 #include "app/label_colors.hpp"
+#include "app/prepared_scope.hpp"
 #include "app/transition_window.hpp"
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
@@ -424,11 +425,13 @@ void App::drawLayerStrip(int row, float height) {
         stripFader("M", "M", &layer.mix, 0.0f, 1.0f, faderSize, kMasterTint, 1.0f, "%.2f", tr("M: audio and video fader of this layer"), base + "mix");
         ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.audio.x, origin.y));
         float gain = comp.audioMix.layers[static_cast<size_t>(row)].gainDb;
+        ImGui::BeginDisabled(engine_.viewingPreparedDeck());
         if (stripFader("A", "A", &gain, kMinStripDb, kMaxStripDb, faderSize, kAudioTint, 0.0f, "%.1f dB", tr("A: audio fader of this layer"), "sound/layer/" + std::to_string(row + 1) + "/level")) {
             comp.audioMix.layers[static_cast<size_t>(row)].gainDb = gain;
         } else if (gain != comp.audioMix.layers[static_cast<size_t>(row)].gainDb) {
             comp.audioMix.layers[static_cast<size_t>(row)].gainDb = gain;
         }
+        ImGui::EndDisabled();
         ImGui::SetCursorScreenPos(ImVec2(origin.x + layout.video.x, origin.y));
         stripFader("V", "V", &layer.opacity, 0.0f, 1.0f, faderSize, kVideoTint, 1.0f, "%.2f", tr("V: video opacity of this layer"), base + "opacity");
 
@@ -462,7 +465,7 @@ void App::drawLayerStrip(int row, float height) {
             const float barWidth = std::max(10.0f, layout.leftWidth - indent - style.gap);
             ImGui::SetCursorScreenPos(ImVec2(barMin.x, barMin.y - 1.0f * style.unit));
             ImGui::InvisibleButton("##stripScrub", ImVec2(barWidth, barHeight + 2.0f * style.unit));
-            if (ImGui::IsItemActive()) {
+            if (ImGui::IsItemActive() && !(engine_.viewingPreparedDeck() && engine_.clipOnAir(clip))) {
                 const float t = std::clamp((ImGui::GetIO().MousePos.x - barMin.x) / barWidth, 0.0f, 1.0f);
                 player->scrubTo(static_cast<double>(t) * duration);
             }
@@ -591,7 +594,7 @@ void App::drawLayerStripMenu(int row) {
                 selectedLayer_ = row - 1;
             }
         }
-        if (ImGui::MenuItem(tr("Remove this layer"), nullptr, false, comp.layerCount > 1)) {
+        if (ImGui::MenuItem(tr("Remove this layer"), nullptr, false, comp.layerCount > 1 && !playsBehindTheView(engine_, row, -1))) {
             EditHistory::Transaction batch(history_, engine_.comp);
             engine_.clearLayer(row);
             if (removeLayer(comp, row)) {
@@ -748,7 +751,8 @@ void App::drawLayerStripMenu(int row) {
         layer.mix = 1.0f;
         layer.opacity = 1.0f;
         layer.transitionSeconds = 0.0f;
-        engine_.comp.audioMix.layers[static_cast<size_t>(row)].gainDb = 0.0f;
+        float& gain = engine_.comp.audioMix.layers[static_cast<size_t>(row)].gainDb;
+        gain = engine_.viewingPreparedDeck() ? gain : 0.0f;
     }
     drawLayerMenu(row);
 }

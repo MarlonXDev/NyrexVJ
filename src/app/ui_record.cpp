@@ -201,14 +201,16 @@ bool App::splitRecording() {
 void App::serviceRecordParts() {
     RecordPart part;
     while (recorder_.takePart(part)) {
-        if (part.event == RecordEvent::Finished) {
+        const bool diskFull = part.event == RecordEvent::Finished && part.status.stop == RecordStop::DiskFull;
+        if (part.event == RecordEvent::Finished && !diskFull) {
             toast(std::string(tr("Recording saved")) + ": " + pathToUtf8(pathFromUtf8(part.status.path).filename()));
             logLine("Recording finished: " + part.status.path + " (" + std::to_string(part.status.frames) + " frames, " + std::to_string(part.status.dropped()) + " dropped)");
         } else if (part.event == RecordEvent::Failed && part.neverStarted) {
             recordLastPath_ = recorder_.status().path;
             warn(std::string(tr("No new recording file, the old one goes on")) + ". " + trMessage(part.status.error), "record-split");
             logLine("The new recording file failed: " + part.status.error);
-        } else if (part.event == RecordEvent::Failed) {
+        } else if (part.event == RecordEvent::Failed || diskFull) {
+            coverRun_.signals.push_back({EventKind::RecordFailed, {}});
             warn(std::string(tr("Recording failed")) + ". " + trMessage(part.status.error));
             logLine("Recording failed: " + part.status.error);
         }
@@ -407,8 +409,9 @@ void App::serviceRecording() {
     if (event == RecordEvent::None) {
         return;
     }
-    coverRun_.signals.push_back({event == RecordEvent::Failed ? EventKind::RecordFailed : EventKind::RecordStopped, {}});
     const RecordStatus status = recorder_.status();
+    const bool broken = event == RecordEvent::Failed || (event == RecordEvent::Finished && status.stop == RecordStop::DiskFull);
+    coverRun_.signals.push_back({broken ? EventKind::RecordFailed : EventKind::RecordStopped, {}});
     recordLastPath_ = status.path;
     const bool neverStarted = std::exchange(recordStarting_, false);
     if (event == RecordEvent::Finished) {

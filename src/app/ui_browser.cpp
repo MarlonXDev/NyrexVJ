@@ -471,6 +471,8 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
     const double duration = player.videoInfo().duration;
     const double period = player.framePeriod();
     const double position = player.position();
+    const Layer& owner = engine_.comp.layers[static_cast<size_t>(selectedLayer_)];
+    const bool playsOnAir = engine_.viewingPreparedDeck() && engine_.clipOnAir(owner.cells[static_cast<size_t>(&playback - owner.playback.data())]);
     if (ui::section(tr("Playback"))) {
         if (clipTimeRemaining_) {
             ImGui::Text("-%s / %s", timecodeText(std::max(duration - position, 0.0)).c_str(), timecodeText(duration).c_str());
@@ -484,6 +486,7 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
         ImGui::SameLine();
         ImGui::TextDisabled(tr("Frame %d"), static_cast<int>(std::lround(position / period)));
 
+        ImGui::BeginDisabled(playsOnAir);
         float scrub = static_cast<float>(position);
         ImGui::SetNextItemWidth(ui::px(-1.0f));
         if (ui::sliderFloat("##scrub", &scrub, 0.0f, static_cast<float>(duration), "")) {
@@ -498,6 +501,7 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
             player.stepFrames(1);
         }
         ImGui::SetItemTooltip("%s", tr("Step forward one frame"));
+        ImGui::EndDisabled();
         ImGui::SameLine();
         if (ImGui::SmallButton(playback.speed == 0.0f ? trId("Play", "playPlay") : trId("Pause", "playPause"))) {
             playback.speed = playback.speed == 0.0f ? 1.0f : 0.0f;
@@ -591,10 +595,10 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
             char label[8];
             std::snprintf(label, sizeof(label), pauseMark ? "%d||" : "%d", cue + 1);
             if (ImGui::Button(label, ImVec2(ui::px(26.0f), 0.0f))) {
-                if (set) {
-                    player.scrubTo(std::min(at, duration));
-                } else {
+                if (!set) {
                     at = position;
+                } else if (!playsOnAir) {
+                    player.scrubTo(std::min(at, duration));
                 }
             }
             if (set) {
@@ -622,9 +626,11 @@ void App::drawPlaybackControls(MediaPlayer& player, ClipPlayback& playback) {
         if (player.heldAtPause()) {
             ImGui::TextColored(ui::kAccent, "%s", tr("Waiting at a pause mark"));
             ImGui::SameLine();
+            ImGui::BeginDisabled(playsOnAir);
             if (ImGui::SmallButton(tr("Continue"))) {
                 player.resumeFromPause();
             }
+            ImGui::EndDisabled();
         }
         {
             const char* inputs[kClipTimecodeInputs + 1] = {tr("Off"), tr("Timecode 1"), tr("Timecode 2")};
@@ -1015,15 +1021,19 @@ void App::drawTransportControls(Layer& layer, int column) {
         drawFollowEditor(layer.autopilot, true);
         ImGui::PopID();
         unsigned int seed = engine_.comp.autopilotSeed;
+        ImGui::BeginDisabled(engine_.viewingPreparedDeck());
         ImGui::SetNextItemWidth(ImGui::GetContentRegionAvail().x * 0.55f);
         if (ImGui::InputScalar(tr("Random seed"), ImGuiDataType_U32, &seed)) {
             engine_.comp.autopilotSeed = static_cast<std::uint32_t>(seed);
         }
+        ImGui::EndDisabled();
         ImGui::SetItemTooltip("%s", tr("The same seed gives the same random order after the same start. It is saved in the preset."));
     }
     if (ui::section(tr("Column autopilot"))) {
         ImGui::PushID("compPilot");
+        ImGui::BeginDisabled(engine_.viewingPreparedDeck());
         drawColumnPilot(engine_.comp.columnPilot, false);
+        ImGui::EndDisabled();
         ImGui::PopID();
     }
     ImGui::PopID();

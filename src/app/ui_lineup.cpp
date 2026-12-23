@@ -152,6 +152,12 @@ const Master& masterOf(const Composition& comp, int deck) {
     return deck < 0 || deck == comp.activeDeck ? comp.master : std::as_const(comp.decks)[static_cast<size_t>(deck)].master;
 }
 
+void forgetRemovedDj(Composition& comp) {
+    if (comp.lineup.indexOf(comp.lineupNow.playing) < 0) {
+        comp.lineupNow = LineUpProgress{};
+    }
+}
+
 std::string playsText(const LineUpEntry& entry, const Composition& comp) {
     std::string text = entry.deck < 0 ? std::string(tr("The deck on air stays")) : deckDisplayName(comp, entry.deck);
     if (entry.column >= 0) {
@@ -378,6 +384,7 @@ void App::drawLineUpList() {
     ImGui::BeginDisabled(lineup.full());
     if (ImGui::Button(trId("Add a DJ", "lineUpAdd"))) {
         EditHistory::Transaction batch(history_, comp);
+        forgetRemovedDj(comp);
         LineUpEntry entry;
         entry.name = "DJ " + std::to_string(lineup.entries.size() + 1);
         const int added = addLineUpEntry(lineup, entry);
@@ -396,12 +403,13 @@ void App::drawLineUpList() {
     ImGui::BeginDisabled(selected < 0 || lineup.full());
     if (ImGui::Button(trId("Duplicate", "lineUpDuplicate"))) {
         EditHistory::Transaction batch(history_, comp);
+        forgetRemovedDj(comp);
         const int copy = duplicateLineUpEntry(lineup, selected);
         view.selected = copy >= 0 ? lineup.entries[static_cast<size_t>(copy)].id : view.selected;
     }
     ImGui::EndDisabled();
     ImGui::SameLine();
-    ImGui::BeginDisabled(selected < 0);
+    ImGui::BeginDisabled(selected < 0 || selected == playingDj());
     if (ImGui::Button(trId("Remove", "lineUpRemove"))) {
         EditHistory::Transaction batch(history_, comp);
         removeLineUpEntry(lineup, selected);
@@ -489,7 +497,7 @@ void App::drawLineUpList() {
             if (ImGui::MenuItem(tr("Duplicate"), nullptr, false, !lineup.full())) {
                 copyAt = i;
             }
-            if (ImGui::MenuItem(tr("Remove"))) {
+            if (ImGui::MenuItem(tr("Remove"), nullptr, false, i != playing)) {
                 removeAt = i;
             }
             ImGui::EndPopup();
@@ -540,6 +548,7 @@ void App::drawLineUpList() {
     }
     if (copyAt >= 0) {
         EditHistory::Transaction batch(history_, comp);
+        forgetRemovedDj(comp);
         duplicateLineUpEntry(lineup, copyAt);
     }
     if (removeAt >= 0) {
@@ -741,6 +750,7 @@ void App::drawLineUpPaste() {
     ImGui::BeginDisabled(found.entries.empty());
     if (ImGui::Button(tr("Take over"), ImVec2(ui::px(130.0f), 0.0f))) {
         EditHistory::Transaction batch(history_, comp);
+        forgetRemovedDj(comp);
         takeLineUpText(comp.lineup, found, filled && view.pasteReplaces);
         lineUpRun_.startsAt = -10.0;
         ImGui::CloseCurrentPopup();

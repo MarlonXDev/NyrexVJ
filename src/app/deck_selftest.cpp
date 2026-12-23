@@ -274,6 +274,105 @@ void testKeptLayer(Rig& rig) {
     rig.check(rig.shows(kBlue), "without the switch the other deck shows its own layer", ::nvj::show(rig.centre()));
 }
 
+std::unique_ptr<Composition> showWith(Rig& rig, int clip) {
+    auto show = rig.emptyShow();
+    show->layers[0].setCell(0, clip);
+    show->layers[0].activeColumn = 0;
+    return show;
+}
+
+void testShowsBehindTheHeldPicture(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto load = [&engine](const Composition& show) {
+        const bool held = engine.holdForNewShow();
+        engine.applyComposition(show);
+        return held;
+    };
+    const auto ready = [&engine](int clip) {
+        MediaPlayer* player = engine.mediaPlayer(clip);
+        return engine.layerLive(0) && player != nullptr && player->ready();
+    };
+    engine.applyComposition(*showWith(rig, rig.red));
+    const bool started = rig.shows(kRed);
+    const bool held = load(*rig.emptyShow()) && load(*showWith(rig, rig.green)) && load(*showWith(rig, rig.blue));
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    rig.frame();
+    rig.check(!engine.restingUnderCover(), "a slow load does not keep the first clips of the new show waiting");
+    rig.run(0.1);
+    rig.check(started && held && engine.holdingForNewShow() && sameColor(rig.centre(), kRed), "three shows in a row keep the last picture on the output", ::nvj::show(rig.centre()));
+    const bool blueReady = rig.wait([&]() { return ready(rig.blue); });
+    engine.showNewShow(TransitionFade, 0.2);
+    rig.check(blueReady && rig.wait([&engine]() { return !engine.pictureCovered(); }) && rig.shows(kBlue), "then the last of them comes with the transition", ::nvj::show(rig.centre()));
+
+    load(*showWith(rig, rig.green));
+    rig.wait([&]() { return ready(rig.green); });
+    engine.showNewShow(TransitionFade, 1.0);
+    rig.run(0.5);
+    const Color mixed = rig.centre();
+    const bool heldAgain = load(*showWith(rig, rig.red));
+    rig.frame();
+    rig.check(heldAgain && !sameColor(mixed, kGreen) && !sameColor(mixed, kBlue) && sameColor(rig.centre(), mixed), "a show that loads in the middle of the transition starts from the picture on the output", ::nvj::show(mixed) + " and " + ::nvj::show(rig.centre()));
+    engine.setStillPicture(true);
+    engine.showNewShow(TransitionFade, 0.1);
+    rig.run(0.3);
+    rig.check(engine.stillPicture() && !engine.holdingForNewShow() && sameColor(rig.centre(), mixed), "the still picture that is asked for during the load stays", ::nvj::show(rig.centre()));
+    engine.setStillPicture(false);
+    rig.check(rig.wait([&engine]() { return !engine.pictureCovered(); }) && rig.shows(kRed), "and lets the new show through when it is taken away", ::nvj::show(rig.centre()));
+}
+
+void testDeckChangesUnderTheEmergencyPicture(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto show = showWith(rig, rig.red);
+    show->deckSettings.seconds = 0.8f;
+    show->deckUsed[1] = true;
+    show->deckUsed[2] = true;
+    show->decks[1].layers[0].setCell(0, rig.green);
+    show->decks[1].layers[0].activeColumn = 0;
+    show->decks[2].layers[0].setCell(0, rig.red);
+    show->decks[2].layers[0].activeColumn = 0;
+    engine.applyComposition(*show);
+    CoverSettings cover;
+    cover.color = {0.0f, 0.0f, 1.0f};
+    cover.fade = 0.0f;
+    engine.setCover(cover);
+    const bool started = rig.shows(kRed);
+    engine.setEmergencyPicture(true);
+    rig.run(0.1);
+    const bool covered = rig.centre().b > 240;
+    engine.switchDeck(1);
+    rig.run(0.2);
+    engine.switchDeck(2);
+    rig.run(0.1);
+    engine.setEmergencyPicture(false);
+    rig.run(0.05);
+    const Color now = rig.centre();
+    rig.check(started && covered && engine.transitioning() && !engine.pictureCovered() && now.b < 40, "two deck changes under the emergency picture do not bring it back", ::nvj::show(now));
+    rig.check(rig.shows(kRed), "the deck that was chosen last is on the output", ::nvj::show(rig.centre()));
+    engine.setCover(CoverSettings{});
+}
+
+void testClipsOnAirBehindTheView(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto show = showWith(rig, rig.red);
+    show->deckUsed[1] = true;
+    show->deckUsed[2] = true;
+    show->layers[1].setCell(0, rig.green);
+    show->layers[1].activeColumn = 0;
+    show->layers[1].keepOnDeckSwitch = true;
+    show->decks[1].layers[0].setCell(0, rig.blue);
+    show->decks[1].layers[0].activeColumn = 0;
+    engine.applyComposition(*show);
+    engine.switchDeck(1);
+    rig.run(0.1);
+    for (const int deck : {2, 0}) {
+        const bool opened = engine.prepareDeck(deck) && engine.enterPreparedDeck();
+        const bool right = engine.clipOnAir(rig.blue) && engine.clipOnAir(rig.green) && !engine.clipOnAir(rig.red);
+        engine.leavePreparedDeck();
+        rig.check(opened && right, "behind the view of deck " + std::to_string(deck + 1) + " the clips on air are known, also the ones that stay");
+    }
+    engine.prepareDeck(-1);
+}
+
 void testDeckFromAnotherShow(Rig& rig) {
     Engine& engine = rig.engine();
     const auto other = rig.emptyShow();
@@ -381,6 +480,9 @@ void runDeckChecks(Engine& engine, const DeckCheck& check) {
     testLoadingAShow(rig);
     testTempoOfASync(rig);
     testKeptLayer(rig);
+    testShowsBehindTheHeldPicture(rig);
+    testDeckChangesUnderTheEmergencyPicture(rig);
+    testClipsOnAirBehindTheView(rig);
     testDeckFromAnotherShow(rig);
     testChangedPicture(rig);
     testPictureFolder(rig);

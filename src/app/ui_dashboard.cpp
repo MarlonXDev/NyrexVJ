@@ -335,9 +335,11 @@ void App::drawScopedKnobs(KnobScope scope, int index) {
         ImGui::PushID(i);
         float value = control_.router().value(target);
         ImGui::BeginGroup();
+        ImGui::BeginDisabled(engine_.viewingPreparedDeck());
         if (ImGui::VSliderFloat("##scopedKnob", ImVec2(ui::px(34.0f), ui::px(70.0f)), &value, 0.0f, 1.0f, "")) {
             control_.router().set(target, value, false);
         }
+        ImGui::EndDisabled();
         const std::string name = knob.name.empty() ? std::string(tr("Knob")) + " " + std::to_string(i + 1) : knob.name;
         ImGui::TextUnformatted(utf::cut(name, 8).c_str());
         ImGui::EndGroup();

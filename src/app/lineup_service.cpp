@@ -18,7 +18,6 @@ namespace nvj {
 
 namespace {
 
-constexpr double kDeckWaitSeconds = 45.0;
 constexpr double kColumnWaitSeconds = 8.0;
 constexpr double kPressGuardSeconds = 1.0;
 constexpr double kColorSeconds = 2.0;
@@ -346,12 +345,11 @@ void App::settleLineUp() {
     LineUpRun& run = lineUpRun_;
     const double now = steadyNowSeconds();
     if (run.wanted != 0) {
-        const double waited = now - run.since;
         const bool sameDeck = run.fromDeck == run.deck;
-        const bool there = comp.activeDeck == run.deck && (!sameDeck || engine_.quantizer().pending() == 0 || waited > kColumnWaitSeconds);
+        const bool there = sameDeck ? engine_.quantizer().pending() == 0 || now - run.since > kColumnWaitSeconds : comp.activeDeck == run.deck;
         if (there) {
             finishLineUpStart();
-        } else if (waited > kDeckWaitSeconds || (!sameDeck && !engine_.takingDeck() && engine_.quantizer().pendingDeck() != run.deck)) {
+        } else if (!sameDeck && !engine_.takingDeck() && engine_.quantizer().pendingDeck() != run.deck) {
             run.wanted = 0;
         }
     }

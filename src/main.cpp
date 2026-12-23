@@ -1157,6 +1157,9 @@ int main(int argc, char** argv) {
             const double stamp = glfwGetTime();
             const double step = std::clamp(stamp - last, 0.0, 0.25);
             last = stamp;
+            io.ClearEventsQueue();
+            io.ClearInputKeys();
+            io.ClearInputMouse();
             guardedFrame(step, false);
             glFlush();
             app.checkGpuHealth(frameCount);

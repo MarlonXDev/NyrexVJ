@@ -9,9 +9,26 @@
 #include <imgui.h>
 
 #include <algorithm>
+#include <array>
 #include <string>
 
 namespace nvj {
+
+bool playsBehindTheView(const Engine& engine, int layer, int column) {
+    const Composition& comp = engine.comp;
+    for (int d = 0; d < kDeckCount && engine.viewingPreparedDeck(); ++d) {
+        const std::array<Layer, kLayerCount>& layers = d == comp.activeDeck ? comp.layers : comp.decks[static_cast<size_t>(d)].layers;
+        for (int l = 0; l < kLayerCount; ++l) {
+            const Layer& own = layers[static_cast<size_t>(l)];
+            const int active = own.activeColumn;
+            const bool meant = (layer < 0 || layer == l) && (column < 0 || column == active) && active >= 0 && active < kColumnCount;
+            if (meant && (d != comp.activeDeck || engine.layerKeptFromAir(l)) && own.cells[static_cast<size_t>(active)] >= 0 && engine.clipOnAir(own.cells[static_cast<size_t>(active)])) {
+                return true;
+            }
+        }
+    }
+    return false;
+}
 
 int App::deckToPrepare(int direction) const {
     const Composition& comp = engine_.comp;

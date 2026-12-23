@@ -1968,6 +1968,15 @@ void App::reportHistory(bool done, const char* doneText, const char* emptyText) 
 
 std::string App::showHistoryChange(const Composition& before) {
     const Composition& after = engine_.comp;
+    int changedCells = 0;
+    for (size_t l = 0; l < before.layers.size(); ++l) {
+        for (size_t c = 0; c < before.layers[l].cells.size(); ++c) {
+            changedCells += before.layers[l].cells[c] != after.layers[l].cells[c] ? 1 : 0;
+        }
+    }
+    if (changedCells > 8) {
+        return std::string();
+    }
     for (int i = 0; i < kLayerCount; ++i) {
         const Layer& a = before.layers[static_cast<size_t>(i)];
         const Layer& b = after.layers[static_cast<size_t>(i)];

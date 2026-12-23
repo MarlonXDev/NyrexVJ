@@ -47,6 +47,7 @@ struct VisualTestState {
     std::unique_ptr<Composition> saved;
     std::array<OutputSpec, kMaxOutputs> specs;
     int settingsPage = 0;
+    float keyRepeatDelay = 0.0f;
     std::string dropped;
     std::vector<unsigned char> before;
 };
@@ -186,6 +187,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
     add([this, state]() {
         state->saved = std::make_unique<Composition>(engine_.comp);
         state->specs = outputs_.specs();
+        state->keyRepeatDelay = std::exchange(ImGui::GetIO().KeyRepeatDelay, 60.0f);
         state->settingsPage = settingsPage_;
         auto fresh = std::make_unique<Composition>();
         fresh->name = "Visual";
@@ -307,7 +309,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
     }, 6);
     add([]() { placeWindow("###looksWindow", 1000.0f, 110.0f, 580.0f, 620.0f); }, 6);
     shot("visual-looks-empty");
-    click([]() { return inside("###looksWindow", 45.0f, 45.0f); }, false);
+    click([]() { return inside("###looksWindow", 35.0f, 35.0f); }, false);
     press(ImGuiKey_Enter, false, false);
     add([this]() {
         engine_.comp.layers[0].opacity = 0.2f;
@@ -315,7 +317,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         engine_.comp.layers[1].opacity = 0.6f;
         history_.checkpoint(engine_.comp);
     }, 4);
-    click([]() { return inside("###looksWindow", 45.0f, 45.0f); }, false);
+    click([]() { return inside("###looksWindow", 35.0f, 35.0f); }, false);
     press(ImGuiKey_Enter, false, false);
     add(nullptr, 2, nullptr, [this, record]() {
         const LookBook& book = engine_.comp.looks;
@@ -329,7 +331,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         history_.checkpoint(engine_.comp);
     });
     shot("visual-looks");
-    click([]() { return inside("###looksWindow", 60.0f, 85.0f); }, false);
+    click([]() { return inside("###looksWindow", 60.0f, 65.0f); }, false);
     add(nullptr, 1, nullptr, [this, record]() {
         const float opacity = engine_.comp.layers[0].opacity;
         record("a click on a look goes there softly", looks_.running() && opacity > 0.2f && opacity < 1.0f, "opacity " + number(opacity));
@@ -441,7 +443,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         const auto& rect = outputs_.specs()[0].slices[0].map.slice;
         return sliceView_->toScreen(rect[0] + rect[2] * x, rect[1] + rect[3] * y);
     }; };
-    drag(corner(1.0f, 1.0f), [this]() { return sliceView_->toScreen(0.99f, 0.985f); });
+    drag(corner(1.0f, 1.0f), [this]() { return sliceView_->toScreen(0.995f, 0.993f); });
     add(nullptr, 1, nullptr, [this, record]() {
         const auto& rect = outputs_.specs()[0].slices[0].map.slice;
         record("dragging a corner scales it and it snaps to the edge of the picture", std::fabs(rect[0] + rect[2] - 1.0f) < 0.0005f && std::fabs(rect[1] + rect[3] - 1.0f) < 0.0005f, areaText(rect));
@@ -502,6 +504,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         fs::remove(utf::toPath(mediaDirectory()) / "Uitest Logo.png", ec);
         outputs_.closeAll();
         outputs_.specs() = state->specs;
+        ImGui::GetIO().KeyRepeatDelay = state->keyRepeatDelay;
         engine_.applyComposition(*state->saved);
         settingsPage_ = state->settingsPage;
         settingsOpen_ = false;

@@ -277,7 +277,10 @@ void LookWindow::drawDetails(Look& look) {
         }
     } else {
         ui::fieldLabel(tr("Name"));
-        if (ImGui::Selectable((look.name + "##lookNameShown").c_str())) {
+        ImGui::PushStyleVar(ImGuiStyleVar_SelectableTextAlign, ImVec2(0.0f, 0.5f));
+        const bool chosen = ImGui::Selectable((look.name + "##lookNameShown").c_str(), false, 0, ImVec2(0.0f, ImGui::GetFrameHeight()));
+        ImGui::PopStyleVar();
+        if (chosen) {
             renaming = look.id;
             utf::copyTo(name, look.name);
         }

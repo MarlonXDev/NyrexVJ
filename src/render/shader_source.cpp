@@ -190,7 +190,7 @@ bool parseNumber(const std::string& token, float& value) {
 }
 
 struct Section {
-    enum class Kind { Preamble, Common, Buffer, Image };
+    enum class Kind { Preamble, Common, Memory, Buffer, Image };
     Kind kind = Kind::Preamble;
     int buffer = -1;
     float scale = 1.0f;
@@ -219,6 +219,17 @@ bool parseChannel(const Directive& directive, int line, ShaderInput& input, int&
         input.kind = ShaderInputKind::None;
     } else if (source == "audio") {
         input.kind = ShaderInputKind::Audio;
+    } else if (source == "wave" || source == "spectrum") {
+        input.kind = source == "wave" ? ShaderInputKind::Wave : ShaderInputKind::Spectrum;
+        float columns = 0.0f;
+        if (t.size() > 3 && parseNumber(t[3], columns)) {
+            if (columns < 1.0f || columns > static_cast<float>(kMaxAudioColumns) || columns != std::floor(columns)) {
+                error = lineError(line, "the number of columns of the sound must be a whole number from 1 to " + std::to_string(kMaxAudioColumns));
+                return false;
+            }
+            input.columns = static_cast<int>(columns);
+            next = 4;
+        }
     } else if (source == "buffer") {
         int buffer = -1;
         if (t.size() < 4 || !parseBufferLetter(t[3], buffer)) {
@@ -243,7 +254,7 @@ bool parseChannel(const Directive& directive, int line, ShaderInput& input, int&
         input.media = unquoted(t[3]);
         next = 4;
     } else {
-        error = lineError(line, "unknown channel source '" + t[2] + "', use audio, buffer, media, picture, from, to or none");
+        error = lineError(line, "unknown channel source '" + t[2] + "', use audio, wave, spectrum, buffer, media, picture, from, to or none");
         return false;
     }
     for (; next < t.size(); ++next) {
@@ -295,7 +306,7 @@ bool parseBoolWord(const std::string& token, float& value) {
 
 bool parseParam(const Directive& directive, int line, const std::vector<ShaderParam>& existing, int& nextSlot, ShaderParam& param, std::string& error) {
     const std::vector<std::string>& t = directive.tokens;
-    if (t.size() < 5) {
+    if (t.size() < 4) {
         error = lineError(line, "param needs a name, a kind and a label, for example: param speed float \"Speed\" 0 4 1");
         return false;
     }
@@ -377,6 +388,15 @@ bool parseParam(const Directive& directive, int line, const std::vector<ShaderPa
             return false;
         }
         param.count = 1;
+    } else if (kind == "event") {
+        if (!exactly(4, "name event \"Label\"")) {
+            return false;
+        }
+        param.kind = ShaderParamKind::Bool;
+        param.event = true;
+        param.min[0] = 0.0f;
+        param.max[0] = 1.0f;
+        param.count = 1;
     } else if (kind == "point") {
         if (!exactly(10, "name point \"Label\" minX minY maxX maxY defaultX defaultY")) {
             return false;
@@ -440,7 +460,7 @@ bool parseParam(const Directive& directive, int line, const std::vector<ShaderPa
         param.def[0] = index;
         param.count = 1;
     } else {
-        error = lineError(line, "unknown parameter kind '" + t[2] + "', use float, int, bool, point, color or list");
+        error = lineError(line, "unknown parameter kind '" + t[2] + "', use float, int, bool, event, point, color or list");
         return false;
     }
     if (nextSlot + param.count > kShaderValueCount) {
@@ -474,7 +494,7 @@ bool buildPlan(const std::string& cleaned, const std::string& code, ShaderSource
         if (directives[i]) {
             anyDirective = true;
             const std::string& name = directives[i]->name;
-            sectioned = sectioned || name == "common" || name == "buffer" || name == "image";
+            sectioned = sectioned || name == "common" || name == "buffer" || name == "image" || name == "memory";
         }
     }
     if (!anyDirective) {
@@ -491,6 +511,7 @@ bool buildPlan(const std::string& cleaned, const std::string& code, ShaderSource
     std::array<bool, kMaxShaderBuffers> bufferSeen{};
     bool commonSeen = false;
     bool imageSeen = false;
+    bool memorySeen = false;
     int nextSlot = 0;
 
     for (size_t i = 0; i < sourceLines.size(); ++i) {
@@ -540,6 +561,25 @@ bool buildPlan(const std::string& cleaned, const std::string& code, ShaderSource
                 return true;
             }
             plan->transition = true;
+        } else if (d.name == "monitor") {
+            plan->monitor = true;
+        } else if (d.name == "node") {
+            const size_t open = codeLines[i].find('{');
+            std::string error;
+            if (open == std::string::npos || !nodeInputsFromLine(codeLines[i].substr(open), plan->node, error)) {
+                result.error = lineError(line, error.empty() ? std::string("the inputs of the nodes are missing") : error);
+                return true;
+            }
+        } else if (d.name == "memory") {
+            if (memorySeen) {
+                result.error = lineError(line, "the memory section is defined twice");
+                return true;
+            }
+            memorySeen = true;
+            Section section;
+            section.kind = Section::Kind::Memory;
+            section.firstLine = line + 1;
+            sections.push_back(section);
         } else if (d.name == "param") {
             ShaderParam param;
             std::string error;
@@ -659,7 +699,16 @@ bool buildPlan(const std::string& cleaned, const std::string& code, ShaderSource
         }
     }
 
+    if (memorySeen != (plan->node.memory > 0)) {
+        result.error = "The memory section and the number of memory slots of the nodes do not belong together";
+        return true;
+    }
     std::vector<const Section*> ordered;
+    for (const Section& section : sections) {
+        if (section.kind == Section::Kind::Memory) {
+            ordered.push_back(&section);
+        }
+    }
     for (int b = 0; b < kMaxShaderBuffers; ++b) {
         for (const Section& section : sections) {
             if (section.kind == Section::Kind::Buffer && section.buffer == b) {
@@ -678,6 +727,7 @@ bool buildPlan(const std::string& cleaned, const std::string& code, ShaderSource
     for (const Section* section : ordered) {
         ShaderPassSource pass;
         pass.image = section->kind == Section::Kind::Image;
+        pass.memory = section->kind == Section::Kind::Memory;
         pass.buffer = section->buffer;
         pass.firstLine = section->firstLine;
         pass.scale = section->scale;
@@ -734,14 +784,14 @@ bool buildPlan(const std::string& cleaned, const std::string& code, ShaderSource
     } else {
         for (const ShaderPassSource& pass : plan->passes) {
             for (const ShaderInput& input : pass.inputs) {
-                if (input.kind == ShaderInputKind::From || input.kind == ShaderInputKind::To) {
+                if (!plan->monitor && (input.kind == ShaderInputKind::From || input.kind == ShaderInputKind::To)) {
                     result.error = "channel ... from and to need the line #pragma nyrexvj transition";
                     return true;
                 }
             }
         }
     }
-    if (plan->filter && plan->bufferCount() == 0 && plan->passes.size() != 1) {
+    if (plan->filter && !imageSeen && sectioned) {
         result.error = "A filter needs an image section";
         return true;
     }
@@ -792,15 +842,22 @@ float fitShaderScale(float requested, int width, int height, int bytesPerPixel, 
 }
 
 std::string ShaderPassSource::label() const {
+    if (memory) {
+        return "Memory";
+    }
     return image ? std::string("Image") : std::string("Buffer ") + shaderBufferLetter(buffer);
 }
 
 int ShaderPlan::bufferCount() const {
     int count = 0;
     for (const ShaderPassSource& pass : passes) {
-        count += pass.image ? 0 : 1;
+        count += pass.image || pass.memory ? 0 : 1;
     }
     return count;
+}
+
+bool ShaderPlan::keepsState() const {
+    return bufferCount() > 0 || node.memory > 0 || node.previous;
 }
 
 std::vector<std::string> ShaderPlan::mediaNames() const {
@@ -997,7 +1054,7 @@ bool isReservedShaderName(const std::string& name) {
         "mat2", "mat3", "mat4", "sampler2D", "sampler3D", "samplerCube", "if", "else", "for", "while", "do", "return", "break", "continue", "discard",
         "struct", "uniform", "in", "out", "inout", "const", "layout", "precision", "highp", "mediump", "lowp", "true", "false", "texture", "vUv",
         "fragColor", "uTime", "uBeat", "uBpm", "uRes", "uColorA", "uColorB", "uRainbow", "uScale", "uAudio", "uKick", "uAudioTex", "uPerson", "uPersonOn", "uPersonFit", "personMask", "uChannel0",
-        "uChannel1", "uChannel2", "uChannel3", "uChannelRes", "uChannelTime", "uFrame", "uDelta", "uMix", "uFxBlend", "uAlphaMode", "uAlphaSource", "nyrexFxBlend", "uPicture", "uProgress", "uWallClock", "uFrom", "uTo", "colFrom", "colTo", "iResolution", "iTime",
+        "uChannel1", "uChannel2", "uChannel3", "uChannelRes", "uChannelTime", "uFrame", "uDelta", "uMix", "uFxBlend", "uAlphaMode", "uAlphaSource", "nyrexFxBlend", "uPicture", "uProgress", "uWallClock", "uDate", "uSignals", "uNodeMemory", "uNodeStart", "uFrom", "uTo", "colFrom", "colTo", "iResolution", "iTime",
         "iFrame", "iTimeDelta", "iMouse", "iDate", "iSampleRate", "iChannel0", "iChannel1", "iChannel2", "iChannel3", "iChannelResolution",
         "iChannelTime", "mainImage", "attribute", "varying", "switch", "case", "default", "sampler2DRect", "flat", "smooth", "centroid", "patch",
         "input", "output", "filter", "long", "short", "half", "fixed", "common", "active", "partition", "template", "this", "packed", "public",

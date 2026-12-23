@@ -141,7 +141,7 @@ const std::unordered_set<std::string>& nyrexSet() {
         "fragColor", "centered", "duo", "pal", "rainbow", "spec", "wave", "PI", "hash21", "h22", "vnoise", "fbm", "ss",
         "rot", "sdBox", "mainImage", "fragCoord", "iResolution", "iTime", "iFrame", "iTimeDelta", "iSampleRate",
         "iMouse", "iDate", "iChannel0", "iChannel1", "iChannel2", "iChannel3", "iChannelResolution", "iChannelTime",
-        "uChannel0", "uChannel1", "uChannel2", "uChannel3", "uChannelRes", "uChannelTime", "uFrame", "uDelta"};
+        "uChannel0", "uChannel1", "uChannel2", "uChannel3", "uChannelRes", "uChannelTime", "uFrame", "uDelta", "uWallClock", "uDate"};
     return set;
 }
 

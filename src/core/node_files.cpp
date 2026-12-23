@@ -1,6 +1,7 @@
 #include "core/node_files.hpp"
 
 #include "core/log.hpp"
+#include "core/node_transition.hpp"
 #include "core/recovery.hpp"
 #include "core/utf.hpp"
 #include "core/venue_setup.hpp"
@@ -214,7 +215,7 @@ bool importGraph(const fs::path& folder, const fs::path& source, std::string& im
     return saveGraph(folder, importedName, graph, error);
 }
 
-int writeExampleGraphs(const fs::path& folder) {
+int writeExampleGraphs(const fs::path& folder, const fs::path& shaders) {
     int written = 0;
     for (const ExampleGraph& example : exampleGraphs()) {
         if (graphExists(folder, example.name)) {
@@ -225,6 +226,9 @@ int writeExampleGraphs(const fs::path& folder) {
         arrangeGraph(graph);
         if (saveGraph(folder, example.name, graph, error)) {
             ++written;
+            if (!shaders.empty()) {
+                saveGraphShader(shaders, example.name, graph, error);
+            }
         }
     }
     return written;

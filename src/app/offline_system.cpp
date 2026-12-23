@@ -128,7 +128,7 @@ offline::ShowInventory offlineInventory(const Composition& comp, const OfflineCo
         case ClipKind::Shader:
         case ClipKind::ShaderFile:
             ++inv.shaderClips;
-            if (clip.plan && clip.plan->bufferCount() > 0) {
+            if (clip.plan && clip.plan->keepsState()) {
                 inv.feedback = true;
             }
             break;

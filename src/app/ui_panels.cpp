@@ -38,6 +38,18 @@ namespace nvj {
 
 namespace {
 
+bool holdTrigger(float& value) {
+    if (ImGui::IsItemActivated()) {
+        value = 1.0f;
+        return true;
+    }
+    if (ImGui::IsItemDeactivated()) {
+        value = 0.0f;
+        return true;
+    }
+    return false;
+}
+
 bool pluginBandVisible(const PluginHost* plugins, int band, int current, bool personOn) {
     if ((band >= BandPersonPresent && band <= BandPersonCount) || (band >= BandBodyTopX && band <= BandBodyRightY)) {
         return personOn || band == current;
@@ -1044,7 +1056,7 @@ void App::drawEffectRack(EffectChain& slots) {
                     }
                 } else if (shown.kind == 2) {
                     ImGui::Button(sliderLabel.c_str());
-                    value = ImGui::IsItemActive() ? 1.0f : 0.0f;
+                    holdTrigger(value);
                 } else if (shown.unit != 0 || shown.low != 0.0f || shown.high != 1.0f) {
                     GraphControl control;
                     control.unit = shown.unit;
@@ -1531,6 +1543,11 @@ void drawShaderControlValues(const ShaderPlan& plan, ShaderValues& values) {
                 break;
             }
             case ShaderParamKind::Bool: {
+                if (param.event) {
+                    ImGui::Button(param.label.c_str(), ImVec2(ui::px(160.0f), 0.0f));
+                    changed = holdTrigger(value[0]);
+                    break;
+                }
                 bool on = value[0] >= 0.5f;
                 changed = ImGui::Checkbox(param.label.c_str(), &on);
                 value[0] = on ? 1.0f : 0.0f;

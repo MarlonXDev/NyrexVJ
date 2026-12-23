@@ -10,6 +10,7 @@ namespace nvj {
 constexpr size_t kIsfMaxHeaderBytes = 64 * 1024;
 constexpr int kIsfMaxDepth = 12;
 constexpr int kIsfMaxInputs = 64;
+constexpr int kMaxIsfControls = 8;
 constexpr int kIsfMaxPasses = 16;
 constexpr int kIsfMaxImported = 8;
 constexpr int kIsfMaxCategories = 8;

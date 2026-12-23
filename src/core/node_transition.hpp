@@ -30,5 +30,6 @@ std::string sourceMarkerLine(const std::string& stem);
 bool isGeneratedSource(const std::string& text, const std::string& stem);
 bool saveSourceShader(const std::filesystem::path& folder, const std::string& stem, const std::string& shaderFile, std::string& error);
 bool removeSourceShader(const std::filesystem::path& folder, const std::string& stem);
+bool saveGraphShader(const std::filesystem::path& folder, const std::string& stem, const GraphDocument& graph, std::string& error);
 
 }

@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/canvas_tools.hpp"
 
 #include "app/ui_common.hpp"
 #include "app/ui_targets.hpp"
@@ -678,6 +679,8 @@ void App::drawEventCanvas(bool& changed) {
         }
         view.output = node.type != EventNodeType::Action;
         view.accent = eventAccent(node.type);
+        view.bypass = node.bypass;
+        view.canBypass = true;
         for (const GraphIssue& issue : issues) {
             if (issue.node == std::to_string(node.id)) {
                 view.severity = std::max(view.severity, issue.level == IssueLevel::Error ? 2 : 1);
@@ -717,7 +720,8 @@ void App::drawEventCanvas(bool& changed) {
     if (ImGui::Button(tr("Show everything"))) {
         eventCanvas_.fitRequest = true;
     }
-    ImGui::SameLine();
+    drawCanvasToggles(eventCanvas_.snap, eventCanvas_.overview, eventCanvas_.openFind);
+    nextTool(ui::px(60.0f));
     ImGui::TextDisabled("%zu / %zu", eventEdit_.nodes.size(), kEventMaxNodes);
     if (!eventCanvasStatus_.empty() && now < eventCanvasStatusUntil_) {
         ImGui::TextColored(kWarn, "%s", eventCanvasStatus_.c_str());
@@ -773,7 +777,11 @@ void App::drawEventCanvas(bool& changed) {
             created.x = out.addAt.x;
             created.y = out.addAt.y;
             created.placed = true;
-            if (out.addFrom >= 0 && static_cast<size_t>(out.addFrom) < eventEdit_.nodes.size() - 1 && eventInputCount(created) > 0) {
+            if (out.addInto.to >= 0 && static_cast<size_t>(out.addInto.to) < eventEdit_.nodes.size() - 1) {
+                if (!insertEventNode(eventEdit_, eventEdit_.nodes.size() - 1, static_cast<size_t>(out.addInto.to), static_cast<size_t>(out.addInto.port))) {
+                    say(tr("This node does not fit into that wire"));
+                }
+            } else if (out.addFrom >= 0 && static_cast<size_t>(out.addFrom) < eventEdit_.nodes.size() - 1 && eventInputCount(created) > 0) {
                 const int sourceId = eventEdit_.nodes[static_cast<size_t>(out.addFrom)].id;
                 if (eventInputAllowed(eventEdit_, eventEdit_.nodes.size() - 1, 0, sourceId)) {
                     created.in[0] = sourceId;
@@ -781,6 +789,33 @@ void App::drawEventCanvas(bool& changed) {
             }
             eventCanvas_.nodes = {static_cast<int>(eventEdit_.nodes.size()) - 1};
             eventCanvas_.comments.clear();
+            changed = true;
+        }
+    }
+    if (out.insertNode >= 0 && out.insertInto.to >= 0 && out.insertInto.port >= 0) {
+        if (insertEventNode(eventEdit_, static_cast<size_t>(out.insertNode), static_cast<size_t>(out.insertInto.to), static_cast<size_t>(out.insertInto.port))) {
+            say(tr("Inserted into the wire"));
+            changed = true;
+        } else {
+            say(tr("This node does not fit into that wire"));
+        }
+    }
+    if (!out.bypassNodes.empty()) {
+        EventGraph work = eventEdit_;
+        bool on = false;
+        for (const int index : out.bypassNodes) {
+            on = on || !work.nodes[static_cast<size_t>(index)].bypass;
+        }
+        for (const int index : out.bypassNodes) {
+            work.nodes[static_cast<size_t>(index)].bypass = on;
+        }
+        if (on && compileEventGraph(eventEdit_).valid() && !compileEventGraph(work).valid()) {
+            say(tr("These nodes cannot be bypassed here, the nodes after them need what they give."));
+        } else {
+            eventHistory_.record(eventEdit_);
+            eventRecorded_ = true;
+            eventEdit_ = std::move(work);
+            say(on ? tr("Passing the first input through") : tr("Bypass off"));
             changed = true;
         }
     }

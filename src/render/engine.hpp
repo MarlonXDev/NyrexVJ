@@ -21,6 +21,7 @@
 #include "core/settings.hpp"
 #include "core/shader_editor.hpp"
 #include "core/transform_smooth.hpp"
+#include "core/wall_clock.hpp"
 #include "render/clip_library.hpp"
 #include "render/color_gpu.hpp"
 #include "render/color_stage.hpp"
@@ -31,6 +32,8 @@
 #include "render/live_input.hpp"
 #include "render/generators.hpp"
 #include "render/media_player.hpp"
+#include "render/node_binding.hpp"
+#include "render/node_monitor.hpp"
 #include "render/scene_player.hpp"
 #include "render/shader_passes.hpp"
 #include "render/spout_input.hpp"
@@ -333,6 +336,11 @@ public:
     void requestTextPreview(const text::TextDoc& doc, double clock);
     void requestParticlePreview(const particles::Params& params, double clock);
     void requestChainPreview(const EffectChain& slots, double clock);
+    void requestNodeMonitor(const NodeMonitorRequest& request);
+    const NodeMonitorState& nodeMonitor() const { return nodeMonitor_; }
+    void setNodeSignals(NodeSignalSource* source) { nodeSignals_ = source; }
+    NodeSignalValue nodeSignal(const NodeSignal& signal);
+    float spectralFlux() const { return flux_; }
     GLuint generatorPreviewTexture() const { return generatorPreviewReady_ ? generatorPreview_.texture : 0; }
     GLuint chainPreviewTexture() const { return chainPreviewResult_ ? chainPreviewResult_->texture : 0; }
     GeneratorGl& generatorGl() { return generatorGl_; }
@@ -511,7 +519,7 @@ public:
     void setPaletteColors(const std::vector<std::array<float, 3>>& colors) { paletteColors_ = colors; }
     int selectedRouteLayer = 0;
     void setGroupSound(const std::array<float, 8>& levels) { groupSound_ = levels; }
-    void setMixer(const std::string& name, const std::string& body, const std::array<float, 4>& controls, const std::string& error);
+    void setMixer(const std::string& name, const std::string& body, const std::array<float, kParamCount>& controls, const std::string& error, const NodeInputs& inputs = {});
     void removeMixer(const std::string& name);
     std::vector<std::string> mixerNames() const;
     std::string mixerError(const std::string& name) const;
@@ -565,10 +573,12 @@ private:
         GLint picture = -1;
         GLint progress = -1;
         GLint wallClock = -1;
-        std::array<GLint, kMaxShaderParams> param{-1, -1, -1, -1, -1, -1, -1, -1};
+        GLint date = -1;
+        std::array<GLint, kMaxShaderParams> param{-1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1, -1};
         std::array<GLint, kShaderChannels> channel{};
         std::array<GLint, kShaderChannels> channelRes{};
         std::array<GLint, kShaderChannels> channelTime{};
+        NodeLocations node;
     };
 
     struct ClipProgram {
@@ -590,6 +600,8 @@ private:
         GLint audio = -1;
         GLint kick = -1;
         GLint audioTex = -1;
+        GLint wallClock = -1;
+        GLint date = -1;
     };
 
     struct EffectProgram {
@@ -620,6 +632,7 @@ private:
         GLint alphaMode = -1;
         GLint alphaSource = -1;
         bool usesPrevious = false;
+        NodeLocations node;
         std::vector<PassProgram> passes;
         std::shared_ptr<const ShaderPlan> plan;
         std::string error;
@@ -841,26 +854,38 @@ private:
     void uploadAudio();
     struct MixerProgram {
         std::string body;
-        std::array<float, 4> controls{0.5f, 0.5f, 0.5f, 0.5f};
+        std::array<float, kParamCount> controls{};
+        NodeInputs inputs;
+        NodeLocations node;
         GLuint id = 0;
         bool failed = false;
         std::string error;
     };
     std::map<std::string, MixerProgram> mixers_;
     const MixerProgram* readyMixer(const std::string& name);
-    void prepareNodeLive(int live);
-    bool drawNodeText(const std::string& text);
-    std::unique_ptr<TextPlayer> nodeTextPlayer_;
-    std::string nodeTextKey_;
-    std::string nodeLiveText_;
+    void prepareNodeInputs(const NodeInputs& inputs, bool thumbnail = false);
+    void prepareNodePicture(const NodePicture& picture, NodePictureState& state, bool thumbnail);
+    void drawNodeText(const NodePicture& picture, NodePictureState& state, bool wait);
+    void drawNodeVideo(const NodePicture& picture, NodePictureState& state);
+    void updateNodeImage(const NodePicture& picture, NodePictureState& state);
+    void bindNodeInputs(const NodeLocations& at, const NodeInputs& inputs, const ShaderPassState* memory, float aspect, bool person);
+    void unbindNodeInputs(const NodeLocations& at);
+    void releaseNodePictures(bool all);
+    NodeLut nodeLut(const std::string& name);
+    GLuint nodeDepthTexture();
+    void captureNodeDepth(const RenderTarget& picture);
+    std::uint32_t clipStartStamp(int owner) const;
     std::array<float, kNodeInputCount> nodeInputs_{};
-    void bindNodeResources(GLuint program, const struct EffectDef& def);
-    RenderTarget nodeLive_;
-    unsigned long long nodeLiveFrame_ = ~0ull;
-    int nodeLiveId_ = -1;
-    bool nodeLiveOk_ = false;
-    std::map<std::string, GLuint> nodeImages_;
+    std::map<std::string, NodePictureState> nodePictures_;
+    NodeImageLoader nodeImageLoader_;
+    NodeSignalSource* nodeSignals_ = nullptr;
+    std::uint32_t chainStarts_ = 0;
     float flux_ = 0.0f;
+    void renderNodeMonitor();
+    void releaseNodeMonitor();
+    void captureNodeMonitorSource(int layer, const RenderTarget& picture);
+    NodeMonitorRequest nodeMonitorRequest_;
+    NodeMonitorState nodeMonitor_;
     std::vector<float> lastSpectrum_;
     void computeEffective();
     void pushCompTempo();
@@ -908,6 +933,16 @@ private:
     bool ensureFadeTargets(int layer, int width, int height);
     void destroyFadeTargets();
     void setAudioUniforms(GLint audio, GLint kick, GLint audioTex);
+    void setClockUniforms(GLint wallClock, GLint date);
+    const WallClock& frameWallClock();
+    struct AudioRow {
+        GLuint texture = 0;
+        int columns = 0;
+        unsigned long long frame = ~0ull;
+    };
+    const AudioRow& audioRow(bool wave, int columns);
+    void releaseAudioRows();
+    std::uint32_t chainAnimationSeed(const FeedbackTarget* feedback, int slot, size_t param) const;
     void drawClip(const ClipProgram& clip, float time, float beat, float bpm, float width, float height, const std::array<float, 3>& colorA, const std::array<float, 3>& colorB, bool rainbow, float scale);
     RenderTarget* runChain(const EffectChain& slots, FeedbackTarget* feedback, bool* feedbackUsed, RenderTarget* source, RenderTarget* scratch, int deck, int owner);
     FeedbackTarget* chainFeedback(int chain) { return &feedback_[static_cast<size_t>(chain * kMaxEffectSlots)]; }
@@ -1293,6 +1328,7 @@ private:
     void destroyRouteSlot(int deck, int slot);
     void blitFiltered(const RenderTarget& source, const RenderTarget& target, bool linear);
     static constexpr int kEffectStateBase = 100000;
+    static constexpr int kNodeMonitorKey = 900;
     static constexpr int kEffectKeyBase = 1000;
     static constexpr int kChainsPerSet = kLayerCount + 1 + kGroupCount + kLayerCount;
     static constexpr int kClipChainBase = kLayerCount + 1 + kGroupCount;
@@ -1386,6 +1422,10 @@ private:
     MixxxSignals mixxx_;
     AudioFeatures audio_;
     GLuint audioTexture_ = 0;
+    std::map<std::pair<bool, int>, AudioRow> audioRows_;
+    WallClock wallClock_;
+    unsigned long long wallClockFrame_ = ~0ull;
+    std::chrono::system_clock::time_point offlineWallStart_{};
     std::array<Effective, kLayerCount> effective_{};
     float effectiveLevel_ = 1.0f;
     ColorGrade effectiveMasterGrade_;

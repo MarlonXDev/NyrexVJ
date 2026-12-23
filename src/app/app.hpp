@@ -38,6 +38,7 @@
 #include "core/memory_watch.hpp"
 #include "app/netsync_system.hpp"
 #include "control/control_system.hpp"
+#include "control/node_signals.hpp"
 #include "control/oscquery.hpp"
 #include "control/twitch_chat.hpp"
 #include "core/live_drawing.hpp"
@@ -273,6 +274,7 @@ private:
     using UiTestShot = std::function<void(const std::string&)>;
     void buildLightInterfaceTest(const UiTestAdd& add, const UiTestRecord& record, const UiTestShot& shot);
     void buildSettingsTest(const std::function<void(const std::string&)>& shot);
+    void buildNodesTest(const std::function<void(const std::string&)>& shot);
     void openNodeEditorNew();
     void handleShortcuts();
     bool shortcutPressed(shortcuts::Action action, bool repeat = false);
@@ -512,6 +514,10 @@ private:
     bool holdQuit();
     bool handleOscNamed(const std::string& path, const std::vector<OscArgument>& arguments);
     void drawNodeEditor();
+    void drawNodePanels(NodeEditorState& s);
+    void drawNodeMonitor(NodeEditorState& s);
+    void drawNodeExamples(NodeEditorState& s);
+    void updateNodeValues(NodeEditorState& s);
     void openNodeEditor(const std::string& stem);
     void syncNodeEffects(const std::string& forceName = std::string());
     void syncMixers(bool force = false);
@@ -930,6 +936,7 @@ private:
     BackgroundValue<ModelFileCheck> personModelCheck_;
     std::optional<std::chrono::steady_clock::time_point> frameFailureSaved_;
     BackgroundValue<ModelFileCheck> depthModelCheck_;
+    NodeSignals nodeSignals_;
     Engine engine_;
     EngineControlHost controlHost_{engine_};
     ControlSystem control_{engine_.comp, controlHost_};

@@ -36,14 +36,23 @@ float unit(float value) {
     return std::clamp(finiteOr(value, 0.0f), 0.0f, 1.0f);
 }
 
-float hashUnit(std::int64_t n) {
-    std::uint64_t x = static_cast<std::uint64_t>(n) * 0x9E3779B97F4A7C15ull + 0x632BE59BD9B4E019ull;
+std::uint64_t mixBits(std::uint64_t x) {
     x ^= x >> 30;
     x *= 0xBF58476D1CE4E5B9ull;
     x ^= x >> 27;
     x *= 0x94D049BB133111EBull;
     x ^= x >> 31;
-    return static_cast<float>(x >> 40) / static_cast<float>(1ull << 24);
+    return x;
+}
+
+float hashUnit(std::int64_t n, std::uint32_t seed) {
+    const std::uint64_t start = 0x632BE59BD9B4E019ull + static_cast<std::uint64_t>(seed) * 0xD1342543DE82EF95ull;
+    return static_cast<float>(mixBits(static_cast<std::uint64_t>(n) * 0x9E3779B97F4A7C15ull + start) >> 40) / static_cast<float>(1ull << 24);
+}
+
+std::uint32_t seedOf(std::uint64_t value) {
+    const std::uint32_t seed = static_cast<std::uint32_t>(mixBits(value) >> 32);
+    return seed != 0 ? seed : 1u;
 }
 
 float bounceOut(float t) {
@@ -112,6 +121,19 @@ int easeFromName(const std::string& name) {
 
 const char* easeLabel(int ease) {
     return kEaseLabels[std::clamp(ease, 0, EaseCount - 1)];
+}
+
+std::uint32_t animationSeed(const std::string& control) {
+    std::uint64_t hash = 0xCBF29CE484222325ull;
+    for (const char c : control) {
+        hash ^= static_cast<unsigned char>(c);
+        hash *= 0x100000001B3ull;
+    }
+    return seedOf(hash);
+}
+
+std::uint32_t animationSeed(std::uint32_t chain, std::uint32_t slot, std::uint32_t param) {
+    return seedOf((static_cast<std::uint64_t>(chain) << 32) ^ (static_cast<std::uint64_t>(slot) << 16) ^ static_cast<std::uint64_t>(param) ^ 0xA5A5A5A500000000ull);
 }
 
 float applyEase(int ease, float t) {
@@ -289,7 +311,7 @@ float animationPhase(const ParamAnimation& anim, const AnimInput& input) {
             phase = cycles >= 1.0 ? 1.0f : part;
             break;
         case AnimRandom:
-            phase = hashUnit(static_cast<std::int64_t>(whole));
+            phase = hashUnit(static_cast<std::int64_t>(whole), input.seed);
             break;
         default:
             phase = part;

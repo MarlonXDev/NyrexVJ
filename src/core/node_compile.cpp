@@ -69,13 +69,6 @@ std::string varName(int node, int port) {
     return "n" + std::to_string(node) + "_" + std::to_string(port);
 }
 
-bool convertible(PortType from, PortType to) {
-    if (from == to || from == PortType::Float) {
-        return true;
-    }
-    return (from == PortType::Vec3 && to == PortType::Vec4) || (from == PortType::Vec4 && to == PortType::Vec3);
-}
-
 std::string convertExpression(const std::string& expression, PortType from, PortType to) {
     if (from == to) {
         return expression;
@@ -89,7 +82,7 @@ std::string convertExpression(const std::string& expression, PortType from, Port
     return "(" + expression + ").rgb";
 }
 
-std::string substitute(const std::string& templ, const std::vector<std::string>& inputs, const std::vector<std::string>& outputs, const std::vector<float>& values, size_t inputCount, PortType generic, int id) {
+std::string substitute(const std::string& templ, const std::vector<std::string>& inputs, const std::vector<std::string>& outputs, const std::vector<float>& values, size_t inputCount, PortType generic, int id, const std::vector<std::pair<std::string, std::string>>& extra) {
     std::string result;
     result.reserve(templ.size() * 2);
     for (size_t i = 0; i < templ.size(); ++i) {
@@ -110,6 +103,9 @@ std::string substitute(const std::string& templ, const std::vector<std::string>&
             known = true;
         } else if (token == "id") {
             replacement = std::to_string(id);
+            known = true;
+        } else if (const auto word = std::find_if(extra.begin(), extra.end(), [&token](const auto& item) { return item.first == token; }); word != extra.end()) {
+            replacement = word->second;
             known = true;
         } else if (token.size() >= 2 && (token[0] == 'i' || token[0] == 'o' || token[0] == 'c') && std::isdigit(static_cast<unsigned char>(token[1]))) {
             size_t end = 1;
@@ -142,12 +138,52 @@ std::string substitute(const std::string& templ, const std::vector<std::string>&
     return result;
 }
 
+std::string inputDeclarations(const NodeInputs& inputs) {
+    std::string text;
+    if (!inputs.signals.empty()) {
+        text += "uniform vec4 uSignals[" + std::to_string(kMaxNodeSignals) + "];\n";
+    }
+    for (size_t i = 0; i < inputs.pictures.size(); ++i) {
+        const std::string name = "uNodePicture" + std::to_string(i);
+        text += "uniform sampler2D " + name + ";\nuniform float " + name + "On;\n";
+    }
+    for (size_t i = 0; i < inputs.luts.size(); ++i) {
+        const std::string name = "uNodeLut" + std::to_string(i);
+        text += "uniform sampler3D " + name + ";\nuniform float " + name + "On;\nuniform vec3 " + name + "Scale;\nuniform vec3 " + name + "Offset;\n";
+    }
+    return text.empty() ? text : text + "\n";
+}
+
+bool codeNames(const std::string& code, const char* name) {
+    const size_t length = std::char_traits<char>::length(name);
+    const auto letter = [](char c) { return std::isalnum(static_cast<unsigned char>(c)) || c == '_'; };
+    for (size_t at = code.find(name); at != std::string::npos; at = code.find(name, at + length)) {
+        if ((at == 0 || !letter(code[at - 1])) && (at + length >= code.size() || !letter(code[at + length]))) {
+            return true;
+        }
+    }
+    return false;
+}
+
+int memorySlot(std::vector<int>& slots, int node) {
+    const auto found = std::find(slots.begin(), slots.end(), node);
+    if (found != slots.end()) {
+        return static_cast<int>(found - slots.begin());
+    }
+    if (slots.size() >= kMaxNodeMemory) {
+        return -1;
+    }
+    slots.push_back(node);
+    return static_cast<int>(slots.size()) - 1;
+}
+
 }
 
 namespace {
 
 CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& options) {
     const size_t nodeLimit = options.limit;
+    NodeInputs& taken = *options.inputs;
     CompiledGraph result;
     const auto fail = [&result](int node, const std::string& message) {
         result.errors.push_back({node, message});
@@ -195,7 +231,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             fail(node.id, std::string(spec->title) + " works in an effect or a source only");
             continue;
         }
-        if (spec->scope == 3 && !options.passes) {
+        if ((isPassNode(node.type) || (spec->memory && !node.bypass)) && !options.passes) {
             fail(node.id, std::string(spec->title) + " cannot be used inside a collection");
             continue;
         }
@@ -215,7 +251,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
     if (!result.errors.empty()) {
         return result;
     }
-    if (outputs == 0) {
+    if (outputs == 0 && !options.step) {
         fail(-1, "The effect needs an Output node");
         return result;
     }
@@ -243,16 +279,33 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
         inputSource[{link.toNode, link.toPort}] = {link.fromNode, link.fromPort};
     }
 
+    const auto remembers = [](const NodeInfo& item) { return item.spec->memory && !item.node->bypass; };
+    const auto readsMemory = [&](const NodeInfo& item) { return !options.step && remembers(item); };
+    std::vector<int> roots;
+    if (options.step) {
+        roots = *options.memory;
+    } else {
+        roots.push_back(outputNode);
+    }
     std::vector<int> order;
     std::map<int, int> state;
     bool loop = false;
     std::vector<std::pair<int, size_t>> stack;
-    stack.push_back({outputNode, 0});
-    state[outputNode] = 1;
-    while (!stack.empty() && !loop) {
+    size_t nextRoot = 0;
+    while (!loop) {
+        if (stack.empty()) {
+            while (nextRoot < roots.size() && (state[roots[nextRoot]] != 0 || info.count(roots[nextRoot]) == 0)) {
+                ++nextRoot;
+            }
+            if (nextRoot >= roots.size()) {
+                break;
+            }
+            stack.push_back({roots[nextRoot], 0});
+            state[roots[nextRoot]] = 1;
+        }
         auto& frame = stack.back();
         const NodeInfo& current = info[frame.first];
-        if (frame.second < current.spec->inputs.size()) {
+        if (frame.second < current.spec->inputs.size() && !readsMemory(current)) {
             const size_t port = frame.second++;
             const auto source = inputSource.find({frame.first, static_cast<int>(port)});
             if (source == inputSource.end()) {
@@ -291,10 +344,11 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
         std::vector<float> values = item.node->values;
         fillNodeValues(spec, values);
 
+        const bool leaf = readsMemory(item);
         PortType generic = PortType::Float;
         bool conflict = false;
         for (size_t k = 0; k < spec.inputs.size(); ++k) {
-            if (!spec.inputs[k].generic) {
+            if (!spec.inputs[k].generic || leaf) {
                 continue;
             }
             const auto source = inputSource.find({id, static_cast<int>(k)});
@@ -307,7 +361,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             }
             if (generic == PortType::Float) {
                 generic = from;
-            } else if (generic != from && !(convertible(from, generic) && from != PortType::Vec2 && generic != PortType::Vec2)) {
+            } else if (generic != from && !(portTypesConnect(from, generic) && from != PortType::Vec2 && generic != PortType::Vec2)) {
                 fail(id, std::string(portTypeName(generic)) + " and " + portTypeName(from) + " cannot be combined");
                 conflict = true;
             }
@@ -326,9 +380,11 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             const PortSpec& port = spec.inputs[k];
             const PortType wanted = port.generic ? generic : port.type;
             const auto source = inputSource.find({id, static_cast<int>(k)});
-            if (source != inputSource.end()) {
+            if (leaf) {
+                inputs.push_back("0.0");
+            } else if (source != inputSource.end()) {
                 const PortType from = info[source->second.node].outputTypes[static_cast<size_t>(source->second.port)];
-                if (!convertible(from, wanted)) {
+                if (!portTypesConnect(from, wanted)) {
                     fail(id, std::string(portTypeName(from)) + " cannot be connected to " + portTypeName(wanted) + " (" + port.name + ")");
                     return result;
                 }
@@ -356,6 +412,19 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
                 fail(id, "Shader Code: the code needs a return with a vec4");
                 return result;
             }
+            if (codeNames(own, "uTex") && (graph.mode == GraphMode::Source || graph.mode == GraphMode::Transition)) {
+                fail(id, "Shader Code: uTex is the picture of an effect, it does not exist here");
+                return result;
+            }
+            if (codeNames(own, "uPrev")) {
+                if (graph.mode == GraphMode::Transition || graph.mode == GraphMode::Mixer) {
+                    fail(id, "Shader Code: uPrev works in an effect or a source only");
+                    return result;
+                }
+                result.usesPrevious = true;
+                taken.previous = true;
+            }
+            result.usesMacros = result.usesMacros || codeNames(own, "uMacros");
             std::string headerError;
             const std::vector<CodeInput> header = codeHeaderInputs(own, headerError);
             if (!headerError.empty()) {
@@ -414,6 +483,8 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             nested.table = table;
             nested.depth = options.depth + 1;
             nested.passes = false;
+            nested.memory = nullptr;
+            nested.step = false;
             nested.limit = kMaxFlatNodes;
             CompiledGraph made;
             if (hasGroupNodes(inner)) {
@@ -453,14 +524,69 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
             result.usesPrevious = result.usesPrevious || made.usesPrevious;
             result.usesMacros = result.usesMacros || made.usesMacros;
         }
-        std::string code = substitute(spec.code, inputs, names, values, spec.inputs.size(), generic, id);
+        std::vector<std::pair<std::string, std::string>> extra;
+        const bool skipped = item.node->bypass && !spec.inputs.empty();
+        NodeSignal signal;
+        NodePicture picture;
+        if (nodeSignalOf(*item.node, spec, signal)) {
+            const int slot = taken.addSignal(signal);
+            if (slot < 0) {
+                fail(id, "There are more than " + std::to_string(kMaxNodeSignals) + " different macro, MIDI, OSC and program values in one graph");
+                return result;
+            }
+            extra.push_back({"s", "uSignals[" + std::to_string(slot) + "]"});
+        } else if (!skipped && nodePictureOf(*item.node, spec, picture)) {
+            const int slot = taken.addPicture(picture);
+            if (slot < 0) {
+                fail(id, "There are more than " + std::to_string(kMaxNodePictures) + " different pictures, videos, cameras and texts in one graph");
+                return result;
+            }
+            extra.push_back({"pic", "uNodePicture" + std::to_string(slot)});
+            extra.push_back({"on", "uNodePicture" + std::to_string(slot) + "On"});
+        } else if (!skipped && item.node->type == "lut") {
+            const int slot = taken.addLut(utf::cut(item.node->code, kMaxNodeInputName));
+            if (slot < 0) {
+                fail(id, "There are more than " + std::to_string(kMaxNodeLuts) + " different LUTs in one graph");
+                return result;
+            }
+            extra.push_back({"lut", "uNodeLut" + std::to_string(slot)});
+        } else if (!skipped && item.node->type == "depth") {
+            taken.depth = true;
+        } else if (item.node->type == "previous") {
+            taken.previous = true;
+        }
+        std::string remembered;
+        if (remembers(item)) {
+            const int slot = options.memory != nullptr ? memorySlot(*options.memory, id) : -1;
+            if (slot < 0) {
+                fail(id, "There are more than " + std::to_string(kMaxNodeMemory) + " nodes with memory in one graph");
+                return result;
+            }
+            const std::string now = "mem" + std::to_string(id);
+            extra.push_back({"new", now});
+            if (options.step) {
+                const std::string old = "was" + std::to_string(id);
+                extra.push_back({"old", old});
+                const int start = static_cast<int>(std::lround(values.back()));
+                remembered = "vec4 " + old + " = nvjOld(" + std::to_string(slot) + ", " + std::to_string(start) + ");\nvec4 " + now + " = vec4(0.0);\n" + substitute(spec.step, inputs, names, values, spec.inputs.size(), generic, id, extra) + "\n";
+            } else {
+                remembered = "vec4 " + now + " = texelFetch(uNodeMemory, ivec2(" + std::to_string(slot) + ", 0), 0);\n";
+            }
+            for (const char* helper : {"nfxMemoryDecl", "nfxMemoryStep"}) {
+                const bool wanted = options.step || std::string(helper) == "nfxMemoryDecl";
+                if (wanted && std::find(helpers.begin(), helpers.end(), helper) == helpers.end()) {
+                    helpers.push_back(helper);
+                }
+            }
+        }
+        std::string code = remembered + substitute(spec.code, inputs, names, values, spec.inputs.size(), generic, id, extra);
         if (item.node->bypass && !spec.inputs.empty() && !spec.outputs.empty() && !spec.isOutput && std::string(spec.id) != "collection") {
             const PortType first = spec.inputs[0].generic ? generic : spec.inputs[0].type;
             code.clear();
             for (size_t k = 0; k < spec.outputs.size(); ++k) {
                 const PortType wanted = item.outputTypes[k];
                 std::string expression;
-                if (convertible(first, wanted)) {
+                if (portTypesConnect(first, wanted)) {
                     expression = convertExpression(inputs[0], first, wanted);
                 } else if (wanted == PortType::Float) {
                     expression = "(" + inputs[0] + ").x";
@@ -517,6 +643,7 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
     if (result.usesMacros) {
         glsl += "uniform float uMacros[" + std::to_string(kNodeInputCount) + "];\n\n";
     }
+    glsl += inputDeclarations(taken);
     for (const std::string& name : nodeHelperOrder()) {
         if (std::find(helpers.begin(), helpers.end(), name) != helpers.end()) {
             glsl += nodeHelperSource(name);
@@ -528,11 +655,19 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
         glsl += "const float nvjIndex = 0.0;\nconst float nvjCount = 1.0;\n\n";
     }
     result.functions = collectionFunctions + codeFunctions;
-    result.effectBody = "vec4 effect(vec2 uv, vec4 p) {\n" + body + "}\n";
+    if (options.step) {
+        for (size_t slot = 0; slot < options.memory->size(); ++slot) {
+            body += "    if (slot == " + std::to_string(slot) + ") {\n        return mem" + std::to_string((*options.memory)[slot]) + ";\n    }\n";
+        }
+        result.effectBody = "vec4 nvjRemember(vec2 uv, vec4 p, int slot) {\n" + body + "    return vec4(0.0);\n}\n";
+    } else {
+        result.effectBody = "vec4 effect(vec2 uv, vec4 p) {\n" + body + "}\n";
+    }
     glsl += result.functions;
     glsl += result.effectBody;
     result.glsl = glsl;
-    result.hash = hashText(glsl);
+    result.inputs = taken;
+    result.hash = hashText(taken.empty() ? glsl : glsl + nodeInputsToLine(taken));
     result.ok = true;
     return result;
 }
@@ -541,6 +676,10 @@ CompiledGraph compileFlat(const GraphDocument& graph, const CompileOptions& opti
 
 CompiledGraph compileGraphWith(const GraphDocument& graph, const CompileOptions& wanted) {
     CompileOptions options = wanted;
+    NodeInputs own;
+    if (options.inputs == nullptr) {
+        options.inputs = &own;
+    }
     if (options.table == nullptr) {
         options.table = &graph;
     }

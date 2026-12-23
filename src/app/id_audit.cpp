@@ -3,6 +3,7 @@
 #include <imgui.h>
 #include <imgui_internal.h>
 
+#include <algorithm>
 #include <cstdint>
 #include <cstdio>
 #include <map>
@@ -19,6 +20,8 @@ struct Seen {
     bool allowDuplicate = false;
     int x = 0;
     int y = 0;
+    float middleX = 0.0f;
+    float middleY = 0.0f;
 };
 
 struct State {
@@ -115,6 +118,23 @@ unsigned long long framesSeen() {
     return state().frames;
 }
 
+std::vector<Place> placesOf(const std::string& label, const std::string& window) {
+    const State& s = state();
+    std::vector<Place> places;
+    for (const auto& [key, seen] : s.seen) {
+        const std::string text = labelOf(s, seen);
+        if (text != label && text.substr(0, text.find("##")) != label) {
+            continue;
+        }
+        const ImGuiWindow* owner = ImGui::FindWindowByID(static_cast<ImGuiID>(key >> 32));
+        if (owner != nullptr && std::string(owner->Name).find(window) != std::string::npos) {
+            places.push_back({owner->Name, seen.middleX, seen.middleY});
+        }
+    }
+    std::sort(places.begin(), places.end(), [](const Place& a, const Place& b) { return a.y != b.y ? a.y < b.y : a.x < b.x; });
+    return places;
+}
+
 std::string describe(const Duplicate& duplicate) {
     char head[160];
     std::snprintf(head, sizeof(head), "id 0x%08X, %d extra item(s) in %d frame(s), first in frame %lld, at %d,%d and %d,%d in the window", duplicate.id, duplicate.extraItems, duplicate.frames, duplicate.firstFrame, duplicate.firstX, duplicate.firstY, duplicate.secondX, duplicate.secondY);
@@ -181,6 +201,8 @@ void onItem(ImGuiContext* context, ImGuiID id, const ImRect& bounds, const ImGui
         seen.allowDuplicate = allow;
         seen.x = boundsX;
         seen.y = boundsY;
+        seen.middleX = (bounds.Min.x + bounds.Max.x) * 0.5f;
+        seen.middleY = (bounds.Min.y + bounds.Max.y) * 0.5f;
         return;
     }
     if (allow || seen.allowDuplicate) {
@@ -219,23 +241,27 @@ void ImGuiTestEngineHook_ItemAdd(ImGuiContext* context, ImGuiID id, const ImRect
     onItem(context, id, bounds, data);
 }
 
-void ImGuiTestEngineHook_ItemInfo(ImGuiContext*, ImGuiID id, const char* label, ImGuiItemStatusFlags) {
+void ImGuiTestEngineHook_ItemInfo(ImGuiContext* context, ImGuiID id, const char* label, ImGuiItemStatusFlags) {
     using namespace nvj::idaudit;
     State& s = state();
     if (s.observer != nullptr && label != nullptr) {
         s.observer(label);
     }
-    if (!s.active || !s.lastValid || label == nullptr || (s.lastKey & 0xFFFFFFFFull) != id) {
+    if (!s.active || label == nullptr) {
         return;
     }
-    if (s.lastIsDuplicate) {
+    const bool last = s.lastValid && (s.lastKey & 0xFFFFFFFFull) == id;
+    if (last && s.lastIsDuplicate) {
         Duplicate& entry = s.found[s.lastDuplicate];
         if (entry.second.empty()) {
             entry.second = label;
         }
         return;
     }
-    const auto it = s.seen.find(s.lastKey);
+    if (!last && (context->CurrentWindow == nullptr || context->FrameCount != s.frame)) {
+        return;
+    }
+    const auto it = s.seen.find(last ? s.lastKey : keyOf(context->CurrentWindow->ID, id));
     if (it != s.seen.end() && it->second.labelLength == 0) {
         const std::string text(label);
         it->second.labelOffset = static_cast<std::uint32_t>(s.labels.size());

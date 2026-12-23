@@ -48,21 +48,6 @@ bool usesEffectImage(const std::string& name) {
     return name == "Mask Blend" || name == "Strokes" || name == "Displace Map" || name == "Colour Match" || name == "Image Mosaic";
 }
 
-std::array<float, 4> wallClockNow() {
-    const auto now = std::chrono::system_clock::now();
-    const std::time_t seconds = std::chrono::system_clock::to_time_t(now);
-    std::tm local{};
-#ifdef _WIN32
-    localtime_s(&local, &seconds);
-#else
-    localtime_r(&seconds, &local);
-#endif
-    const double fraction = std::chrono::duration<double>(now.time_since_epoch()).count() - static_cast<double>(seconds);
-    const float second = static_cast<float>(local.tm_sec) + static_cast<float>(std::clamp(fraction, 0.0, 0.999));
-    const float daySeconds = static_cast<float>(local.tm_hour * 3600 + local.tm_min * 60) + second;
-    return {static_cast<float>(local.tm_hour), static_cast<float>(local.tm_min), second, daySeconds};
-}
-
 constexpr int kThumbWidth = 160;
 constexpr int kThumbHeight = 90;
 constexpr int kPreviewWidth = 320;
@@ -464,7 +449,7 @@ void captureDepthInput(const RenderTarget& input, std::uint64_t frame) {
     glBindFramebuffer(GL_FRAMEBUFFER, 0);
 }
 
-void bindEffectDepth(GLuint program) {
+GLuint latestDepthTexture() {
     depth::Estimator& estimator = depth::Estimator::instance();
     DepthGpu& gpu = depthGpu();
     if (estimator.enabled() && estimator.latest(gpu.values, gpu.sequence) && gpu.values.size() == static_cast<std::size_t>(depth::kInputSize) * static_cast<std::size_t>(depth::kInputSize)) {
@@ -486,11 +471,16 @@ void bindEffectDepth(GLuint program) {
         glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
         glBindTexture(GL_TEXTURE_2D, 0);
     }
-    const bool ready = estimator.enabled() && gpu.texture != 0;
+    return estimator.enabled() ? gpu.texture : 0;
+}
+
+void bindEffectDepth(GLuint program) {
+    const GLuint texture = latestDepthTexture();
+    const bool ready = texture != 0;
     const GLint sampler = glGetUniformLocation(program, "uDepth");
     const GLint on = glGetUniformLocation(program, "uDepthOn");
     glActiveTexture(GL_TEXTURE5);
-    glBindTexture(GL_TEXTURE_2D, ready ? gpu.texture : 0);
+    glBindTexture(GL_TEXTURE_2D, texture);
     glActiveTexture(GL_TEXTURE0);
     if (sampler >= 0) {
         glUniform1i(sampler, 5);
@@ -3331,6 +3321,8 @@ bool Engine::ensureClip(size_t index) {
     clip.audio = glGetUniformLocation(program, "uAudio");
     clip.kick = glGetUniformLocation(program, "uKick");
     clip.audioTex = glGetUniformLocation(program, "uAudioTex");
+    clip.wallClock = glGetUniformLocation(program, "uWallClock");
+    clip.date = glGetUniformLocation(program, "uDate");
     return true;
 }
 
@@ -3368,6 +3360,8 @@ Engine::PassProgram Engine::passProgramFor(GLuint program, const ShaderPlan& pla
     pass.picture = glGetUniformLocation(program, "uPicture");
     pass.progress = glGetUniformLocation(program, "uProgress");
     pass.wallClock = glGetUniformLocation(program, "uWallClock");
+    pass.date = glGetUniformLocation(program, "uDate");
+    pass.node = nodeLocationsFor(program);
     for (size_t k = 0; k < plan.params.size() && k < pass.param.size(); ++k) {
         pass.param[k] = glGetUniformLocation(program, plan.params[k].name.c_str());
     }
@@ -3485,6 +3479,7 @@ bool Engine::ensureEffect(size_t index) {
     effect.alphaMode = glGetUniformLocation(program, "uAlphaMode");
     effect.alphaSource = glGetUniformLocation(program, "uAlphaSource");
     effect.usesPrevious = def.usesPrevious;
+    effect.node = def.isGraph ? nodeLocationsFor(program) : NodeLocations{};
     return true;
 }
 
@@ -3671,6 +3666,9 @@ void Engine::shutdown() {
     }
     destroyFeedback();
     destroyTargets();
+    releaseAudioRows();
+    releaseNodePictures(true);
+    releaseNodeMonitor();
     if (audioTexture_) {
         glDeleteTextures(1, &audioTexture_);
         audioTexture_ = 0;
@@ -4959,6 +4957,9 @@ void Engine::applyComposition(const Composition& source) {
     loadTime_ = time_;
     loadBeat_ = beat_;
     restartShaders(false);
+    for (auto& entry : shaderStates_) {
+        entry.second.restart = entry.second.restart || entry.first >= kEffectKeyBase;
+    }
 }
 
 void Engine::setAudio(const AudioFeatures& features) {
@@ -5714,7 +5715,7 @@ void Engine::nudgeBeat(float amount) {
     beat_ = beatClock_.beat();
 }
 
-void Engine::setMixer(const std::string& name, const std::string& body, const std::array<float, 4>& controls, const std::string& error) {
+void Engine::setMixer(const std::string& name, const std::string& body, const std::array<float, kParamCount>& controls, const std::string& error, const NodeInputs& inputs) {
     MixerProgram& mixer = mixers_[name];
     if (mixer.body == body && mixer.error == error && mixer.controls == controls) {
         return;
@@ -5726,6 +5727,7 @@ void Engine::setMixer(const std::string& name, const std::string& body, const st
     mixer = MixerProgram{};
     mixer.body = body;
     mixer.controls = controls;
+    mixer.inputs = inputs;
     mixer.error = error;
     mixer.failed = !error.empty();
 }
@@ -5779,147 +5781,33 @@ const Engine::MixerProgram* Engine::readyMixer(const std::string& name) {
             logLine("Mixer '" + name + "' failed: " + mixer.error);
             return nullptr;
         }
+        mixer.node = nodeLocationsFor(mixer.id);
     }
     return &mixer;
 }
 
-void Engine::prepareNodeLive(int live) {
-    if (nodeLiveFrame_ == frameId_ && nodeLiveId_ == live) {
-        return;
+NodeLut Engine::nodeLut(const std::string& name) {
+    NodeLut result;
+    const EffectLut* lut = effectLutFor(name, offline_ || !asyncPrograms_);
+    if (lut == nullptr) {
+        return result;
     }
-    nodeLiveFrame_ = frameId_;
-    nodeLiveId_ = live;
-    nodeLiveOk_ = false;
-    if ((!nodeLive_.fbo || nodeLive_.width != out_.width || nodeLive_.height != out_.height) && !makeTarget(nodeLive_, out_.width, out_.height)) {
-        return;
+    result.texture = lut->texture;
+    for (size_t i = 0; i < 3; ++i) {
+        const float range = std::max(lut->domainMax[i] - lut->domainMin[i], 1e-6f);
+        const float texels = static_cast<float>(lut->size);
+        result.scale[i] = (texels - 1.0f) / texels / range;
+        result.offset[i] = 0.5f / texels - lut->domainMin[i] * result.scale[i];
     }
-    const int slot = live & 15;
-    nodeLive_.bind();
-    if (live >= kNodeLiveVideo) {
-        const int clip = live - kNodeLiveVideo;
-        MediaPlayer* player = clip >= 0 ? mediaPlayer(clip) : nullptr;
-        if (player != nullptr && ensureMedia(static_cast<size_t>(clip))) {
-            nodeLive_.bind();
-            nodeLiveOk_ = drawMedia(*player, 1.0f, false, time_, nullptr, FitMode::Fill);
-        }
-    } else if (live == kNodeLiveText) {
-        nodeLiveOk_ = drawNodeText(nodeLiveText_);
-    } else if (live >= kNodeLiveCamera && live < kNodeLiveCamera + 16) {
-        prepareLiveSlot(LiveKind::Camera, slot);
-        ClipDef def;
-        def.kind = ClipKind::CameraSource;
-        def.sceneIndex = slot;
-        nodeLive_.bind();
-        nodeLiveOk_ = drawLive(def, 1.0f, FitMode::Fill);
-    } else if (live >= 16) {
-        prepareSpout(slot);
-        nodeLiveOk_ = drawSpout(slot, 1.0f, FitMode::Fill);
-    } else {
-        prepareLiveSlot(LiveKind::Ndi, slot);
-        ClipDef def;
-        def.kind = ClipKind::NdiSource;
-        def.sceneIndex = slot;
-        nodeLiveOk_ = drawLive(def, 1.0f, FitMode::Fill);
-    }
-    if (!nodeLiveOk_) {
-        glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-        glClear(GL_COLOR_BUFFER_BIT);
-    }
+    return result;
 }
 
-bool Engine::drawNodeText(const std::string& text) {
-    std::string error;
-    if (!generatorGl_.ensure(error) || !nodeLive_.fbo) {
-        return false;
-    }
-    if (!nodeTextPlayer_) {
-        nodeTextPlayer_ = std::make_unique<TextPlayer>("nodetext", std::string());
-    }
-    text::TextDoc doc;
-    doc.text = text.empty() ? std::string("NyrexVJ") : utf::cut(text, 240);
-    doc.color = text::ColorMode::White;
-    doc.size = 0.22f;
-    const std::string key = text::textDocToJson(doc);
-    if (key != nodeTextKey_) {
-        nodeTextKey_ = key;
-        nodeTextPlayer_->setDocument(doc);
-    }
-    nodeTextPlayer_->touch();
-    nodeLive_.bind();
-    glClearColor(0.0f, 0.0f, 0.0f, 0.0f);
-    glClear(GL_COLOR_BUFFER_BIT);
-    if (nodeTextPlayer_->poll(out_.height) != GeneratorState::Ready) {
-        return false;
-    }
-    const Layer defaults;
-    GeneratorFrame frame = generatorFrame(defaults, 1.0f, time_, nodeLive_.width, nodeLive_.height);
-    const bool drawn = nodeTextPlayer_->draw(generatorGl_, frame, 0);
-    nodeLive_.bind();
-    return drawn;
+GLuint Engine::nodeDepthTexture() {
+    return latestDepthTexture();
 }
 
-void Engine::bindNodeResources(GLuint program, const EffectDef& def) {
-    if (def.nodeDepth) {
-        bindEffectDepth(program);
-    }
-    if (glGetUniformLocation(program, "uLut") >= 0) {
-        bindEffectLut(program, def.nodeLut, offline_ || !asyncPrograms_);
-    }
-    const GLint flux = glGetUniformLocation(program, "uFlux");
-    if (flux >= 0) {
-        glUniform1f(flux, flux_);
-    }
-    const GLint image = glGetUniformLocation(program, "uNodeImage");
-    if (image >= 0) {
-        GLuint texture = 0;
-        if (!def.nodeImage.empty()) {
-            auto found = nodeImages_.find(def.nodeImage);
-            if (found == nodeImages_.end()) {
-                GLuint made = 0;
-                std::ifstream file(pathFromUtf8(def.nodeImage), std::ios::binary);
-                const std::vector<uint8_t> bytes((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
-                SceneImage picture;
-                std::string error;
-                if (!bytes.empty() && bytes.size() < 64u * 1024u * 1024u && decodeMediaImage(bytes.data(), bytes.size(), 4096, 256u * 1024u * 1024u, picture, error) && picture.width > 0 && picture.height > 0) {
-                    glGenTextures(1, &made);
-                    glBindTexture(GL_TEXTURE_2D, made);
-                    glPixelStorei(GL_UNPACK_ALIGNMENT, 1);
-                    glTexImage2D(GL_TEXTURE_2D, 0, GL_RGBA8, picture.width, picture.height, 0, GL_RGBA, GL_UNSIGNED_BYTE, picture.rgba.data());
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_LINEAR);
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR);
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP_TO_EDGE);
-                    glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP_TO_EDGE);
-                    glBindTexture(GL_TEXTURE_2D, 0);
-                } else {
-                    logLine("Image File node: could not read '" + def.nodeImage + "'" + (error.empty() ? std::string() : ": " + error));
-                }
-                if (nodeImages_.size() > 32) {
-                    for (auto& entry : nodeImages_) {
-                        if (entry.second) {
-                            glDeleteTextures(1, &entry.second);
-                        }
-                    }
-                    nodeImages_.clear();
-                }
-                found = nodeImages_.emplace(def.nodeImage, made).first;
-            }
-            texture = found->second;
-        }
-        glActiveTexture(GL_TEXTURE8);
-        glBindTexture(GL_TEXTURE_2D, texture);
-        glActiveTexture(GL_TEXTURE0);
-        glUniform1i(image, 8);
-        glUniform1f(glGetUniformLocation(program, "uNodeImageOn"), texture != 0 ? 1.0f : 0.0f);
-    }
-    const GLint live = glGetUniformLocation(program, "uNodeLive");
-    if (live >= 0) {
-        const bool ready = nodeLiveOk_ && nodeLiveId_ == def.nodeLive && nodeLive_.texture != 0;
-        glActiveTexture(GL_TEXTURE9);
-        glBindTexture(GL_TEXTURE_2D, ready ? nodeLive_.texture : 0);
-        glActiveTexture(GL_TEXTURE0);
-        glUniform1i(live, 9);
-        glUniform1f(glGetUniformLocation(program, "uNodeLiveOn"), ready ? 1.0f : 0.0f);
-    }
+void Engine::captureNodeDepth(const RenderTarget& picture) {
+    captureDepthInput(picture, frameId_);
 }
 
 void Engine::uploadAudio() {
@@ -6884,6 +6772,7 @@ void Engine::drawClip(const ClipProgram& clip, float time, float beat, float bpm
     glUniform1f(clip.rainbow, rainbow ? 1.0f : 0.0f);
     glUniform1f(clip.scale, scale);
     setAudioUniforms(clip.audio, clip.kick, clip.audioTex);
+    setClockUniforms(clip.wallClock, clip.date);
     triangle_.draw();
 }
 
@@ -6958,7 +6847,7 @@ bool Engine::allocateShaderState(ShaderPassState& state, size_t clipIndex, const
     }
     const auto scaled = [](int size, float factor) { return std::max(1, static_cast<int>(std::lround(static_cast<float>(size) * factor))); };
     for (const ShaderPassSource& pass : plan.passes) {
-        if (pass.image) {
+        if (pass.image || pass.memory) {
             continue;
         }
         const size_t b = static_cast<size_t>(pass.buffer);
@@ -7058,8 +6947,11 @@ void Engine::renderShaderThumbnail(size_t clipIndex, const RenderTarget& target)
     state.destroy();
 }
 
-void Engine::runShaderPasses(const ShaderPlan& plan, const std::vector<PassProgram>& programs, ShaderPassState& state, const std::array<float, 3>& colorA, const std::array<float, 3>& colorB, bool rainbow, float scale, double clock, float beat, float bpm, const RenderTarget& target, bool thumbnail, const ShaderValues& values, const RenderTarget* picture, float mixAmount, const RenderTarget* second, float progress) {
+void Engine::runShaderPasses(const ShaderPlan& plan, const std::vector<PassProgram>& programs, ShaderPassState& state, const std::array<float, 3>& colorA, const std::array<float, 3>& colorB, bool rainbow, float scale, double clock, float beat, float bpm, const RenderTarget& target, bool thumbnail, const ShaderValues& given, const RenderTarget* picture, float mixAmount, const RenderTarget* second, float progress) {
+    const ShaderValues values = state.pulseEvents(plan, given);
     const std::vector<std::string> mediaNames = plan.mediaNames();
+    prepareNodeInputs(plan.node, thumbnail);
+    const bool previousPicture = plan.node.previous && state.ensurePrevious();
     glDisable(GL_BLEND);
     for (size_t m = 0; m < mediaNames.size() && m < state.media.size(); ++m) {
         if (!state.media[m].fbo) {
@@ -7088,29 +6980,33 @@ void Engine::runShaderPasses(const ShaderPlan& plan, const std::vector<PassProgr
         const ShaderPassSource& source = plan.passes[p];
         const PassProgram& program = programs[p];
         const RenderTarget* destination = &target;
-        if (!source.image) {
+        if (source.memory) {
+            if ((feedbackFrozen_ && !thumbnail) || !state.ensureMemory(plan.node.memory)) {
+                continue;
+            }
+            destination = &state.memory[static_cast<size_t>(1 - state.memoryLatest)];
+        } else if (!source.image) {
             const size_t b = static_cast<size_t>(source.buffer);
             destination = &state.buffers[b][static_cast<size_t>(1 - state.latest[b])];
         }
+        const RenderTarget* measured = source.memory ? &target : destination;
         destination->bind();
         glUseProgram(program.id);
         glUniform1f(program.time, static_cast<float>(clock));
         glUniform1f(program.beat, beat);
         glUniform1f(program.bpm, bpm);
-        glUniform2f(program.res, static_cast<float>(destination->width), static_cast<float>(destination->height));
+        glUniform2f(program.res, static_cast<float>(measured->width), static_cast<float>(measured->height));
         glUniform3f(program.colorA, colorA[0], colorA[1], colorA[2]);
         glUniform3f(program.colorB, colorB[0], colorB[1], colorB[2]);
         glUniform1f(program.rainbow, rainbow ? 1.0f : 0.0f);
         glUniform1f(program.scale, source.image ? scale : 1.0f);
         glUniform1i(program.frame, static_cast<GLint>(std::min<unsigned long long>(state.frame, 2147483647ull)));
-        glUniform1f(program.delta, delta);
+        glUniform1f(program.delta, source.memory ? (thumbnail ? 1.0f / 30.0f : std::clamp(frameDelta_, 0.0f, 0.25f)) : delta);
+        bindNodeInputs(program.node, plan.node, &state, static_cast<float>(measured->width) / static_cast<float>(std::max(measured->height, 1)), true);
         if (program.progress >= 0) {
             glUniform1f(program.progress, progress);
         }
-        if (program.wallClock >= 0) {
-            const std::array<float, 4> wall = wallClockNow();
-            glUniform4f(program.wallClock, wall[0], wall[1], wall[2], wall[3]);
-        }
+        setClockUniforms(program.wallClock, program.date);
         for (size_t k = 0; k < plan.params.size() && k < program.param.size(); ++k) {
             const ShaderParam& param = plan.params[k];
             const GLint location = program.param[k];
@@ -7158,6 +7054,10 @@ void Engine::runShaderPasses(const ShaderPlan& plan, const std::vector<PassProgr
                 texture = audioTexture_;
                 width = static_cast<float>(kSpectrumBins);
                 height = 2.0f;
+            } else if (input.kind == ShaderInputKind::Wave || input.kind == ShaderInputKind::Spectrum) {
+                const AudioRow& row = audioRow(input.kind == ShaderInputKind::Wave, input.columns);
+                texture = row.texture;
+                width = static_cast<float>(row.columns);
             } else if (input.kind == ShaderInputKind::Picture) {
                 if (picture && picture->texture) {
                     texture = picture->texture;
@@ -7198,10 +7098,18 @@ void Engine::runShaderPasses(const ShaderPlan& plan, const std::vector<PassProgr
         }
         glActiveTexture(GL_TEXTURE0);
         triangle_.draw();
-        if (!source.image) {
+        unbindNodeInputs(program.node);
+        if (source.memory) {
+            state.memoryLatest = 1 - state.memoryLatest;
+        } else if (!source.image) {
             const size_t b = static_cast<size_t>(source.buffer);
             state.latest[b] = 1 - state.latest[b];
         }
+    }
+    state.started = false;
+    if (previousPicture) {
+        blit(target, state.previous);
+        target.bind();
     }
     for (int c = 0; c < kShaderChannels; ++c) {
         const GLuint unit = static_cast<GLuint>(3 + c);
@@ -7672,8 +7580,9 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
                 continue;
             }
             AnimInput input;
-            input.seconds = chainSeconds_ >= 0.0 ? chainSeconds_ : time_;
+            input.seconds = time_;
             input.beats = beat_;
+            input.seed = chainAnimationSeed(feedback, s, p);
             input.clipPosition = chainClipPosition_;
             input.crossfader = comp.crossfader.position;
             input.transition = transitionProgress();
@@ -7712,10 +7621,8 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
         }
 
         if (!effect.passes.empty()) {
-            const FeedbackTarget* slotAddress = &feedback[s];
-            const FeedbackTarget* base = feedback_.data();
-            const bool inMain = !std::less<const FeedbackTarget*>{}(slotAddress, base) && std::less<const FeedbackTarget*>{}(slotAddress, base + feedback_.size());
-            const int key = kEffectKeyBase + (inMain ? static_cast<int>(slotAddress - base) : static_cast<int>(feedback_.size()) + s);
+            const int key = kEffectKeyBase + chainSlotKey(feedback, s);
+            chainStarts_ = clipStartStamp(owner);
             fxBlend_ = std::clamp(slot.blend, 0, BlendModeCount - 1);
             RenderTarget* planned = runPlanEffect(static_cast<size_t>(slot.effect), key, slot, params, mixAmount, in, out);
             fxBlend_ = 0;
@@ -7734,12 +7641,11 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             }
         }
 
-        if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name) || effectLibrary()[static_cast<size_t>(slot.effect)].nodeDepth) {
+        if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name) || effectLibrary()[static_cast<size_t>(slot.effect)].node.depth) {
             captureDepthInput(*in, frameId_);
         }
-        if (effectLibrary()[static_cast<size_t>(slot.effect)].nodeLive >= 0) {
-            nodeLiveText_ = effectLibrary()[static_cast<size_t>(slot.effect)].nodeText;
-            prepareNodeLive(effectLibrary()[static_cast<size_t>(slot.effect)].nodeLive);
+        if (effectLibrary()[static_cast<size_t>(slot.effect)].isGraph) {
+            prepareNodeInputs(effectLibrary()[static_cast<size_t>(slot.effect)].node);
         }
         GLuint pluginTexture = 0;
         bool pluginReady = false;
@@ -7793,7 +7699,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
         } else if (isDepthEffect(effectLibrary()[static_cast<size_t>(slot.effect)].name)) {
             bindEffectDepth(effect.id);
         } else if (effectLibrary()[static_cast<size_t>(slot.effect)].isGraph) {
-            bindNodeResources(effect.id, effectLibrary()[static_cast<size_t>(slot.effect)]);
+            bindNodeInputs(effect.node, effectLibrary()[static_cast<size_t>(slot.effect)].node, nullptr, width / height, false);
         }
         if (effect.fxBlend >= 0) {
             glUniform1i(effect.fxBlend, std::clamp(slot.blend, 0, BlendModeCount - 1));
@@ -7812,10 +7718,6 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
         glUniform4f(effect.params, params[0], params[1], params[2], params[3]);
         if (effect.paramsX >= 0) {
             glUniform4fv(effect.paramsX, 3, params.data() + kBaseParamCount);
-        }
-        if (effect.macros >= 0) {
-            std::copy(comp.modulators.macros.begin(), comp.modulators.macros.end(), nodeInputs_.begin());
-            glUniform1fv(effect.macros, kNodeInputCount, nodeInputs_.data());
         }
         setAudioUniforms(effect.audio, effect.kick, effect.audioTex);
         glUniform1f(effect.time, static_cast<float>(time_));
@@ -7843,6 +7745,7 @@ RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedbac
             glActiveTexture(GL_TEXTURE0);
         }
         triangle_.draw();
+        unbindNodeInputs(effect.node);
         if (alphaMode == kEffectAlphaColor) {
             glActiveTexture(GL_TEXTURE6);
             glBindTexture(GL_TEXTURE_2D, 0);
@@ -7936,6 +7839,12 @@ RenderTarget* Engine::runPlanEffect(size_t effectIndex, int stateKey, const Effe
         state.lastClock = time_;
     } else if (state.restart || frameId_ - state.lastDrawn > kShaderRestartGapFrames) {
         state.clear();
+    }
+    state.started = state.startsKnown && state.starts != chainStarts_;
+    state.starts = chainStarts_;
+    state.startsKnown = true;
+    if (plan.node.depth) {
+        captureDepthInput(*in, frameId_);
     }
     effect.runtimeError.clear();
     ShaderValues values = resolveShaderValues(plan, unsetShaderValues());
@@ -8066,6 +7975,9 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             }
         }
         applyTransform(layer.transform, scopeIn, scopeOut);
+        if (updatePreviews) {
+            captureNodeMonitorSource(l, *scopeIn);
+        }
         const bool skipLayerFx = layer.activeColumn >= 0 && layer.activeColumn < kColumnCount && layer.transport[static_cast<size_t>(layer.activeColumn)].skipLayerFx;
         RenderTarget* result = skipLayerFx ? scopeIn : runChain(layer.fx, chainFeedback(chainBase + l), chainUsed(chainBase + l), scopeIn, scopeOut, deck, l + 1);
         chainAlphaAware_ = false;
@@ -8163,6 +8075,7 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
         const MixerProgram* mixer = mixerName != nullptr && !mixerName->empty() ? readyMixer(*mixerName) : nullptr;
         mixerName = nullptr;
         if (mixer != nullptr) {
+            prepareNodeInputs(mixer->inputs);
             other->bind();
             glDisable(GL_BLEND);
             glUseProgram(mixer->id);
@@ -8176,12 +8089,15 @@ RenderTarget* Engine::renderDeck(const std::array<Layer, kLayerCount>& layers, c
             glUniform1f(glGetUniformLocation(mixer->id, "uOpacity"), opacity);
             glUniform4f(glGetUniformLocation(mixer->id, "uGrade"), layerGrade.hue, layerGrade.saturation, layerGrade.brightness, layerGrade.contrast);
             glUniform4f(glGetUniformLocation(mixer->id, "uParams"), mixer->controls[0], mixer->controls[1], mixer->controls[2], mixer->controls[3]);
+            glUniform4fv(glGetUniformLocation(mixer->id, "uParamsX"), 3, mixer->controls.data() + kBaseParamCount);
+            bindNodeInputs(mixer->node, mixer->inputs, nullptr, static_cast<float>(into->width) / static_cast<float>(std::max(into->height, 1)), true);
             glUniform1f(glGetUniformLocation(mixer->id, "uTime"), static_cast<float>(time_));
             glUniform1f(glGetUniformLocation(mixer->id, "uBeat"), static_cast<float>(beat_));
             glUniform1f(glGetUniformLocation(mixer->id, "uAspect"), static_cast<float>(into->width) / static_cast<float>(std::max(into->height, 1)));
             glUniform2f(glGetUniformLocation(mixer->id, "uRes"), static_cast<float>(into->width), static_cast<float>(into->height));
             setAudioUniforms(glGetUniformLocation(mixer->id, "uAudio"), glGetUniformLocation(mixer->id, "uKick"), glGetUniformLocation(mixer->id, "uAudioTex"));
             triangle_.draw();
+            unbindNodeInputs(mixer->node);
             glActiveTexture(GL_TEXTURE1);
             glBindTexture(GL_TEXTURE_2D, 0);
             glActiveTexture(GL_TEXTURE0);
@@ -8975,6 +8891,9 @@ void Engine::render() {
     syncEffects();
     warmPrograms();
     releaseIdleShaderStates();
+    if (!nodePictures_.empty() && frameId_ % 60 == 0) {
+        releaseNodePictures(false);
+    }
     releasePluginEffects(false);
 
     feedbackUsed_.fill(false);
@@ -9072,6 +8991,7 @@ void Engine::render() {
 
     renderPreview();
     renderEditorPreviews();
+    renderNodeMonitor();
 
     if (profiling) {
         profiler_.endFrame();

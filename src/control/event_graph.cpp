@@ -408,13 +408,21 @@ EventPlan compileEventGraph(const EventGraph& graph) {
                 plan.errors.push_back("Input points to a node that does not exist: " + id + ", " + std::to_string(wanted));
                 continue;
             }
-            const EventNode& source = graph.nodes[found->second];
+            size_t at = found->second;
+            for (size_t step = 0; step < count && graph.nodes[at].bypass && eventInputCount(graph.nodes[at]) > 0; ++step) {
+                const auto before = indexOf.find(graph.nodes[at].in[0]);
+                if (before == indexOf.end()) {
+                    break;
+                }
+                at = before->second;
+            }
+            const EventNode& source = graph.nodes[at];
             const bool good = need == Need::Level ? eventNodeGivesLevel(source) : eventNodeGivesPulse(source);
             if (!good) {
                 plan.errors.push_back("Input of the wrong kind on node: " + id + ", " + std::to_string(wanted));
                 continue;
             }
-            plan.inputs[i][static_cast<size_t>(slot)] = static_cast<int>(found->second);
+            plan.inputs[i][static_cast<size_t>(slot)] = static_cast<int>(at);
         }
         const bool urlAction = node.type == EventNodeType::Action && node.action == ActionMode::Url;
         if (urlAction && !validActionUrl(node.target)) {
@@ -566,6 +574,24 @@ std::vector<GraphIssue> eventGraphIssues(const EventGraph& graph) {
     return issues;
 }
 
+bool insertEventNode(EventGraph& graph, size_t node, size_t target, size_t slot) {
+    if (node >= graph.nodes.size() || target >= graph.nodes.size() || slot > 1 || node == target || eventInputCount(graph.nodes[node]) == 0) {
+        return false;
+    }
+    const EventGraph before = graph;
+    const int source = graph.nodes[target].in[slot];
+    graph.nodes[target].in[slot] = 0;
+    if (source != 0 && eventInputAllowed(graph, node, 0, source)) {
+        graph.nodes[node].in[0] = source;
+        if (eventInputAllowed(graph, target, slot, graph.nodes[node].id)) {
+            graph.nodes[target].in[slot] = graph.nodes[node].id;
+            return true;
+        }
+    }
+    graph = before;
+    return false;
+}
+
 std::string eventGraphToJson(const EventGraph& graph) {
     nlohmann::json doc;
     doc["version"] = kEventGraphVersion;
@@ -579,6 +605,9 @@ std::string eventGraphToJson(const EventGraph& graph) {
         }
         if (node.placed) {
             writeCanvasPosition(item, node.x, node.y);
+        }
+        if (node.bypass) {
+            item["bypass"] = true;
         }
         const int inputs = eventInputCount(node);
         if (inputs > 0) {
@@ -743,6 +772,8 @@ bool eventGraphFromJson(const std::string& text, EventGraph& graph) {
             return false;
         }
         node.placed = readCanvasPosition(item, node.x, node.y);
+        const auto bypass = item.find("bypass");
+        node.bypass = bypass != item.end() && bypass->is_boolean() && bypass->get<bool>();
         const auto in = item.find("in");
         if (in != item.end()) {
             if (!in->is_array() || in->size() > 2) {

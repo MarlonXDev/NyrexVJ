@@ -294,6 +294,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/expression.cpp
     src/core/effect_presets.cpp
     src/core/param_animation.cpp
+    src/core/wall_clock.cpp
     src/audio/audio_analyzer.cpp
     src/audio/audio_clock.cpp
     src/audio/band_power.cpp
@@ -307,6 +308,7 @@ set(NYREXVJ_CORE_SOURCES
     src/audio/sound_delay.cpp
     src/audio/stereo_tap.cpp
     src/audio/stream_blend.cpp
+    src/audio/audio_rows.cpp
     src/audio/beat_tracker.cpp
     src/audio/audio_system.cpp
     src/audio/audio_hub.cpp
@@ -396,6 +398,7 @@ set(NYREXVJ_CORE_SOURCES
     src/scene3d/doc_build.cpp
     src/scene3d/material.cpp
     src/scene3d/geometry_graph.cpp
+    src/scene3d/geometry_examples.cpp
     src/scene3d/gizmo_math.cpp
     src/scene3d/glb_writer.cpp
     src/scene3d/gltf.cpp
@@ -440,6 +443,10 @@ set(NYREXVJ_CORE_SOURCES
     src/core/node_catalogue.cpp
     src/core/node_compile.cpp
     src/core/node_passes.cpp
+    src/core/node_inputs.cpp
+    src/core/node_values.cpp
+    src/core/node_edit.cpp
+    src/core/node_examples.cpp
     src/core/node_files.cpp
     src/core/node_transition.cpp
     src/core/plugin_manifest.cpp
@@ -613,6 +620,7 @@ set(NYREXVJ_CORE_SOURCES
     src/core/archive.cpp
     src/core/resoport_pack.cpp
     src/control/control_system.cpp
+    src/control/node_signals.cpp
     src/control/control_monitor.cpp
     src/control/mcp_bundle.cpp
     src/control/mdns.cpp
@@ -773,6 +781,7 @@ set(NYREXVJ_APP_SOURCES
     src/app/ui_stream_out.cpp
     src/app/picture_from.cpp
     src/app/shader_selftest.cpp
+    src/app/node_selftest.cpp
     src/app/generator_selftest.cpp
     src/app/gpu_particle_selftest.cpp
     src/app/gpu_diag_selftest.cpp
@@ -803,6 +812,8 @@ set(NYREXVJ_APP_SOURCES
     src/app/plugin_previews.cpp
     src/app/clip_thumbs.cpp
     src/app/ui_nodes.cpp
+    src/app/ui_node_panels.cpp
+    src/app/canvas_tools.cpp
     src/app/node_mixers.cpp
     src/app/graph_canvas.cpp
     src/app/settings_index.cpp
@@ -852,11 +863,15 @@ set(NYREXVJ_APP_SOURCES
     src/app/interface_uitest.cpp
     src/app/deck_uitest.cpp
     src/app/interface_light_uitest.cpp
+    src/app/interface_nodes_uitest.cpp
     src/app/pack_cli.cpp
     src/app/resoport_cli.cpp
     src/render/engine.cpp
     src/render/ffgl_host.cpp
     src/render/engine_offline.cpp
+    src/render/engine_nodes.cpp
+    src/render/engine_node_monitor.cpp
+    src/render/node_binding.cpp
     src/render/routing_engine.cpp
     src/render/gpu_profiler.cpp
     src/render/gl_util.cpp
@@ -1696,7 +1711,16 @@ if(NYREXVJ_BUILD_TESTS)
     add_executable(nvj_node_tests tests/test_nodes.cpp)
     target_link_libraries(nvj_node_tests PRIVATE nvj_core)
     target_include_directories(nvj_node_tests PRIVATE tests)
+    target_compile_definitions(nvj_node_tests PRIVATE NYREXVJ_DOCS="${CMAKE_SOURCE_DIR}/docs")
     add_test(NAME nvj_node_tests COMMAND nvj_node_tests)
+    add_executable(nvj_node_input_tests tests/test_node_inputs.cpp)
+    target_link_libraries(nvj_node_input_tests PRIVATE nvj_core)
+    target_include_directories(nvj_node_input_tests PRIVATE tests)
+    add_test(NAME nvj_node_input_tests COMMAND nvj_node_input_tests)
+    add_executable(nvj_graph_bypass_tests tests/test_graph_bypass.cpp)
+    target_link_libraries(nvj_graph_bypass_tests PRIVATE nvj_core)
+    target_include_directories(nvj_graph_bypass_tests PRIVATE tests)
+    add_test(NAME nvj_graph_bypass_tests COMMAND nvj_graph_bypass_tests)
     add_executable(nvj_graph_workspace_tests tests/test_graph_workspace.cpp)
     target_link_libraries(nvj_graph_workspace_tests PRIVATE nvj_core)
     target_include_directories(nvj_graph_workspace_tests PRIVATE tests)

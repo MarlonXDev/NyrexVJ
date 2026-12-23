@@ -67,6 +67,7 @@ struct EventNode {
     float x = 0.0f;
     float y = 0.0f;
     bool placed = false;
+    bool bypass = false;
 
     bool operator==(const EventNode&) const = default;
 };
@@ -113,6 +114,7 @@ int nextEventNodeId(const EventGraph& graph);
 EventNode defaultEventNode(EventNodeType type, int id);
 bool addEventNode(EventGraph& graph, EventNodeType type);
 bool removeEventNode(EventGraph& graph, int id);
+bool insertEventNode(EventGraph& graph, size_t node, size_t target, size_t slot);
 
 struct EventPlan {
     std::vector<int> order;

@@ -131,6 +131,7 @@ bool Engine::beginOffline(const Composition& show, const OfflineOptions& options
     setPersonSettings(person::Settings{});
     setDmxStrip(false, StripShape{}, nullptr);
     offline_ = true;
+    offlineWallStart_ = std::chrono::system_clock::now();
     offlineAlpha_ = options.alpha;
     offlineWaits_ = 0;
     offlineTimeouts_ = 0;

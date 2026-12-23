@@ -285,6 +285,8 @@ void Engine::finishPlaygroundBuild(bool success, const std::string& errors) {
         next.audio = glGetUniformLocation(program, "uAudio");
         next.kick = glGetUniformLocation(program, "uKick");
         next.audioTex = glGetUniformLocation(program, "uAudioTex");
+        next.wallClock = glGetUniformLocation(program, "uWallClock");
+        next.date = glGetUniformLocation(program, "uDate");
     }
     for (PlaygroundPending& item : pg.pending) {
         glDeleteShader(item.vs);

@@ -16,6 +16,8 @@
 
 namespace nvj {
 
+struct CanvasState;
+
 enum class CreatorSelect { Scene, Object, Light };
 
 enum class CreatorAction { None, New, Template, Pack };
@@ -98,5 +100,6 @@ struct CreatorState {
 };
 
 void openGeometryCanvas(bool open);
+CanvasState& geometryCanvas();
 
 }

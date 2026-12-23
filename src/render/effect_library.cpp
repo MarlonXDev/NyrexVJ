@@ -686,51 +686,6 @@ void clearGraphControls(EffectDef& def) {
 
 void applyIsfControls(EffectDef& def, const ShaderPlan* plan);
 
-void collectNodeResources(const GraphDocument& graph, EffectDef& def, std::string& problem) {
-    std::vector<const GraphDocument*> docs = {&graph};
-    for (const GraphDocument& body : graph.subgraphs) {
-        docs.push_back(&body);
-    }
-    for (const GraphDocument* doc : docs) {
-        for (const GraphNode& node : doc->nodes) {
-            if (node.type == "image") {
-                if (!def.nodeImage.empty() && def.nodeImage != node.code) {
-                    problem = "Image File: an effect can show one picture file, two nodes name different files";
-                    return;
-                }
-                def.nodeImage = node.code;
-            } else if (node.type == "lut") {
-                if (!def.nodeLut.empty() && def.nodeLut != node.code) {
-                    problem = "LUT: an effect can use one LUT, two nodes name different LUTs";
-                    return;
-                }
-                def.nodeLut = node.code;
-            } else if (node.type == "ndi_picture" || node.type == "spout_picture" || node.type == "camera_picture" || node.type == "video_picture" || node.type == "text_picture") {
-                int live = -1;
-                if (node.type == "video_picture") {
-                    const int clip = clipIndexByName(node.code);
-                    live = clip >= 0 ? kNodeLiveVideo + clip : kNodeLiveVideo - 1;
-                } else if (node.type == "text_picture") {
-                    live = kNodeLiveText;
-                    def.nodeText = node.code;
-                } else {
-                    const int slot = std::clamp(node.values.empty() ? 0 : static_cast<int>(std::lround(node.values.back())) - 1, 0, 3);
-                    live = (node.type == "spout_picture" ? 16 : (node.type == "camera_picture" ? kNodeLiveCamera : 0)) + slot;
-                }
-                if (def.nodeLive >= 0 && def.nodeLive != live) {
-                    problem = "Live picture nodes: an effect can show one live, video or text picture";
-                    return;
-                }
-                def.nodeLive = live;
-            } else if (node.type == "depth") {
-                def.nodeDepth = true;
-            } else if (node.type == "spectrum_flux") {
-                def.nodeFlux = true;
-            }
-        }
-    }
-}
-
 bool fillGraphDef(EffectDef& def, const GraphFileInfo& file) {
     const unsigned long long oldHash = def.hash;
     const std::string oldError = def.error;
@@ -750,12 +705,7 @@ bool fillGraphDef(EffectDef& def, const GraphFileInfo& file) {
     }
     applyGraphControls(def, graph);
     def.plan.reset();
-    def.nodeImage.clear();
-    def.nodeLut.clear();
-    def.nodeLive = -1;
-    def.nodeText.clear();
-    def.nodeDepth = false;
-    def.nodeFlux = false;
+    def.node = NodeInputs{};
     const CompiledGraph compiled = compileGraph(graph);
     if (compiled.ok && !compiled.shaderFile.empty()) {
         const ShaderSource prepared = prepareShaderSource(compiled.shaderFile);
@@ -772,18 +722,9 @@ bool fillGraphDef(EffectDef& def, const GraphFileInfo& file) {
         def.usesPrevious = false;
         def.usesMacros = false;
         def.textureReads = compiled.textureReads;
+        def.node = compiled.inputs;
         applyIsfControls(def, prepared.plan.get());
         return true;
-    }
-    if (compiled.ok) {
-        std::string problem;
-        collectNodeResources(graph, def, problem);
-        if (!problem.empty()) {
-            def.error = problem;
-            def.body.clear();
-            def.hash = 0;
-            return oldHash != 0 || oldError != def.error;
-        }
     }
     if (!compiled.ok) {
         def.error = compiled.firstError();
@@ -808,6 +749,7 @@ bool fillGraphDef(EffectDef& def, const GraphFileInfo& file) {
     def.usesPrevious = compiled.usesPrevious;
     def.usesMacros = compiled.usesMacros;
     def.textureReads = compiled.textureReads;
+    def.node = compiled.inputs;
     return oldHash != def.hash || !oldError.empty();
 }
 
@@ -831,6 +773,10 @@ void applyIsfControls(EffectDef& def, const ShaderPlan* plan) {
             names[static_cast<size_t>(i)] = param.label;
             def.paramNames[static_cast<size_t>(i)] = names[static_cast<size_t>(i)].c_str();
             def.defaults[static_cast<size_t>(i)] = shaderControlFromParam(param, param.def[0]);
+            if (def.isIsf) {
+                def.display[static_cast<size_t>(i)] = ParamDisplay{};
+                def.display[static_cast<size_t>(i)].kind = param.event ? static_cast<int>(GraphControlKind::Trigger) : (param.kind == ShaderParamKind::Bool ? static_cast<int>(GraphControlKind::Switch) : 0);
+            }
         } else {
             names[static_cast<size_t>(i)].clear();
             def.paramNames[static_cast<size_t>(i)] = nullptr;
@@ -972,7 +918,7 @@ NodeScan refreshNodeEffects(const std::string& forceName) {
     const std::vector<GraphFileInfo> files = scanGraphFiles(graphsFolder());
     for (size_t i = 0; i < library.size(); ++i) {
         EffectDef& def = library[i];
-        if (!def.isGraph) {
+        if (!def.isGraph || def.hidden) {
             continue;
         }
         const GraphFileInfo* match = nullptr;
@@ -1350,23 +1296,29 @@ int registerEffect(const std::string& name, const std::string& body, bool usesPr
     return static_cast<int>(library.size()) - 1;
 }
 
-int setMonitorEffect(const std::string& body, bool usesPrevious, bool usesMacros, unsigned long long hash) {
+int setMonitorEffect(const std::string& shaderFile, unsigned long long hash, std::string& error) {
+    const ShaderSource prepared = prepareShaderSource(shaderFile);
+    if (!prepared.ok || !prepared.plan || !prepared.plan->filter) {
+        error = prepared.ok ? std::string("The monitor could not be built") : prepared.error;
+        return -1;
+    }
+    error.clear();
     const LibraryHold hold(libraryGate());
     std::vector<EffectDef>& library = mutableLibrary();
-    for (size_t i = 0; i < library.size(); ++i) {
-        if (library[i].hidden && library[i].name == "Node monitor") {
-            library[i].body = body;
-            library[i].usesPrevious = usesPrevious;
-            library[i].usesMacros = usesMacros;
-            library[i].hash = hash;
-            return static_cast<int>(i);
-        }
+    size_t index = 0;
+    while (index < library.size() && !(library[index].hidden && library[index].name == "Node monitor")) {
+        ++index;
     }
-    const int index = registerEffect("Node monitor", body, usesPrevious, {0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f}, usesMacros);
-    library[static_cast<size_t>(index)].hidden = true;
-    library[static_cast<size_t>(index)].isGraph = true;
-    library[static_cast<size_t>(index)].hash = hash;
-    return index;
+    if (index >= library.size()) {
+        index = static_cast<size_t>(registerEffect("Node monitor", std::string(), false, {0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f, 0.5f}, false));
+        library[index].hidden = true;
+        library[index].isGraph = true;
+    }
+    library[index].plan = prepared.plan;
+    library[index].node = prepared.plan->node;
+    library[index].hash = hash;
+    library[index].error.clear();
+    return static_cast<int>(index);
 }
 
 std::string assembleMixerSource(const std::string& body) {

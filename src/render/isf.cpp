@@ -350,9 +350,10 @@ struct Candidate {
 
 struct ImageUse {
     std::string name;
-    enum class Kind { Picture, Media, Buffer, From, To, None } kind = Kind::None;
+    enum class Kind { Picture, Media, Buffer, From, To, Wave, Spectrum, None } kind = Kind::None;
     std::string media;
     int buffer = -1;
+    int columns = 0;
 };
 
 int depthOf(const std::string& text, bool& ok) {
@@ -512,14 +513,11 @@ IsfResult translateIsf(const std::string& text) {
         if (!body.foundMain) {
             fail("The ISF shader has no void main() function");
         }
-        if (body.idents.count("DATE")) {
-            info.notes.push_back("The shader reads DATE. NyrexVJ gives it a fixed value (year 2026, month 1, day 1, 0 seconds), the real date and the time of day are not available.");
-        }
-
         std::set<std::string> taken;
         std::vector<Candidate> candidates;
         std::vector<std::string> images;
         std::vector<std::string> imageTypes;
+        std::vector<int> imageColumns;
         std::map<std::string, double> variables;
         bool pictureInput = false;
         const json empty = json::array();
@@ -558,6 +556,8 @@ IsfResult translateIsf(const std::string& text) {
             if (type == "image" || type == "audio" || type == "audiofft" || type == "cube") {
                 images.push_back(name);
                 imageTypes.push_back(type);
+                const bool limited = (type == "audio" || type == "audiofft") && item.contains("MAX") && item["MAX"].is_number() && std::isfinite(item["MAX"].get<double>());
+                imageColumns.push_back(limited ? static_cast<int>(std::clamp(std::round(item["MAX"].get<double>()), 0.0, static_cast<double>(kMaxAudioColumns))) : 0);
                 pictureInput = pictureInput || (type == "image" && name == "inputImage");
                 continue;
             }
@@ -622,10 +622,11 @@ IsfResult translateIsf(const std::string& text) {
                 param.min[0] = 0.0f;
                 param.max[0] = 1.0f;
                 param.def[0] = item.contains("DEFAULT") ? static_cast<float>(readBoolOrNumber(item["DEFAULT"], field + ".DEFAULT")) : 0.0f;
-                variables[name] = param.def[0];
                 if (type == "event") {
-                    info.notes.push_back("The event input '" + name + "' is a switch here. It is never pulsed by the program.");
+                    param.event = true;
+                    param.def[0] = 0.0f;
                 }
+                variables[name] = param.def[0];
             } else if (type == "point2d") {
                 param.kind = ShaderParamKind::Point;
                 param.count = 2;
@@ -772,10 +773,17 @@ IsfResult translateIsf(const std::string& text) {
                 continue;
             }
             const std::string& type = imageTypes[n];
-            info.notes.push_back(std::string("The ") + (type == "audiofft" ? "audioFFT" : type) + " input '" + images[n] + "' " + (type == "image" ? "has no source in NyrexVJ yet" : "is not supported yet") + " and reads transparent black.");
+            const bool sound = type == "audio" || type == "audiofft";
+            if (!sound) {
+                info.notes.push_back("The " + type + " input '" + images[n] + "' " + (type == "image" ? "has no source in NyrexVJ yet" : "is not supported yet") + " and reads transparent black.");
+            }
             if (used(images[n])) {
                 ImageUse use;
                 use.name = images[n];
+                if (sound) {
+                    use.kind = type == "audio" ? ImageUse::Kind::Wave : ImageUse::Kind::Spectrum;
+                    use.columns = imageColumns[n];
+                }
                 uses.push_back(use);
             }
         }
@@ -875,7 +883,7 @@ IsfResult translateIsf(const std::string& text) {
         std::vector<std::string> bakedNames;
         for (Candidate& candidate : candidates) {
             ShaderParam& param = candidate.param;
-            if (static_cast<int>(live.size()) < kMaxShaderParams && slots + param.count <= kShaderValueCount) {
+            if (static_cast<int>(live.size()) < kMaxIsfControls && slots + param.count <= kShaderValueCount) {
                 param.slot = slots;
                 slots += param.count;
                 live.push_back(param);
@@ -908,7 +916,7 @@ IsfResult translateIsf(const std::string& text) {
             for (size_t n = 0; n < bakedNames.size(); ++n) {
                 names += (n ? ", " : "") + bakedNames[n];
             }
-            info.notes.push_back("A shader has room for " + std::to_string(kMaxShaderParams) + " controls. These inputs use their default value: " + names + ".");
+            info.notes.push_back("A shader has room for " + std::to_string(kMaxIsfControls) + " controls. These inputs use their default value: " + names + ".");
         }
         const bool filter = pictureInput;
         if (filter) {
@@ -930,7 +938,7 @@ IsfResult translateIsf(const std::string& text) {
         out.reserve(text.size() + 2048);
         out.append(text, 0, headEnd);
         out += "#define RENDERSIZE uRes\n#define TIME uTime\n#define TIMEDELTA uDelta\n#define FRAMEINDEX uFrame\n#define PASSINDEX isf_PassIndex\n";
-        out += "#define DATE vec4(2026.0, 1.0, 1.0, 0.0)\n#define isf_FragNormCoord vUv\n#define vv_FragNormCoord vUv\n#define texture2D texture\n";
+        out += "#define DATE uDate\n#define isf_FragNormCoord vUv\n#define vv_FragNormCoord vUv\n#define texture2D texture\n";
         out += "#define IMG_SIZE(i) vec2(textureSize(i, 0))\n#define IMG_PIXEL(i, p) texture(i, (p) / vec2(textureSize(i, 0)))\n#define IMG_NORM_PIXEL(i, p) texture(i, p)\n";
         out += "#define IMG_THIS_PIXEL(i) texture(i, vUv)\n#define IMG_THIS_NORM_PIXEL(i) texture(i, vUv)\nint isf_PassIndex = 0;\n";
         for (size_t n = 0; n < uses.size(); ++n) {
@@ -964,7 +972,7 @@ IsfResult translateIsf(const std::string& text) {
                 out += "int " + label + " " + number(param.min[0]) + " " + number(param.max[0]) + " " + number(param.def[0]);
                 break;
             case ShaderParamKind::Bool:
-                out += "bool " + label + (param.def[0] >= 0.5f ? " on" : " off");
+                out += param.event ? "event " + label : "bool " + label + (param.def[0] >= 0.5f ? " on" : " off");
                 break;
             case ShaderParamKind::Point:
                 out += "point " + label + " " + number(param.min[0]) + " " + number(param.min[1]) + " " + number(param.max[0]) + " " + number(param.max[1]) + " " + number(param.def[0]) + " " + number(param.def[1]);
@@ -1000,6 +1008,13 @@ IsfResult translateIsf(const std::string& text) {
                     break;
                 case ImageUse::Kind::Buffer:
                     lines += std::string("buffer ") + static_cast<char>('a' + uses[n].buffer);
+                    break;
+                case ImageUse::Kind::Wave:
+                case ImageUse::Kind::Spectrum:
+                    lines += uses[n].kind == ImageUse::Kind::Wave ? "wave" : "spectrum";
+                    if (uses[n].columns > 0) {
+                        lines += " " + std::to_string(uses[n].columns);
+                    }
                     break;
                 case ImageUse::Kind::None:
                     lines += "none";

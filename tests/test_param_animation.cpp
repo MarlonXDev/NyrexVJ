@@ -245,7 +245,49 @@ void testRangeAndFall() {
     CHECK(animationFromJson(animationToJson(anim), back) && back.useRange && near(back.rangeLow, 0.2f) && near(back.rangeHigh, 0.4f) && near(back.fall, 1.5f));
 }
 
+void testRandomDiffersPerControl() {
+    ParamAnimation anim;
+    anim.source = AnimTime;
+    anim.seconds = 1.0f;
+    anim.play = AnimRandom;
+    AnimInput first;
+    AnimInput second;
+    first.seed = animationSeed(3, 0, 1);
+    second.seed = animationSeed(3, 0, 2);
+    int equal = 0;
+    for (int step = 0; step < 200; ++step) {
+        first.seconds = second.seconds = static_cast<double>(step) + 0.5;
+        const float a = animationPhase(anim, first);
+        const float b = animationPhase(anim, second);
+        CHECK(a >= 0.0f && a <= 1.0f && b >= 0.0f && b <= 1.0f);
+        equal += near(a, b, 0.001f) ? 1 : 0;
+        CHECK(near(a, animationPhase(anim, first)));
+    }
+    CHECK(equal < 5);
+    CHECK(animationSeed(3, 0, 1) == animationSeed(3, 0, 1));
+    CHECK(animationSeed(3, 0, 1) != animationSeed(3, 1, 0));
+    CHECK(animationSeed(3, 0, 1) != animationSeed(4, 0, 1));
+    CHECK(animationSeed("layer/1/opacity") == animationSeed("layer/1/opacity"));
+    CHECK(animationSeed("layer/1/opacity") != animationSeed("layer/2/opacity"));
+    CHECK(animationSeed("") != 0);
+}
+
+void testFreeRunIgnoresTheClip() {
+    ParamAnimation anim;
+    anim.source = AnimTime;
+    anim.seconds = 10.0f;
+    anim.start = AnimStartFree;
+    AnimInput input;
+    input.seconds = 25.0;
+    input.clipSeconds = 1.0;
+    CHECK(near(animationPhase(anim, input), 0.5f));
+    anim.start = AnimStartClip;
+    CHECK(near(animationPhase(anim, input), 0.1f));
+}
+
 int main() {
+    testRandomDiffersPerControl();
+    testFreeRunIgnoresTheClip();
     testRangeAndFall();
     testColumnStartAndPhaseLock();
     testNames();

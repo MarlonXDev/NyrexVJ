@@ -196,6 +196,9 @@ bool ControlSystem::handleOsc(const OscMessage& message, std::uint32_t replyAddr
         tap_->osc(message);
     }
     remote_.take(message, clock_, router_);
+    if (signals_ != nullptr) {
+        signals_->osc(message);
+    }
     const std::string prefix = kOscPrefix;
     if (message.address.compare(0, prefix.size(), prefix) != 0) {
         return false;
@@ -386,6 +389,9 @@ void ControlSystem::watchEncoder(const MidiEvent& event) {
 void ControlSystem::handleMidi(const MidiMessage& message) {
     if (tap_ != nullptr && !learning_) {
         tap_->midi(message);
+    }
+    if (signals_ != nullptr) {
+        signals_->midi(message);
     }
     const MidiEvent event = decodeMidi(message);
     if (!event.valid) {

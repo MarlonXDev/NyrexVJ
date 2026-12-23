@@ -754,7 +754,15 @@ void testTransitions() {
     GraphDocument macro = t;
     const int m = macro.addNode("macro", 0, 800);
     macro.connect(m, 0, 4, 2);
-    CHECK(!compileTransitionGraph(macro, "Macro").ok);
+    const CompiledTransition driven = compileTransitionGraph(macro, "Macro");
+    CHECK(driven.ok && contains(driven.source, "uSignals[0]"));
+    CHECK(prepareShaderSource(driven.source).ok);
+
+    GraphDocument counted = t;
+    const int counter = counted.addNode("counter", 0, 800);
+    counted.connect(counter, 1, 4, 2);
+    const CompiledTransition remembers = compileTransitionGraph(counted, "Counter");
+    CHECK(!remembers.ok && contains(remembers.firstError(), "cannot be used in a transition"));
 
     GraphDocument grouped = t;
     int group = -1;

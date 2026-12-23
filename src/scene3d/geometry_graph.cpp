@@ -255,6 +255,9 @@ struct Evaluator {
     }
 
     std::shared_ptr<Flow> build(const GeoNode& node) {
+        if (node.bypass && geoCanBypass(node.type)) {
+            return input(node, node.inputs[0].empty() && geoInputCount(node.type) > 1 ? 1 : 0, true);
+        }
         switch (node.type) {
         case GeoNodeType::Primitive: {
             auto flow = std::make_shared<Flow>();
@@ -672,6 +675,26 @@ bool geoRemoveNode(GeometryGraph& graph, int index) {
     return true;
 }
 
+bool geoCanBypass(GeoNodeType type) {
+    return type != GeoNodeType::Output && geoInputCount(type) > 0;
+}
+
+bool geoInsertNode(GeometryGraph& graph, int node, int target, size_t slot) {
+    const int count = static_cast<int>(graph.nodes.size());
+    if (node < 0 || target < 0 || node >= count || target >= count || node == target || slot > 1 || !geoCanBypass(graph.nodes[static_cast<size_t>(node)].type)) {
+        return false;
+    }
+    GeoNode& inserted = graph.nodes[static_cast<size_t>(node)];
+    std::string& input = graph.nodes[static_cast<size_t>(target)].inputs[slot];
+    const bool loose = inserted.inputs[0].empty() && inserted.inputs[1].empty() && std::none_of(graph.nodes.begin(), graph.nodes.end(), [&inserted](const GeoNode& other) { return other.inputs[0] == inserted.id || other.inputs[1] == inserted.id; });
+    if (input.empty() || !loose) {
+        return false;
+    }
+    inserted.inputs[0] = input;
+    input = inserted.id;
+    return true;
+}
+
 void sanitizeGeometryGraph(GeometryGraph& graph, std::vector<std::string>* notes) {
     graph.name = cleanName(graph.name, "Graph");
     if (graph.nodes.size() > kGeoMaxNodes) {
@@ -770,6 +793,9 @@ void geometryGraphToJson(const GeometryGraph& graph, json& out, bool layout) {
         entry["type"] = geoNodeKey(n.type);
         if (layout && n.placed) {
             writeCanvasPosition(entry, n.x, n.y);
+        }
+        if (n.bypass) {
+            entry["bypass"] = true;
         }
         if (!n.inputs[0].empty() || !n.inputs[1].empty()) {
             entry["inputs"] = json::array({n.inputs[0], n.inputs[1]});
@@ -892,6 +918,8 @@ bool geometryGraphFromJson(const json& in, GeometryGraph& graph, std::vector<std
         GeoNode node;
         node.id = textOr(entry, "id", "");
         node.placed = readCanvasPosition(entry, node.x, node.y);
+        const auto bypass = entry.find("bypass");
+        node.bypass = bypass != entry.end() && bypass->is_boolean() && bypass->get<bool>();
         const std::string typeKey = textOr(entry, "type", "");
         if (!geoNodeFromKey(typeKey, node.type)) {
             if (notes) {

@@ -27,8 +27,9 @@ void App::syncMixers(bool force) {
         mixerStamps_[file.stem] = {file.stamp, file.bytes};
         GraphDocument graph;
         std::string error;
-        std::array<float, 4> controls{0.5f, 0.5f, 0.5f, 0.5f};
+        std::array<float, kParamCount> controls{};
         std::string body;
+        NodeInputs inputs;
         if (readGraphFile(file.path, graph, error)) {
             for (size_t i = 0; i < controls.size(); ++i) {
                 controls[i] = std::clamp(graph.controls[i].value, 0.0f, 1.0f);
@@ -36,11 +37,12 @@ void App::syncMixers(bool force) {
             const CompiledGraph compiled = compileGraph(graph);
             if (compiled.ok) {
                 body = compiled.glsl;
+                inputs = compiled.inputs;
             } else {
                 error = compiled.firstError();
             }
         }
-        engine_.setMixer(file.stem, body, controls, error);
+        engine_.setMixer(file.stem, body, controls, error, inputs);
     }
     for (auto it = mixerStamps_.begin(); it != mixerStamps_.end();) {
         if (seen.count(it->first) == 0) {

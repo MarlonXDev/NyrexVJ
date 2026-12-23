@@ -29,6 +29,6 @@ bool saveGraph(const std::filesystem::path& folder, const std::string& name, con
 bool deleteGraph(const std::filesystem::path& folder, const std::string& name, std::string& error);
 bool exportGraph(const std::filesystem::path& folder, const std::string& name, const std::filesystem::path& destination, std::string& error);
 bool importGraph(const std::filesystem::path& folder, const std::filesystem::path& source, std::string& importedName, std::string& error);
-int writeExampleGraphs(const std::filesystem::path& folder);
+int writeExampleGraphs(const std::filesystem::path& folder, const std::filesystem::path& shaders = {});
 
 }

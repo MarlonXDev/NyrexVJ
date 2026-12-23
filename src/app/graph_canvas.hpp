@@ -30,6 +30,8 @@ struct CanvasNodeView {
     ImU32 accent = IM_COL32(70, 90, 130, 255);
     int severity = 0;
     std::string note;
+    bool bypass = false;
+    bool canBypass = false;
 };
 
 struct CanvasEdgeView {
@@ -55,6 +57,13 @@ struct CanvasState {
     std::vector<int> nodes;
     std::vector<int> comments;
     bool fitRequest = false;
+    bool snap = true;
+    bool overview = true;
+    bool overviewDrag = false;
+    bool openFind = false;
+    int showNode = -1;
+    int insertEdge = -1;
+    char findText[64] = {};
 
     bool panning = false;
     ImVec2 panGrab{0.0f, 0.0f};
@@ -86,6 +95,7 @@ struct CanvasState {
     int menuNode = -1;
     int menuComment = 0;
     int addFrom = -1;
+    int addEdge = -1;
     char query[64] = {};
     char commentText[kMaxCommentBytes + 1] = {};
     int editComment = 0;
@@ -112,6 +122,10 @@ struct CanvasOutput {
     int addChoice = -1;
     int addFrom = -1;
     ImVec2 addAt{0.0f, 0.0f};
+    CanvasEdgeView addInto;
+    int insertNode = -1;
+    CanvasEdgeView insertInto;
+    std::vector<int> bypassNodes;
     bool copy = false;
     bool cut = false;
     bool paste = false;

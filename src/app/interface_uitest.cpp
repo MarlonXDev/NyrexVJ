@@ -4883,6 +4883,9 @@ void App::buildInterfaceTest() {
         }, 4);
     }
     const size_t backgroundEnd = t.steps.size();
+    const size_t nodesStart = t.steps.size();
+    buildNodesTest(shot);
+    const size_t nodesEnd = t.steps.size();
 
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
@@ -4918,6 +4921,7 @@ void App::buildInterfaceTest() {
     section("audio", audioStart, audioEnd);
     section("settings", settingsStart, settingsEnd);
     section("background", backgroundStart, backgroundEnd);
+    section("nodes", nodesStart, nodesEnd);
     section("editor-keys", editorKeysStart, round4Start);
 }
 

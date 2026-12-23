@@ -215,6 +215,8 @@ bool App::init(GLFWwindow* window, const StartOptions& options) {
     control_.setHistory(&history_);
     controlHost_.connectLive([this](ControlItem item, int index) { return liveControlValue(item, index); }, [this](ControlItem item, int index, float value) { setLiveControl(item, index, value); });
     control_.dmxReceiver().setOwnCid(stage_.cid());
+    control_.setSignals(&nodeSignals_);
+    engine_.setNodeSignals(&nodeSignals_);
     oscOut_.setMonitor(&control_.monitor());
     control_.setOscNamedHandler([this](const std::string& path, const std::vector<OscArgument>& arguments) { return handleOscNamed(path, arguments); });
     control_.loadBindings();
@@ -1234,6 +1236,7 @@ void App::frame(double dt, bool drawUi) {
         engine_.autopilotSuspended = netSync_.suppressesClipAutopilot();
         engine_.selectedLayer = selectedLayer_;
         applyTargetAnimations();
+        nodeSignals_.advance(steadyNowSeconds());
         engine_.setNodeExternal(control_.nodeMidi(), control_.nodeOsc());
         engine_.setRemoteInputs(control_.remoteInputs().values());
         {
@@ -1646,7 +1649,9 @@ void App::applyTargetAnimations() {
         }
         const int layer = targets[static_cast<size_t>(index)].layer;
         const int resolved = layer == kSelectedLayerTarget ? selectedLayer_ : layer;
-        const float value = evaluateAnimation(item.anim, engine_.targetAnimInput(item.anim, resolved));
+        AnimInput input = engine_.targetAnimInput(item.anim, resolved);
+        input.seed = animationSeed(item.target);
+        const float value = evaluateAnimation(item.anim, input);
         control_.router().set(index, value, false);
     }
 }

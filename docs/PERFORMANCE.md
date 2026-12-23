@@ -116,12 +116,13 @@ A graph of nodes is compiled into one fragment shader ([NODES.md](NODES.md), [AD
 - **Same speed as written by hand.** Four example graphs were run against hand written GLSL of the same effect (`--bench-nodes`, Mesa llvmpipe, 1920 x 1080, clip Plasma, effect time only). The ratio graph divided by hand was 0.92 to 1.17 in a run of 30 frames, 0.96 to 1.04 in a run of 60 and 0.91 to 1.07 in a run of 5, with no pair always on one side. The largest value, 1.17 for Mirror Swirl in the run of 30 frames, was 0.99 in the run of 60 and 0.96 in the run of 5, so the runs differ more from each other than graph and hand written effect differ (a short run on a software rasteriser is noisy, which is why three runs are given). The three pairs without feedback produce exactly the same picture (largest pixel difference 0); the Trails pair reads the previous picture and was timed, not compared pixel by pixel. Effect times were 12 to 21 ms for the four effects on this machine.
 - **Picture reads are limited.** A graph may read the incoming picture up to 64 times a pixel. Blur counts its samples (2 to 16) and Edges counts 4. The status line of the editor shows the number. The limit protects against a graph that makes one frame take seconds; it does not make a graph cheap on a slow card.
 - **The previous picture costs memory only when used.** A graph with a Previous Picture node needs a second picture buffer for that effect, the same as the built-in feedback effects. No other node allocates anything.
-- **Modulation costs nothing extra.** The LFO is computed in the shader from the beat uniform, the Macro node reads a uniform array that is declared only when a Macro node is used, and Control nodes are the effect parameters that every effect has.
+- **Modulation costs nothing extra.** The LFO is computed in the shader from the beat uniform, macros, MIDI, OSC, program values and the clock are one array of uniforms that is declared only when a node uses it, and Control nodes are the effect parameters that every effect has.
+- **Nodes with memory** cost one draw into a texture of one pixel for each of them, per place where the effect is used. The monitor of the editor draws 480 x 270 pixels and reads one pixel back through three buffers with fences, only while its window is open; the live numbers are calculated once per frame, only while the editor is open.
 - **Render loop.** Layers, effects and compositing are not touched. The default composition is unchanged.
 
 Not measured: node effects next to VRChat, on a real graphics card, the driver compile time of a large graph (96 nodes) and of any graph on Windows.
 
-Command line: `--bench-nodes FRAMES` runs the comparison and prints the numbers (`--bench-out` writes JSON); `--check-shaders` compiles 129 node graphs with the driver as well.
+Command line: `--bench-nodes FRAMES` runs the comparison and prints the numbers (`--bench-out` writes JSON); `--check-shaders` compiles the examples and a graph for every node in every kind of graph with the driver as well.
 
 ## What is new in 0.26.0: plugins
 

@@ -27,12 +27,23 @@ struct ShaderPassState {
     double lastClock = 0.0;
     bool allocated = false;
     bool restart = false;
+    std::array<bool, kShaderValueCount> eventHigh{};
+    bool eventsKnown = false;
+    std::array<RenderTarget, 2> memory;
+    int memoryLatest = 0;
+    RenderTarget previous;
+    std::uint32_t starts = 0;
+    bool startsKnown = false;
+    bool started = false;
 
     ShaderPassState();
     size_t bytes() const;
     void destroy();
     void clear();
     bool matches(size_t clip, int w, int h) const;
+    bool ensureMemory(int slots);
+    bool ensurePrevious();
+    ShaderValues pulseEvents(const ShaderPlan& plan, const ShaderValues& values);
 };
 
 }

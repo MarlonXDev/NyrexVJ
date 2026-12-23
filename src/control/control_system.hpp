@@ -61,6 +61,7 @@ public:
     void setWriteListener(ControlWriteListener* listener) { listener_ = listener; }
     void setHistory(EditHistory* history) { history_ = history; }
     void setTap(ControlTap* tap) { tap_ = tap; }
+    void setSignals(ControlTap* signals) { signals_ = signals; }
     void setSelectedLayer(int layer) { selectedLayer_ = layer; }
     ControlMonitor& monitor() { return monitor_; }
     void setOscNamedHandler(std::function<bool(const std::string&, const std::vector<OscArgument>&)> handler) { oscNamed_ = std::move(handler); }
@@ -176,6 +177,7 @@ private:
     EditHistory* history_ = nullptr;
     ControlWriteListener* listener_ = nullptr;
     ControlTap* tap_ = nullptr;
+    ControlTap* signals_ = nullptr;
     WriteSource source_ = WriteSource::Hand;
     ControlConfig config_;
     UdpSocket socket_;

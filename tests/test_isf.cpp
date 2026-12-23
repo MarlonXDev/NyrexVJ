@@ -1,6 +1,8 @@
 #include "check.hpp"
 
+#include "audio/audio_rows.hpp"
 #include "core/preset.hpp"
+#include "core/wall_clock.hpp"
 #include "render/clip_library.hpp"
 #include "render/isf.hpp"
 #include "render/shader_source.hpp"
@@ -187,30 +189,33 @@ void testUnsupportedAreShown() {
         return false;
     };
     CHECK(has("'mask'") && has("no source"));
-    CHECK(has("audioFFT") && has("'fft'"));
-    CHECK(has("event input 'hit'"));
+    CHECK(!has("audioFFT") && !has("'fft'"));
+    CHECK(!has("event input 'hit'"));
     CHECK(has("point input 'pos'") && has("1920"));
     CHECK(has("Image: tex") && !has(".."));
     const nvj::ShaderSource dated = nvj::prepareShaderSource(wrap("", "void main() { gl_FragColor = vec4(DATE.x / 3000.0); }\n"));
     CHECK(dated.ok && dated.plan);
-    bool dateNoted = false;
     if (dated.plan) {
         for (const std::string& note : dated.plan->info.notes) {
-            dateNoted = dateNoted || contains(note, "reads DATE");
+            CHECK(!contains(note, "DATE"));
         }
+        const std::string text = nvj::planPassFragmentSource(*dated.plan, dated.shadertoy, 0);
+        CHECK(contains(text, "uniform vec4 uDate;") && contains(text, "#define DATE uDate"));
     }
-    CHECK(dateNoted);
     const nvj::ShaderPlan& plan = *source.plan;
     CHECK(plan.passes.size() == 1);
     int pictures = 0;
     int media = 0;
     int none = 0;
+    int sound = 0;
     for (const nvj::ShaderInput& input : plan.passes[0].inputs) {
         pictures += input.kind == nvj::ShaderInputKind::Picture ? 1 : 0;
         media += input.kind == nvj::ShaderInputKind::Media ? 1 : 0;
         none += input.kind == nvj::ShaderInputKind::None ? 1 : 0;
+        sound += input.kind == nvj::ShaderInputKind::Spectrum ? 1 : 0;
     }
-    CHECK(pictures == 1 && media == 1);
+    CHECK(pictures == 1 && media == 1 && none == 1 && sound == 1);
+    CHECK(plan.params.size() == 2 && plan.params[0].event && plan.params[0].kind == nvj::ShaderParamKind::Bool && !plan.params[1].event);
     CHECK(plan.mediaNames().size() == 1 && plan.mediaNames()[0] == "tex");
 
     std::string inputs = "\"INPUTS\": [";
@@ -238,6 +243,39 @@ void testUnsupportedAreShown() {
     const nvj::ShaderSource sixteen = nvj::prepareShaderSource(wrap(colours, "void main() { gl_FragColor = c0 + c4; }\n"));
     CHECK(sixteen.ok && sixteen.plan && sixteen.plan->params.size() == 4 && sixteen.plan->valueCount() == 16);
     CHECK(sixteen.plan && contains(sixteen.plan->common, "const vec4 c4 = vec4(1.0, 1.0, 1.0, 1.0);"));
+}
+
+void testSoundInputs() {
+    const std::string header = "\"INPUTS\": ["
+                               "{\"NAME\": \"sound\", \"TYPE\": \"audio\"},"
+                               "{\"NAME\": \"bars\", \"TYPE\": \"audioFFT\", \"MAX\": 8},"
+                               "{\"NAME\": \"unused\", \"TYPE\": \"audioFFT\"}]";
+    const nvj::ShaderSource source = nvj::prepareShaderSource(wrap(header, "void main() { gl_FragColor = IMG_NORM_PIXEL(sound, vec2(isf_FragNormCoord.x, 0.0)) + IMG_NORM_PIXEL(bars, vec2(isf_FragNormCoord.x, 0.5)); }\n"));
+    CHECK(source.ok && source.plan);
+    if (!source.plan) {
+        return;
+    }
+    const nvj::ShaderPassSource& pass = source.plan->passes[0];
+    CHECK(pass.inputs[0].kind == nvj::ShaderInputKind::Wave && pass.inputs[0].columns == 0);
+    CHECK(pass.inputs[1].kind == nvj::ShaderInputKind::Spectrum && pass.inputs[1].columns == 8);
+    CHECK(pass.inputs[2].kind != nvj::ShaderInputKind::Spectrum);
+    CHECK(source.plan->info.notes.empty());
+
+    nvj::AudioFeatures audio;
+    for (int i = 0; i < nvj::kSpectrumBins; ++i) {
+        audio.spectrum[static_cast<size_t>(i)] = i < 16 ? 1.0f : 0.0f;
+        audio.wave[static_cast<size_t>(i)] = 0.5f;
+    }
+    audio.wave[40] = 0.9f;
+    audio.level = 0.7f;
+    CHECK(std::fabs(nvj::spectrumColumn(audio, 0, 8) - 1.0f) < 1.0e-5f);
+    CHECK(std::fabs(nvj::spectrumColumn(audio, 1, 8)) < 1.0e-5f);
+    CHECK(std::fabs(nvj::spectrumColumn(audio, 0, 1) - 0.125f) < 1.0e-5f);
+    CHECK(std::fabs(nvj::waveColumn(audio, 40, nvj::kWaveSamples) - 0.9f) < 1.0e-5f);
+    CHECK(std::fabs(nvj::waveColumn(audio, 1, 4) - 0.9f) < 1.0e-5f);
+    CHECK(std::fabs(nvj::waveColumn(audio, 0, 4) - 0.5f) < 1.0e-5f);
+    CHECK(std::fabs(nvj::waveColumn(audio, 0, 1) - 0.7f) < 1.0e-5f);
+    CHECK(std::isfinite(nvj::spectrumColumn(audio, 9999, 9999)));
 }
 
 struct ErrorCase {
@@ -416,12 +454,12 @@ void testParamDirective() {
         }
         CHECK(!result.ok && contains(result.error, item.expected));
     }
-    std::string nine;
-    for (int i = 0; i < 9; ++i) {
-        nine += "#pragma nyrexvj param p" + std::to_string(i) + " bool \"P\" off\n";
+    std::string seventeen;
+    for (int i = 0; i < 17; ++i) {
+        seventeen += "#pragma nyrexvj param p" + std::to_string(i) + " bool \"P\" off\n";
     }
-    const nvj::ShaderSource tooMany = source(nine);
-    CHECK(!tooMany.ok && contains(tooMany.error, "at most 8"));
+    const nvj::ShaderSource tooMany = source(seventeen);
+    CHECK(!tooMany.ok && contains(tooMany.error, "at most 16"));
     std::string longList = "#pragma nyrexvj param a list \"S\" 0";
     for (int i = 0; i < 17; ++i) {
         longList += " \"E" + std::to_string(i) + "\" " + std::to_string(i);
@@ -609,7 +647,52 @@ void testHostileInput() {
 
 }
 
+void testClockAndEvents() {
+    const nvj::WallClock clock = nvj::wallClockAt(std::chrono::system_clock::from_time_t(1767229445));
+    CHECK(clock.year >= 2025 && clock.year <= 2026 && clock.month >= 1 && clock.month <= 12 && clock.day >= 1 && clock.day <= 31);
+    CHECK(clock.minute == 4 || clock.minute == 34 || clock.minute == 49 || clock.minute == 19);
+    CHECK(std::fabs(clock.second - 5.0f) < 0.01f);
+    CHECK(std::fabs(clock.daySeconds - static_cast<float>(clock.hour * 3600 + clock.minute * 60 + 5)) < 0.02f);
+    const std::array<float, 4> date = nvj::wallClockDate(clock);
+    CHECK(date[0] == static_cast<float>(clock.year) && date[1] == static_cast<float>(clock.month) && date[2] == static_cast<float>(clock.day) && date[3] == clock.daySeconds);
+    CHECK(nvj::wallClockTime(clock)[0] == static_cast<float>(clock.hour));
+
+    const nvj::ShaderSource plain = nvj::prepareShaderSource("void mainImage(out vec4 c, in vec2 p) { c = vec4(iDate.w / 86400.0); }\n");
+    nvj::ClipDef def;
+    def.kind = nvj::ClipKind::ShaderFile;
+    def.body = plain.body;
+    def.shadertoy = plain.shadertoy;
+    CHECK(contains(nvj::clipFragmentSource(def), "uniform vec4 uDate;"));
+    def.body = "void mainImage(out vec4 c, in vec2 p) { c = vec4(1.0); }\n";
+    CHECK(!contains(nvj::clipFragmentSource(def), "uDate"));
+
+    const nvj::ShaderSource own = nvj::prepareShaderSource(
+        "#pragma nyrexvj param hit event \"Hit\"\n"
+        "#pragma nyrexvj channel 1 spectrum 16 nearest\n"
+        "#pragma nyrexvj channel 2 wave\n"
+        "void main() { fragColor = vec4(hit ? 1.0 : 0.0) + texture(uChannel1, vUv) + texture(uChannel2, vUv); }\n");
+    CHECK(own.ok && own.plan && own.plan->params.size() == 1 && own.plan->params[0].event);
+    if (own.plan) {
+        const nvj::ShaderPassSource& pass = own.plan->passes[0];
+        CHECK(pass.inputs[1].kind == nvj::ShaderInputKind::Spectrum && pass.inputs[1].columns == 16 && pass.inputs[1].nearest);
+        CHECK(pass.inputs[2].kind == nvj::ShaderInputKind::Wave && pass.inputs[2].columns == 0);
+        CHECK(contains(nvj::planPassFragmentSource(*own.plan, false, 0), "uniform bool hit;"));
+    }
+    CHECK(!nvj::prepareShaderSource("#pragma nyrexvj channel 1 spectrum 500\nvoid main() { fragColor = vec4(1.0); }\n").ok);
+    CHECK(!nvj::prepareShaderSource("#pragma nyrexvj param hit event \"Hit\" on\nvoid main() { fragColor = vec4(1.0); }\n").ok);
+
+    for (const char* name : {"isf_sound_wave.fs", "isf_spectrum_rings.fs", "isf_burst.fs", "isf_clock.fs"}) {
+        const nvj::ShaderSource example = nvj::prepareShaderSource(readFile(name));
+        if (!example.ok) {
+            std::fprintf(stderr, "%s: %s\n", name, example.error.c_str());
+        }
+        CHECK(example.ok && example.plan && example.plan->info.notes.empty());
+    }
+}
+
 int main() {
+    testSoundInputs();
+    testClockAndEvents();
     testDetection();
     testPlasma();
     testFeedbackGenerator();

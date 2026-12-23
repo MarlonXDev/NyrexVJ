@@ -1,5 +1,6 @@
 #include "app/ui_icons.hpp"
 #include "app/app.hpp"
+#include "app/canvas_tools.hpp"
 #include "app/color_tools.hpp"
 #include "app/creator.hpp"
 #include "app/graph_canvas.hpp"
@@ -12,6 +13,7 @@
 #include "core/utf.hpp"
 #include "platform/platform.hpp"
 #include "scene3d/builtin_docs.hpp"
+#include "scene3d/geometry_examples.hpp"
 #include "scene3d/geometry_graph.hpp"
 
 #include <algorithm>
@@ -773,6 +775,8 @@ bool geoCanvasWindow(GeometryGraph& graph) {
         }
         view.output = n.type != GeoNodeType::Output;
         view.accent = geoAccent(n.type);
+        view.bypass = n.bypass;
+        view.canBypass = geoCanBypass(n.type);
         for (const GraphIssue& issue : issues) {
             if (issue.node == n.id) {
                 view.severity = std::max(view.severity, issue.level == IssueLevel::Error ? 2 : 1);
@@ -793,13 +797,36 @@ bool geoCanvasWindow(GeometryGraph& graph) {
     if (ImGui::Button(tr("Show everything"))) {
         state.canvas.fitRequest = true;
     }
-    ImGui::SameLine();
+    drawCanvasToggles(state.canvas.snap, state.canvas.overview, state.canvas.openFind);
+    nextTool(buttonWidth(tr("Examples")));
+    if (ImGui::Button(trId("Examples", "geoExamples"))) {
+        ImGui::OpenPopup("##geoExampleList");
+    }
+    if (ImGui::BeginPopup("##geoExampleList")) {
+        for (const GeometryExample& example : geometryExamples()) {
+            if (ImGui::MenuItem(example.name)) {
+                const std::string name = graph.name;
+                graph = example.build();
+                graph.name = name;
+                geoAutoLayout(graph, false);
+                state.canvas.nodes.clear();
+                state.canvas.comments.clear();
+                state.canvas.fitRequest = true;
+                changed = true;
+            }
+            ImGui::SetItemTooltip("%s", tr(example.about));
+        }
+        ImGui::Separator();
+        ImGui::TextDisabled("%s", tr("An example replaces the nodes of this graph. Undo brings them back."));
+        ImGui::EndPopup();
+    }
+    nextTool(ui::px(130.0f));
     if (result->ok) {
         ImGui::TextDisabled("%zu / %zu  -  %.1f ms", graph.nodes.size(), kGeoMaxNodes, result->milliseconds);
     } else {
         ImGui::TextDisabled("%zu / %zu", graph.nodes.size(), kGeoMaxNodes);
     }
-    ImGui::SameLine();
+    nextTool(ImGui::CalcTextSize(tr("Undo and redo work like in the rest of the creator.")).x);
     ImGui::TextDisabled("%s", tr("Undo and redo work like in the rest of the creator."));
     if (!state.status.empty() && now < state.statusUntil) {
         ImGui::TextColored(ImVec4(1.0f, 0.65f, 0.2f, 1.0f), "%s", state.status.c_str());
@@ -865,9 +892,37 @@ bool geoCanvasWindow(GeometryGraph& graph) {
             created.inputs[0] = graph.nodes[static_cast<size_t>(out.addFrom)].id;
         }
         graph.nodes.push_back(std::move(created));
+        if (out.addInto.to >= 0 && out.addInto.port >= 0 && !geoInsertNode(graph, static_cast<int>(graph.nodes.size()) - 1, out.addInto.to, static_cast<size_t>(out.addInto.port))) {
+            say(tr("This node does not fit into that wire"));
+        }
         state.canvas.nodes = {static_cast<int>(graph.nodes.size()) - 1};
         state.canvas.comments.clear();
         changed = true;
+    }
+    if (out.insertNode >= 0 && out.insertInto.port >= 0) {
+        if (geoInsertNode(graph, out.insertNode, out.insertInto.to, static_cast<size_t>(out.insertInto.port))) {
+            say(tr("Inserted into the wire"));
+            changed = true;
+        } else {
+            say(tr("This node does not fit into that wire"));
+        }
+    }
+    if (!out.bypassNodes.empty()) {
+        bool on = false;
+        bool any = false;
+        for (const int index : out.bypassNodes) {
+            const GeoNode& n = graph.nodes[static_cast<size_t>(index)];
+            on = on || (geoCanBypass(n.type) && !n.bypass);
+        }
+        for (const int index : out.bypassNodes) {
+            GeoNode& n = graph.nodes[static_cast<size_t>(index)];
+            if (geoCanBypass(n.type)) {
+                n.bypass = on;
+                any = true;
+            }
+        }
+        say(any ? (on ? tr("Passing the first input through") : tr("Bypass off")) : tr("Only nodes with an input and an output can be bypassed"));
+        changed = changed || any;
     }
     const std::vector<std::string> selectedIds = geoIdsOf(graph, state.canvas.nodes);
     if (out.copy || out.cut) {
@@ -2275,6 +2330,10 @@ int pickLight(const SceneDoc& doc, const Mat4& viewProj, const gizmo::Viewport& 
 
 void openGeometryCanvas(bool open) {
     geoCanvasUi().open = open;
+}
+
+CanvasState& geometryCanvas() {
+    return geoCanvasUi().canvas;
 }
 
 CreatorState::CreatorState() : source(AssetFolders{pathFromUtf8(modelDirectory()), pathFromUtf8(texturesDirectory()), pathFromUtf8(shaderDirectory())}) {

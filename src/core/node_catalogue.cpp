@@ -72,6 +72,8 @@ NodeSpec make(const char* id, const char* title, const char* category, std::vect
 }
 
 const char* kUv = "uv";
+const char* kChannels = "All,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16";
+const char* kStarts = "Keep running,Reset on clip start";
 const char* kCentered = "(uv - 0.5) * vec2(uAspect, 1.0)";
 
 std::vector<NodeSpec> buildCatalogue() {
@@ -89,6 +91,7 @@ std::vector<NodeSpec> buildCatalogue() {
     {
         NodeSpec s = make("previous", "Previous Picture", "Input", {}, {out("Colour", V4)}, {}, "{o0} = texture(uPrev, uv);");
         s.reads = 1;
+        s.scope = 3;
         s.usesPrevious = true;
         n.push_back(s);
     }
@@ -101,11 +104,7 @@ std::vector<NodeSpec> buildCatalogue() {
     n.push_back(make("spectrum", "Spectrum", "Input", {fin("Position", 0.5f, 0.0f, 1.0f)}, {out("Value", F)}, {}, "{o0} = spec({i0});"));
     n.push_back(make("waveform", "Waveform", "Input", {fin("Position", 0.5f, 0.0f, 1.0f)}, {out("Value", F)}, {}, "{o0} = wave({i0});"));
     n.push_back(make("control", "Control", "Input", {}, {out("Value", F)}, {cst("Control", 1.0f, 1.0f, 16.0f, true)}, "{o0} = paramAt({c0i} - 1);"));
-    {
-        NodeSpec s = make("macro", "Macro", "Input", {}, {out("Value", F)}, {cst("Macro", 1.0f, 1.0f, 64.0f, true)}, "{o0} = uMacros[{c0i} - 1];");
-        s.usesMacros = true;
-        n.push_back(s);
-    }
+    n.push_back(make("macro", "Macro", "Input", {}, {out("Value", F)}, {cst("Macro", 1.0f, 1.0f, 64.0f, true)}, "{o0} = {s}.x;"));
     {
         NodeSpec s = make("lfo", "LFO", "Input", {}, {out("Value", F)}, {cst("Shape", 0.0f, 0.0f, 3.0f, true, "Sine,Triangle,Saw,Square"), cst("Beats per cycle", 4.0f, 0.25f, 64.0f)}, "{o0} = nfxLfo(uBeat / {c1}, {c0i});");
         s.helpers = "nfxLfo";
@@ -363,68 +362,79 @@ std::vector<NodeSpec> buildCatalogue() {
     }
     n.push_back(make("stroke", "Stroke", "Shape", {fin("Distance", 0.0f, -4.0f, 4.0f), fin("Width", 0.01f, 0.0f, 1.0f), fin("Softness", 0.004f, 0.0f, 0.5f), fin("Offset", 0.0f, -1.0f, 1.0f)}, {out("Mask", F)}, {},
                      "{o0} = 1.0 - smoothstep({i1} - {i2}, {i1} + {i2} + 0.00001, abs({i0} - {i3}));"));
-    {
-        NodeSpec s = make("person", "Person", "Vision", {vin("UV", V2, kUv)}, {out("Mask", F), out("Ready", F)}, {}, "{o0} = uPersonOn > 0.5 ? personMask({i0}) : 0.0;\n{o1} = uPersonOn;");
-        n.push_back(s);
-    }
+    n.push_back(make("person", "Person", "Vision", {vin("UV", V2, kUv)}, {out("Mask", F), out("Ready", F)}, {}, "{o0} = uPersonOn > 0.5 ? personMask({i0}) : 0.0;\n{o1} = uPersonOn;"));
     {
         NodeSpec s = make("depth", "Depth", "Vision", {vin("UV", V2, kUv)}, {out("Depth", F), out("Ready", F)}, {}, "{o0} = uDepthOn > 0.5 ? texture(uDepth, {i0}).r : 0.0;\n{o1} = uDepthOn;");
         s.helpers = "nfxDepthDecl";
+        s.scope = 1;
         n.push_back(s);
     }
     {
-        NodeSpec s = make("image", "Image File", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Ready", F)}, {}, "{o0} = uNodeImageOn > 0.5 ? texture(uNodeImage, vec2({i0}.x, 1.0 - {i0}.y)) : vec4(0.0);\n{o1} = uNodeImageOn;");
-        s.helpers = "nfxImageDecl";
+        NodeSpec s = make("image", "Image File", "Pictures", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Ready", F)}, {}, "{o0} = {on} > 0.5 ? texture({pic}, vec2({i0}.x, 1.0 - {i0}.y)) : vec4(0.0);\n{o1} = {on};");
         s.reads = 1;
         n.push_back(s);
     }
     {
         NodeSpec s = make("lut", "LUT", "Colour", {vin("Colour", V4, "p"), fin("Amount", 1.0f, 0.0f, 1.0f)}, {out("Colour", V4)}, {},
-                          "vec3 g{id} = texture(uLut, clamp({i0}.rgb * uLutScale + uLutOffset, 0.0, 1.0)).rgb;\n{o0} = vec4(mix({i0}.rgb, g{id}, clamp({i1}, 0.0, 1.0) * uLutOn), {i0}.a);");
-        s.helpers = "nfxLutDecl";
+                          "vec3 g{id} = texture({lut}, clamp({i0}.rgb * {lut}Scale + {lut}Offset, 0.0, 1.0)).rgb;\n{o0} = vec4(mix({i0}.rgb, g{id}, clamp({i1}, 0.0, 1.0) * {lut}On), {i0}.a);");
         s.reads = 1;
         n.push_back(s);
     }
     {
-        NodeSpec s = make("ndi_picture", "NDI Picture", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Live", F)}, {cst("Input", 1.0f, 1.0f, 4.0f, true)}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
-        s.helpers = "nfxLiveDecl";
+        NodeSpec s = make("ndi_picture", "NDI Picture", "Pictures", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Live", F)}, {cst("Input", 1.0f, 1.0f, 4.0f, true)}, "{o0} = {on} > 0.5 ? texture({pic}, {i0}) : vec4(0.0);\n{o1} = {on};");
         s.reads = 1;
         n.push_back(s);
     }
     {
-        NodeSpec s = make("spout_picture", "Spout Picture", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Live", F)}, {cst("Input", 1.0f, 1.0f, 4.0f, true)}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
-        s.helpers = "nfxLiveDecl";
+        NodeSpec s = make("spout_picture", "Spout Picture", "Pictures", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Live", F)}, {cst("Input", 1.0f, 1.0f, 4.0f, true)}, "{o0} = {on} > 0.5 ? texture({pic}, {i0}) : vec4(0.0);\n{o1} = {on};");
         s.reads = 1;
         n.push_back(s);
     }
     {
-        NodeSpec s = make("camera_picture", "Camera Picture", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Live", F)}, {cst("Camera", 1.0f, 1.0f, 4.0f, true)}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
-        s.helpers = "nfxLiveDecl";
+        NodeSpec s = make("camera_picture", "Camera Picture", "Pictures", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Live", F)}, {cst("Camera", 1.0f, 1.0f, 4.0f, true)}, "{o0} = {on} > 0.5 ? texture({pic}, {i0}) : vec4(0.0);\n{o1} = {on};");
         s.reads = 1;
         n.push_back(s);
     }
     {
-        NodeSpec s = make("video_picture", "Video Clip", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Ready", F)}, {}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
-        s.helpers = "nfxLiveDecl";
+        NodeSpec s = make("video_picture", "Video Clip", "Pictures", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Ready", F)}, {}, "{o0} = {on} > 0.5 ? texture({pic}, {i0}) : vec4(0.0);\n{o1} = {on};");
         s.reads = 1;
         n.push_back(s);
     }
     {
-        NodeSpec s = make("text_picture", "Text", "Input", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Ready", F)}, {}, "{o0} = uNodeLiveOn > 0.5 ? texture(uNodeLive, {i0}) : vec4(0.0);\n{o1} = uNodeLiveOn;");
-        s.helpers = "nfxLiveDecl";
+        NodeSpec s = make("text_picture", "Text", "Pictures", {vin("UV", V2, kUv)}, {out("Colour", V4), out("Ready", F)}, {cst("Size", 0.22f, 0.02f, 0.9f), cst("Align", 1.0f, 0.0f, 2.0f, true, "Left,Middle,Right"), cst("Red", 1.0f, 0.0f, 1.0f), cst("Green", 1.0f, 0.0f, 1.0f), cst("Blue", 1.0f, 0.0f, 1.0f)}, "{o0} = {on} > 0.5 ? texture({pic}, {i0}) : vec4(0.0);\n{o1} = {on};");
         s.reads = 1;
         n.push_back(s);
     }
-    {
-        NodeSpec s = make("midi_cc", "MIDI Controller", "Input", {}, {out("Value", F)}, {cst("Controller", 1.0f, 0.0f, 127.0f, true)}, "{o0} = uMacros[64 + {c0i}];");
-        s.usesMacros = true;
-        n.push_back(s);
-    }
-    {
-        NodeSpec s = make("osc_value", "OSC Value", "Input", {}, {out("Value", F)}, {cst("Slot", 1.0f, 1.0f, 16.0f, true)}, "{o0} = uMacros[191 + {c0i}];");
-        s.usesMacros = true;
-        n.push_back(s);
-    }
+    n.push_back(make("midi_cc", "MIDI Controller", "MIDI and OSC", {}, {out("Value", F)}, {cst("Controller", 1.0f, 0.0f, 127.0f, true), cst("Channel", 0.0f, 0.0f, 16.0f, true, kChannels)}, "{o0} = {s}.x;"));
+    n.push_back(make("midi_note", "MIDI Note", "MIDI and OSC", {}, {out("Held", F), out("Velocity", F), out("Seconds", F), out("Presses", F)}, {cst("Note", 60.0f, 0.0f, 127.0f, true), cst("Channel", 0.0f, 0.0f, 16.0f, true, kChannels)},
+                     "{o0} = {s}.x;\n{o1} = {s}.y;\n{o2} = {s}.z;\n{o3} = {s}.w;"));
+    n.push_back(make("midi_last_note", "MIDI Keyboard", "MIDI and OSC", {}, {out("Note", F), out("Velocity", F), out("Held", F), out("Seconds", F)}, {cst("Channel", 0.0f, 0.0f, 16.0f, true, kChannels)},
+                     "{o0} = {s}.x;\n{o1} = {s}.y;\n{o2} = {s}.z;\n{o3} = {s}.w;"));
+    n.push_back(make("midi_bend", "MIDI Pitch Bend", "MIDI and OSC", {}, {out("Bend", F)}, {cst("Channel", 0.0f, 0.0f, 16.0f, true, kChannels)}, "{o0} = {s}.x;"));
+    n.push_back(make("osc_value", "OSC Value", "MIDI and OSC", {}, {out("Value", F)}, {cst("Slot", 1.0f, 1.0f, 16.0f, true)}, "{o0} = {s}.x;"));
+    n.push_back(make("osc_address", "OSC Address", "MIDI and OSC", {}, {out("Value", F), out("Raw", F), out("Live", F)}, {cst("Argument", 1.0f, 1.0f, 16.0f, true), cst("Lowest", 0.0f, -100000.0f, 100000.0f), cst("Highest", 1.0f, -100000.0f, 100000.0f)},
+                     "float d{id} = {c2} - {c1};\n{o0} = clamp(({s}.x - {c1}) / (abs(d{id}) < 0.000001 ? 1.0 : d{id}), 0.0, 1.0) * {s}.y;\n{o1} = {s}.x;\n{o2} = {s}.y;"));
+    n.push_back(make("program_value", "Program Value", "MIDI and OSC", {}, {out("Value", F)}, {}, "{o0} = {s}.x;"));
+    n.push_back(make("clock", "Clock", "Input", {}, {out("Hours", F), out("Minutes", F), out("Seconds", F), out("Day", F)}, {}, "{o0} = {s}.x;\n{o1} = {s}.y;\n{o2} = {s}.z;\n{o3} = {s}.w / 86400.0;"));
+    n.push_back(make("date", "Date", "Input", {}, {out("Year", F), out("Month", F), out("Day", F)}, {}, "{o0} = {s}.x;\n{o1} = {s}.y;\n{o2} = {s}.z;"));
+    const auto remember = [&n](NodeSpec s, const char* step) {
+        s.memory = true;
+        s.step = step;
+        s.scope = 3;
+        n.push_back(std::move(s));
+    };
+    remember(make("smooth_value", "Smooth", "Memory", {fin("Value", 0.0f), fin("Rise", 0.05f, 0.0f, 10.0f), fin("Fall", 0.5f, 0.0f, 10.0f)}, {out("Value", F)}, {cst("Start", 0.0f, 0.0f, 1.0f, true, kStarts)}, "{o0} = {new}.x;"),
+             "float x{id} = nvjSane({i0}, {old}.x);\nfloat v{id} = {old}.w > 0.5 ? {old}.x : x{id};\nv{id} += (x{id} - v{id}) * nvjFollow(x{id} > v{id} ? {i1} : {i2});\n{new} = vec4(v{id}, 0.0, 0.0, 1.0);");
+    remember(make("envelope", "Envelope Follower", "Memory", {fin("Value", 0.0f), fin("Attack", 0.01f, 0.0f, 10.0f), fin("Release", 0.4f, 0.0f, 10.0f), fin("Hold", 0.0f, 0.0f, 10.0f)}, {out("Level", F)}, {cst("Start", 0.0f, 0.0f, 1.0f, true, kStarts)}, "{o0} = {new}.x;"),
+             "float x{id} = abs(nvjSane({i0}, 0.0));\nfloat v{id} = {old}.x;\nfloat h{id} = {old}.y;\nif (x{id} >= v{id}) {\n    v{id} += (x{id} - v{id}) * nvjFollow({i1});\n    h{id} = {i3};\n} else if (h{id} > 0.0) {\n    h{id} -= uDelta;\n} else {\n    v{id} += (x{id} - v{id}) * nvjFollow({i2});\n}\n{new} = vec4(v{id}, h{id}, 0.0, 1.0);");
+    remember(make("sample_hold", "Sample and Hold", "Memory", {fin("Value", 0.0f), fin("Take", 0.0f, 0.0f, 1.0f)}, {out("Value", F)}, {cst("Start", 0.0f, 0.0f, 1.0f, true, kStarts)}, "{o0} = {new}.x;"),
+             "bool on{id} = {i1} >= 0.5;\nbool take{id} = {old}.w < 0.5 || (on{id} && {old}.y < 0.5);\n{new} = vec4(take{id} ? nvjSane({i0}, {old}.x) : {old}.x, on{id} ? 1.0 : 0.0, 0.0, 1.0);");
+    remember(make("counter", "Counter", "Memory", {fin("Count", 0.0f, 0.0f, 1.0f), fin("Back to 0", 0.0f, 0.0f, 1.0f)}, {out("Count", F), out("Share", F)}, {cst("Steps", 8.0f, 0.0f, 256.0f, true), cst("Start", 0.0f, 0.0f, 1.0f, true, kStarts)},
+                  "{o0} = {new}.x;\n{o1} = {c0} > 0.5 ? {new}.x / {c0} : 0.0;"),
+             "bool on{id} = {i0} >= 0.5;\nfloat v{id} = {old}.x + ({old}.w > 0.5 && on{id} && {old}.y < 0.5 ? 1.0 : 0.0);\nif ({c0} > 0.5) {\n    v{id} = mod(v{id}, {c0});\n}\nif ({i1} >= 0.5) {\n    v{id} = 0.0;\n}\n{new} = vec4(v{id}, on{id} ? 1.0 : 0.0, 0.0, 1.0);");
+    remember(make("trigger", "Trigger", "Memory", {fin("Value", 0.0f), fin("Level", 0.5f)}, {out("Pulse", F), out("Above", F), out("Seconds", F)}, {cst("Fires", 0.0f, 0.0f, 2.0f, true, "Going up,Going down,Both"), cst("Margin", 0.05f, 0.0f, 1.0f), cst("Pause", 0.0f, 0.0f, 4.0f), cst("Start", 0.0f, 0.0f, 1.0f, true, kStarts)},
+                  "{o0} = {new}.z;\n{o1} = {new}.x;\n{o2} = {new}.y;"),
+             "float x{id} = nvjSane({i0}, 0.0);\nbool held{id} = {old}.x > 0.5;\nbool up{id} = held{id} ? x{id} > {i1} - {c1} : x{id} > {i1};\nfloat since{id} = {old}.w > 0.5 ? min({old}.y + uDelta, 1000.0) : 1000.0;\nbool hit{id} = {old}.w > 0.5 && ((up{id} && !held{id} && {c0i} != 1) || (!up{id} && held{id} && {c0i} != 0)) && since{id} >= {c2};\n{new} = vec4(up{id} ? 1.0 : 0.0, hit{id} ? 0.0 : since{id}, hit{id} ? 1.0 : 0.0, 1.0);");
     n.push_back(make("quantize", "Quantize", "Maths", {gin("Value", 0.0f), fin("Steps", 8.0f, 1.0f, 256.0f)}, {gout("Result")}, {}, "{o0} = floor({i0} * max({i1}, 1.0) + 0.5) / max({i1}, 1.0);"));
     n.push_back(make("distance", "Distance", "Vector", {vin("A", V2, kCentered), vin("B", V2, "vec2(0.0)")}, {out("Distance", F)}, {}, "{o0} = length({i0} - {i1});"));
     n.push_back(make("normalize", "Normalize", "Vector", {vin("Vector", V2, kCentered)}, {out("Direction", V2)}, {}, "{o0} = length({i0}) > 0.000001 ? normalize({i0}) : vec2(0.0);"));
@@ -502,7 +512,7 @@ std::vector<NodeSpec> buildCatalogue() {
             continue;
         }
         const std::string code = spec.code;
-        if (code.find("uTex") != std::string::npos || code.find("uPrev") != std::string::npos || code.find("uMacros") != std::string::npos || code.find("uPerson") != std::string::npos || code.find("uParams") != std::string::npos || code.find("uDepth") != std::string::npos || code.find("uFlux") != std::string::npos || code.find("uNodeImage") != std::string::npos || code.find("uLut") != std::string::npos || code.find("uNodeLive") != std::string::npos) {
+        if (code.find("uTex") != std::string::npos) {
             spec.scope = 1;
         }
     }
@@ -517,9 +527,18 @@ struct Helper {
 const Helper kHelpers[] = {
     {"nfxFluxDecl", "uniform float uFlux;\n"},
     {"nfxDepthDecl", "uniform sampler2D uDepth;\nuniform float uDepthOn;\n"},
-    {"nfxImageDecl", "uniform sampler2D uNodeImage;\nuniform float uNodeImageOn;\n"},
-    {"nfxLutDecl", "uniform sampler3D uLut;\nuniform float uLutOn;\nuniform vec3 uLutScale;\nuniform vec3 uLutOffset;\n"},
-    {"nfxLiveDecl", "uniform sampler2D uNodeLive;\nuniform float uNodeLiveOn;\n"},
+    {"nfxMemoryDecl", "uniform sampler2D uNodeMemory;\n"},
+    {"nfxMemoryStep", R"glsl(uniform float uNodeStart;
+vec4 nvjOld(int slot, int start) {
+    return start == 1 && uNodeStart > 0.5 ? vec4(0.0) : texelFetch(uNodeMemory, ivec2(slot, 0), 0);
+}
+float nvjSane(float value, float instead) {
+    return isnan(value) || isinf(value) ? instead : value;
+}
+float nvjFollow(float seconds) {
+    return seconds <= 0.0001 ? 1.0 : 1.0 - exp(-3.0 * uDelta / seconds);
+}
+)glsl"},
     {"nfxPath", R"glsl(vec3 nfxPath(vec2 q, vec2 pts[6], int count, bool closed, float from, float to) {
     int n = clamp(count, 2, 6);
     int segs = closed ? n : n - 1;
@@ -811,9 +830,21 @@ const char* nodeDescription(const std::string& id) {
         {"spout_picture", "The picture of Spout input 1 to 4. Choose the sender in the Clip panel of a Spout input clip."},
         {"camera_picture", "The picture of camera 1 to 4. Choose the camera in the Clip panel of a camera clip."},
         {"video_picture", "A video clip from the library, playing in a loop. Choose the clip in the node's panel."},
-        {"text_picture", "A line of text as a picture with a clear background. Write the text in the node's panel."},
-        {"midi_cc", "The last value of a MIDI controller (CC 0 to 127) from any channel, from 0 to 1."},
+        {"text_picture", "Text as a picture with a clear background. Text, font, size, colour and alignment are in the node's panel."},
+        {"midi_cc", "The last value of a MIDI controller (CC 0 to 127), from 0 to 1. Channel picks one MIDI channel or all of them."},
+        {"midi_note", "One key or pad. Held is 1 while it is pressed, Velocity is how hard, Seconds counts from the last press and Presses counts them."},
+        {"midi_last_note", "The last key that was pressed: its number from 0 to 127, how hard, whether a key is still held and the seconds since then."},
+        {"midi_bend", "The pitch bend wheel, from -1 to 1 with 0 in the middle."},
         {"osc_value", "A number sent over OSC to /nyrex/node/1 to /nyrex/node/16, from 0 to 1."},
+        {"osc_address", "A number sent over OSC to an address of your choice. Lowest and Highest are turned into 0 to 1, Raw gives the number itself, Live is 1 once something has arrived."},
+        {"program_value", "A value the program knows already: an LFO, the timecode, the person tracking, the sound of a group and more. Choose it in the node's panel."},
+        {"clock", "The time of day on this computer. Day goes from 0 at midnight to 1 at the next midnight."},
+        {"date", "The date on this computer."},
+        {"smooth_value", "Follows a value softly. Rise and Fall are the seconds it takes on the way up and on the way down."},
+        {"envelope", "Follows how strong a signal is: fast up with Attack, slowly down with Release. Hold keeps the peak for a while."},
+        {"sample_hold", "Takes the value when Take goes from 0 to 1 and keeps it until the next time."},
+        {"counter", "Counts every time Count goes from 0 to 1. After the number of Steps it starts again at 0, with 0 steps it counts on."},
+        {"trigger", "Gives 1 for one frame when a value crosses the level. Margin keeps it calm when the value trembles, Pause is the shortest time between two."},
         {"quantize", "Rounds the value to a number of steps, for stepped movement."},
         {"distance", "How far apart two positions are."},
         {"normalize", "The direction of a vector with the length 1."},

@@ -64,6 +64,7 @@ struct GeoNode {
     float x = 0.0f;
     float y = 0.0f;
     bool placed = false;
+    bool bypass = false;
 };
 
 struct GeometryGraph {
@@ -132,6 +133,8 @@ std::string geoNewNodeId(const GeometryGraph& graph);
 int geoNodeIndex(const GeometryGraph& graph, const std::string& id);
 bool geoInputWouldLoop(const GeometryGraph& graph, int node, const std::string& input);
 bool geoRemoveNode(GeometryGraph& graph, int index);
+bool geoInsertNode(GeometryGraph& graph, int node, int target, size_t slot);
+bool geoCanBypass(GeoNodeType type);
 void sanitizeGeometryGraph(GeometryGraph& graph, std::vector<std::string>* notes);
 uint64_t geometryGraphHash(const GeometryGraph& graph);
 void geoAutoLayout(GeometryGraph& graph, bool onlyUnplaced);

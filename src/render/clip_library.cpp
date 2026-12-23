@@ -807,12 +807,17 @@ const char* kShadertoyLegacyDefines = R"glsl(#define iResolution vec3(uRes, 1.0)
 #define iChannel0 uAudioTex
 )glsl";
 
+const char* kShadertoyDateDefine = R"glsl(uniform vec4 uDate;
+#undef iDate
+#define iDate vec4(uDate.x, uDate.y - 1.0, uDate.zw)
+)glsl";
+
 const char* kShadertoyAdvancedDefines = R"glsl(#define iResolution vec3(uRes, 1.0)
 #define iTime uTime
 #define iTimeDelta uDelta
 #define iFrame uFrame
 #define iMouse vec4(0.0)
-#define iDate vec4(2026.0, 1.0, 1.0, 0.0)
+#define iDate vec4(uDate.x, uDate.y - 1.0, uDate.zw)
 #define iSampleRate 44100.0
 #define iChannel0 uChannel0
 #define iChannel1 uChannel1
@@ -831,6 +836,8 @@ uniform float uChannelTime[4];
 uniform int uFrame;
 uniform float uDelta;
 )glsl";
+
+const char* kDateUniform = "uniform vec4 uDate;\n";
 
 const char* kTransitionUniforms = R"glsl(uniform float uProgress;
 #define uFrom uChannel0
@@ -859,8 +866,8 @@ void main() {
     mainImage(shaderColor, shaderCoord);
 )glsl";
 
-std::string shadertoyHeader() {
-    return std::string(kShadertoyUniforms) + kShadertoyLegacyDefines;
+std::string shadertoyHeader(const std::string& body) {
+    return std::string(kShadertoyUniforms) + kShadertoyLegacyDefines + (body.find("iDate") != std::string::npos ? kShadertoyDateDefine : "");
 }
 
 std::string paramUniforms(const ShaderPlan& plan) {
@@ -891,9 +898,9 @@ std::string paramUniforms(const ShaderPlan& plan) {
 std::string advancedHeader(const ShaderPlan& plan, bool shadertoy) {
     std::string text;
     if (shadertoy) {
-        text = std::string(kShadertoyUniforms) + kChannelUniforms + kShadertoyAdvancedDefines;
+        text = std::string(kShadertoyUniforms) + kChannelUniforms + kDateUniform + kShadertoyAdvancedDefines;
     } else if (plan.plain) {
-        text = std::string(kShadertoyUniforms) + kChannelUniforms;
+        text = std::string(kShadertoyUniforms) + kChannelUniforms + kDateUniform;
     } else {
         text = std::string(kHeader) + kChannelUniforms;
     }
@@ -1700,7 +1707,7 @@ std::string clipFragmentSource(const ClipDef& clip) {
         return clipPassFragmentSource(clip, static_cast<int>(clip.plan->passes.size()) - 1);
     }
     if (clip.shadertoy) {
-        return shadertoyHeader() + "#line 1\n" + clip.body + "\n" + kShadertoyMain;
+        return shadertoyHeader(clip.body) + "#line 1\n" + clip.body + "\n" + kShadertoyMain;
     }
     if (clip.isShaderFile()) {
         return std::string(kHeader) + "#line 1\n" + clip.body;

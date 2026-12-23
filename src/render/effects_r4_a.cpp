@@ -179,6 +179,7 @@ vec4 effect(vec2 uv, vec4 p) {
     if (textureSize(uPrev, 0).x <= 1) {
         return cur;
     }
+    float rate = fbRate();
     float bs = mix(4.0, 48.0, p.y) / uRes.y;
     vec2 cell = floor(uv / vec2(bs / uAspect, bs));
     float beatSeed = floor(uBeat);
@@ -186,11 +187,11 @@ vec4 effect(vec2 uv, vec4 p) {
     vec2 px = 2.0 / uRes;
     float gx = luma(texture(uTex, uv + vec2(px.x, 0.0)).rgb) - luma(texture(uTex, uv - vec2(px.x, 0.0)).rgb);
     float gy = luma(texture(uTex, uv + vec2(0.0, px.y)).rgb) - luma(texture(uTex, uv - vec2(0.0, px.y)).rgb);
-    vec2 drift = vec2(gx, gy) * (p.z - 0.5) * 0.08 + (h22c(cell) - 0.5) * p.z * 0.004;
+    vec2 drift = (vec2(gx, gy) * (p.z - 0.5) * 0.08 + (h22c(cell) - 0.5) * p.z * 0.004) * rate;
     vec3 prev = texture(uPrev, clamp(uv - drift, 0.0, 1.0)).rgb;
     float keep = p.x * (1.0 - reset);
-    vec3 o = mix(cur.rgb, prev, clamp(keep * 0.98, 0.0, 0.98));
-    return vec4(o, cur.a);
+    vec3 o = mix(cur.rgb, prev, fbPower(clamp(keep * 0.98, 0.0, 0.98), rate));
+    return vec4(fbSettle(o, rate), cur.a);
 }
 )glsl"));
     fx.back().usesPrevious = true;

@@ -51,6 +51,13 @@ int portComponents(PortType type) {
     return static_cast<int>(type);
 }
 
+bool portTypesConnect(PortType from, PortType to) {
+    if (from == to || from == PortType::Float) {
+        return true;
+    }
+    return (from == PortType::Vec3 && to == PortType::Vec4) || (from == PortType::Vec4 && to == PortType::Vec3);
+}
+
 float clampNodeValue(const NodeSpec& spec, size_t index, float value) {
     if (!std::isfinite(value)) {
         value = 0.0f;
@@ -167,20 +174,6 @@ bool GraphDocument::reaches(int fromNode, int toNode) const {
     return false;
 }
 
-namespace {
-
-bool convertible(PortType from, PortType to) {
-    if (from == to) {
-        return true;
-    }
-    if (from == PortType::Float) {
-        return true;
-    }
-    return (from == PortType::Vec3 && to == PortType::Vec4) || (from == PortType::Vec4 && to == PortType::Vec3);
-}
-
-}
-
 std::string GraphDocument::connect(int fromNode, int fromPort, int toNode, int toPort) {
     const GraphNode* a = find(fromNode);
     const GraphNode* b = find(toNode);
@@ -203,7 +196,7 @@ std::string GraphDocument::connect(int fromNode, int fromPort, int toNode, int t
     }
     const PortSpec& source = sa->outputs[static_cast<size_t>(fromPort)];
     const PortSpec& target = sb->inputs[static_cast<size_t>(toPort)];
-    if (!source.generic && !target.generic && !convertible(source.type, target.type)) {
+    if (!source.generic && !target.generic && !portTypesConnect(source.type, target.type)) {
         return std::string(portTypeName(source.type)) + " cannot be connected to " + portTypeName(target.type);
     }
     if (reaches(toNode, fromNode)) {
@@ -1020,6 +1013,7 @@ FlatGraph flattenGraph(const GraphDocument& input) {
     flat.graph.linkLimit = kMaxFlatLinks;
     for (const GraphNode& node : flat.graph.nodes) {
         flat.origin[node.id] = node.id;
+        flat.place[node.id] = {node.id};
     }
     const auto fail = [&flat](int node, const std::string& message) {
         flat.error = message;
@@ -1062,6 +1056,11 @@ FlatGraph flattenGraph(const GraphDocument& input) {
                 return flat;
             }
 
+            const auto inPlace = [&flat, groupId](int inner) {
+                std::vector<int> path = flat.place[groupId];
+                path.push_back(inner);
+                return path;
+            };
             std::map<int, int> mapped;
             std::map<int, int> inputIndex;
             std::map<int, int> outputIndex;
@@ -1084,6 +1083,8 @@ FlatGraph flattenGraph(const GraphDocument& input) {
                 copy.id = flat.graph.nextId++;
                 mapped[node.id] = copy.id;
                 flat.origin[copy.id] = shown;
+                flat.place[copy.id] = inPlace(node.id);
+                flat.bodyOf[copy.id] = instance->ref;
                 flat.graph.nodes.push_back(std::move(copy));
             }
 
@@ -1148,6 +1149,22 @@ FlatGraph flattenGraph(const GraphDocument& input) {
                 } else if (mapped.count(link.toNode)) {
                     pending.push_back({sourceNode, sourcePort, mapped[link.toNode], link.toPort});
                 }
+            }
+            const auto boundary = [&](int inner, std::pair<int, int> source) {
+                const int id = flat.graph.nextId++;
+                flat.place[id] = inPlace(inner);
+                flat.bodyOf[id] = instance->ref;
+                flat.outputOf[{id, 0}] = source;
+            };
+            for (size_t k = 0; k < face.inputs.size(); ++k) {
+                int sourceNode = -1;
+                int sourcePort = 0;
+                inputSource(k, sourceNode, sourcePort);
+                boundary(face.inputs[k].node, {sourceNode, sourcePort});
+            }
+            for (size_t k = 0; k < face.outputs.size(); ++k) {
+                flat.outputOf[{groupId, static_cast<int>(k)}] = outputSource[k];
+                boundary(face.outputs[k].node, outputSource[k]);
             }
             flat.graph.removeNode(groupId);
             flat.origin.erase(groupId);
@@ -1223,6 +1240,9 @@ json nodesToJson(const GraphDocument& graph) {
         }
         if (!node.code.empty()) {
             item["code"] = node.code;
+        }
+        if (!node.font.empty()) {
+            item["font"] = node.font;
         }
         if (node.bypass) {
             item["bypass"] = true;
@@ -1369,6 +1389,10 @@ bool parseNodes(const json& nodes, GraphDocument& result, std::string& error, co
         const auto code = item.find("code");
         if (code != item.end() && code->is_string() && code->get<std::string>().size() <= kMaxNodeCode) {
             node.code = code->get<std::string>();
+        }
+        const auto font = item.find("font");
+        if (font != item.end() && font->is_string()) {
+            node.font = utf::cut(font->get<std::string>(), 120);
         }
         const auto tint = item.find("color");
         if (tint != item.end() && tint->is_number_unsigned()) {
@@ -1710,172 +1734,6 @@ std::string graphDirectory() {
     return (std::filesystem::path(userDataDir()) / "nodes").string();
 }
 
-namespace {
-
-int portIndex(const std::vector<PortSpec>& ports, const char* name) {
-    for (size_t i = 0; i < ports.size(); ++i) {
-        if (std::string(ports[i].name) == name) {
-            return static_cast<int>(i);
-        }
-    }
-    return -1;
-}
-
-void wire(GraphDocument& graph, int from, const char* fromPort, int to, const char* toPort) {
-    const GraphNode* a = graph.find(from);
-    const GraphNode* b = graph.find(to);
-    if (!a || !b) {
-        return;
-    }
-    const NodeSpec* sa = findNodeSpec(a->type);
-    const NodeSpec* sb = findNodeSpec(b->type);
-    const int p = portIndex(sa->outputs, fromPort);
-    const int q = portIndex(sb->inputs, toPort);
-    if (p >= 0 && q >= 0) {
-        graph.connect(from, p, to, q);
-    }
-}
-
-void setPort(GraphDocument& graph, int node, const char* port, float value) {
-    const GraphNode* n = graph.find(node);
-    if (!n) {
-        return;
-    }
-    const NodeSpec* spec = findNodeSpec(n->type);
-    const int index = portIndex(spec->inputs, port);
-    if (index >= 0) {
-        graph.setValue(node, static_cast<size_t>(index), value);
-    }
-}
-
-void setConst(GraphDocument& graph, int node, size_t index, float value) {
-    const GraphNode* n = graph.find(node);
-    if (!n) {
-        return;
-    }
-    const NodeSpec* spec = findNodeSpec(n->type);
-    graph.setValue(node, spec->inputs.size() + index, value);
-}
-
-GraphDocument buildWavyRainbow() {
-    GraphDocument g;
-    g.name = "Wavy Rainbow";
-    g.controls[0] = {"Wobble", 0.4f};
-    g.controls[1] = {"Density", 0.3f};
-    g.controls[2] = {"Colour", 0.5f};
-    const int uv = g.addNode("uv", 0, 0);
-    const int c1 = g.addNode("control", 0, 120);
-    const int c2 = g.addNode("control", 0, 240);
-    const int c3 = g.addNode("control", 0, 360);
-    setConst(g, c1, 0, 1);
-    setConst(g, c2, 0, 2);
-    setConst(g, c3, 0, 3);
-    const int amount = g.addNode("remap", 200, 120);
-    setPort(g, amount, "To high", 0.08f);
-    const int density = g.addNode("remap", 200, 240);
-    setPort(g, density, "To high", 32.0f);
-    const int wave = g.addNode("wave", 420, 60);
-    const int sample = g.addNode("sample", 640, 60);
-    const int lfo = g.addNode("lfo", 200, 360);
-    const int scale = g.addNode("multiply", 420, 360);
-    const int hue = g.addNode("hue", 840, 60);
-    const int alpha = g.addNode("makecoloura", 1040, 60);
-    const int out = g.addNode("output", 1240, 60);
-    wire(g, c1, "Value", amount, "Value");
-    wire(g, c2, "Value", density, "Value");
-    wire(g, uv, "UV", wave, "UV");
-    wire(g, amount, "Result", wave, "Amount");
-    wire(g, density, "Result", wave, "Frequency");
-    wire(g, wave, "UV", sample, "UV");
-    wire(g, sample, "Colour", hue, "Colour");
-    wire(g, lfo, "Value", scale, "A");
-    wire(g, c3, "Value", scale, "B");
-    wire(g, scale, "Result", hue, "Amount");
-    wire(g, hue, "Colour", alpha, "Colour");
-    wire(g, alpha, "Colour", out, "Colour");
-    return g;
-}
-
-GraphDocument buildMirrorSwirl() {
-    GraphDocument g;
-    g.name = "Mirror Swirl";
-    g.controls[0] = {"Twist", 0.7f};
-    g.controls[1] = {"Radius", 0.5f};
-    const int uv = g.addNode("uv", 0, 0);
-    const int mirror = g.addNode("mirror", 180, 0);
-    const int c1 = g.addNode("control", 0, 160);
-    const int c2 = g.addNode("control", 0, 280);
-    setConst(g, c1, 0, 1);
-    setConst(g, c2, 0, 2);
-    const int twist = g.addNode("remap", 200, 160);
-    setPort(g, twist, "To low", -1.0f);
-    setPort(g, twist, "To high", 1.0f);
-    const int radius = g.addNode("remap", 200, 280);
-    setPort(g, radius, "To low", 0.05f);
-    setPort(g, radius, "To high", 1.0f);
-    const int swirl = g.addNode("swirl", 420, 0);
-    const int sample = g.addNode("sample", 640, 0);
-    const int out = g.addNode("output", 840, 0);
-    wire(g, uv, "UV", mirror, "UV");
-    wire(g, mirror, "UV", swirl, "UV");
-    wire(g, c1, "Value", twist, "Value");
-    wire(g, c2, "Value", radius, "Value");
-    wire(g, twist, "Result", swirl, "Amount");
-    wire(g, radius, "Result", swirl, "Radius");
-    wire(g, swirl, "UV", sample, "UV");
-    wire(g, sample, "Colour", out, "Colour");
-    return g;
-}
-
-GraphDocument buildKickPulse() {
-    GraphDocument g;
-    g.name = "Kick Pulse";
-    g.controls[0] = {"Punch", 0.5f};
-    const int audio = g.addNode("audio", 0, 0);
-    const int c1 = g.addNode("control", 0, 200);
-    setConst(g, c1, 0, 1);
-    const int product = g.addNode("multiply", 220, 80);
-    const int sum = g.addNode("add", 420, 80);
-    setPort(g, sum, "B", 1.0f);
-    const int uv = g.addNode("uv", 420, 240);
-    const int zoom = g.addNode("zoom", 620, 120);
-    const int sample = g.addNode("sample", 820, 120);
-    const int out = g.addNode("output", 1020, 120);
-    wire(g, audio, "Kick", product, "A");
-    wire(g, c1, "Value", product, "B");
-    wire(g, product, "Result", sum, "A");
-    wire(g, uv, "UV", zoom, "UV");
-    wire(g, sum, "Result", zoom, "Amount");
-    wire(g, zoom, "UV", sample, "UV");
-    wire(g, sample, "Colour", out, "Colour");
-    return g;
-}
-
-GraphDocument buildTrails() {
-    GraphDocument g;
-    g.name = "Trails";
-    g.controls[0] = {"Length", 0.7f};
-    const int previous = g.addNode("previous", 0, 0);
-    const int picture = g.addNode("picture", 0, 160);
-    const int c1 = g.addNode("control", 0, 300);
-    setConst(g, c1, 0, 1);
-    const int decay = g.addNode("remap", 200, 300);
-    setPort(g, decay, "To low", 0.7f);
-    setPort(g, decay, "To high", 0.98f);
-    const int fade = g.addNode("multiply", 420, 40);
-    const int keep = g.addNode("max", 620, 100);
-    const int out = g.addNode("output", 820, 100);
-    wire(g, c1, "Value", decay, "Value");
-    wire(g, previous, "Colour", fade, "A");
-    wire(g, decay, "Result", fade, "B");
-    wire(g, fade, "Result", keep, "A");
-    wire(g, picture, "Colour", keep, "B");
-    wire(g, keep, "Result", out, "Colour");
-    return g;
-}
-
-}
-
 std::vector<GraphDocument> catalogueGraphs(const NodeSpec& spec) {
     std::vector<GraphDocument> graphs;
     if (spec.isOutput) {
@@ -1955,6 +1813,29 @@ std::vector<GraphDocument> catalogueGraphs(const NodeSpec& spec) {
         }
         return graphs;
     }
+    if (spec.memory || specId == "previous") {
+        for (GraphMode mode : {GraphMode::Effect, GraphMode::Source}) {
+            GraphDocument g;
+            g.name = (specId + (mode == GraphMode::Source ? " source" : "")).substr(0, kMaxGraphLabel);
+            g.mode = mode;
+            const int output = g.addNode("output", 640.0f, 0.0f);
+            const int node = g.addNode(specId, 240.0f, 0.0f);
+            const int colour = g.addNode(mode == GraphMode::Source ? "palette" : "picture", 0.0f, 0.0f);
+            const int level = g.addNode("audio", 0.0f, 120.0f);
+            const int join = g.addNode(spec.memory ? "multiply" : "max", 440.0f, 0.0f);
+            for (size_t k = 0; k < spec.inputs.size() && k < 2; ++k) {
+                g.connect(level, static_cast<int>(k) + 3, node, static_cast<int>(k));
+            }
+            g.connect(colour, 0, join, 0);
+            g.connect(node, 0, join, 1);
+            if (!spec.memory) {
+                g.connect(level, 3, colour, 0);
+            }
+            g.connect(join, 0, output, 0);
+            graphs.push_back(std::move(g));
+        }
+        return graphs;
+    }
     if (spec.scope == 3) {
         for (GraphMode mode : {GraphMode::Effect, GraphMode::Source}) {
             GraphDocument g;
@@ -2016,17 +1897,32 @@ std::vector<GraphDocument> catalogueGraphs(const NodeSpec& spec) {
         }
         graphs.push_back(std::move(g));
     }
+    static const std::set<std::string> outside = {"macro", "midi_cc", "midi_note", "midi_last_note", "midi_bend", "osc_value", "osc_address", "program_value", "clock", "date", "image", "lut", "ndi_picture", "spout_picture", "camera_picture", "video_picture", "text_picture", "person", "spectrum_flux"};
+    if (outside.count(specId) == 0) {
+        return graphs;
+    }
+    for (GraphMode mode : {GraphMode::Source, GraphMode::Transition, GraphMode::Mixer}) {
+        GraphDocument g = mode == GraphMode::Transition ? newTransitionGraph("") : (mode == GraphMode::Mixer ? newMixerGraph("") : GraphDocument());
+        g.name = (specId + " " + graphModeName(mode)).substr(0, kMaxGraphLabel);
+        g.mode = mode;
+        const int node = g.addNode(specId, 240.0f, 240.0f);
+        int output = -1;
+        for (const GraphNode& other : g.nodes) {
+            output = other.type == "output" ? other.id : output;
+        }
+        if (output < 0) {
+            output = g.addNode("output", 640.0f, 0.0f);
+            g.connect(node, 0, output, 0);
+        } else if (const GraphLink* feeding = g.linkInto(output, 0)) {
+            const GraphLink before = *feeding;
+            const int join = g.addNode("add", 440.0f, 240.0f);
+            g.connect(before.fromNode, before.fromPort, join, 0);
+            g.connect(node, 0, join, 1);
+            g.connect(join, 0, output, 0);
+        }
+        graphs.push_back(std::move(g));
+    }
     return graphs;
-}
-
-const std::vector<ExampleGraph>& exampleGraphs() {
-    static const std::vector<ExampleGraph> examples = {
-        {"Wavy Rainbow", buildWavyRainbow},
-        {"Mirror Swirl", buildMirrorSwirl},
-        {"Kick Pulse", buildKickPulse},
-        {"Trails", buildTrails},
-    };
-    return examples;
 }
 
 int nodeCost(const NodeSpec& spec, const GraphNode& node) {
@@ -2045,35 +1941,18 @@ int nodeCost(const NodeSpec& spec, const GraphNode& node) {
     return 1 + reads * 2 + loops * 6;
 }
 
-bool monitorGraph(const GraphDocument& graph, int nodeId, GraphDocument& out) {
-    const GraphNode* node = graph.find(nodeId);
-    const NodeSpec* spec = node != nullptr ? findNodeSpec(node->type) : nullptr;
-    if (spec == nullptr || spec->outputs.empty() || spec->isOutput) {
-        return false;
-    }
-    int port = -1;
-    for (size_t o = 0; o < spec->outputs.size() && port < 0; ++o) {
-        if (spec->outputs[o].type == PortType::Vec4 || spec->outputs[o].type == PortType::Vec3) {
-            port = static_cast<int>(o);
+PortType outputPortType(const GraphDocument& graph, int nodeId, int port) {
+    std::map<int, PortType> memo;
+    return resolvedOutputType(graph, nodeId, port, memo, 0);
+}
+
+int pictureOutputPort(const NodeSpec& spec) {
+    for (size_t o = 0; o < spec.outputs.size(); ++o) {
+        if (spec.outputs[o].type == PortType::Vec4 || spec.outputs[o].type == PortType::Vec3) {
+            return static_cast<int>(o);
         }
     }
-    if (port < 0) {
-        port = 0;
-    }
-    out = graph;
-    int output = -1;
-    for (const GraphNode& candidate : out.nodes) {
-        const NodeSpec* candidateSpec = findNodeSpec(candidate.type);
-        if (candidateSpec != nullptr && candidateSpec->isOutput) {
-            output = candidate.id;
-            break;
-        }
-    }
-    if (output < 0) {
-        return false;
-    }
-    out.disconnect(output, 0);
-    return out.connect(nodeId, port, output, 0).empty();
+    return spec.outputs.empty() ? -1 : 0;
 }
 
 }

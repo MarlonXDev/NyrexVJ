@@ -1,4 +1,5 @@
 #include "app/shader_selftest.hpp"
+#include "app/node_selftest.hpp"
 #include "core/clip_list.hpp"
 
 #include "audio/audio_features.hpp"
@@ -1070,9 +1071,13 @@ void testEveryNode(Runner& run) {
             continue;
         }
         std::array<float, kParamCount> defaults{};
-        const int effect = registerEffect(std::string("Node check ") + spec.id, result.glsl, result.usesPrevious, defaults, result.usesMacros);
+        std::string error;
+        const int effect = result.shaderFile.empty() ? registerEffect(std::string("Node check ") + spec.id, result.glsl, result.usesPrevious, defaults, result.usesMacros) : setMonitorEffect(result.shaderFile, result.hash, error);
         engine.syncEffects();
-        const std::string error = engine.effectError(effect);
+        if (effect >= 0 && error.empty()) {
+            engine.reloadNodeEffects({static_cast<size_t>(effect)});
+            error = engine.effectError(effect);
+        }
         if (effect < 0 || !error.empty()) {
             broken += std::string(spec.id) + " (" + error.substr(0, 120) + ") ";
             continue;
@@ -5171,6 +5176,20 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     }
     if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "nodes") {
         testEveryNode(run);
+        runNodeSelfTest(engine, run.root(), [&run](const std::string& name, bool passed, const std::string& detail) { run.record(name, passed, detail); });
+        report["checks"] = run.items();
+        report["failed"] = run.failed();
+        report["passed"] = run.failed() == 0;
+        run.finish();
+        logLine("Shader self test result:\n" + report.dump(2));
+        return run.failed() == 0 ? 0 : 1;
+    }
+    if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "graph-optimizer") {
+        testBuiltinsAfterCustom(run);
+        testGraphOptimizer(run);
+        testResolumeGapEffects(run);
+        testGapSlitRefused(run);
+        testGapSlitClock(run);
         report["checks"] = run.items();
         report["failed"] = run.failed();
         report["passed"] = run.failed() == 0;
@@ -5220,6 +5239,7 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testCustomTransitionPreview(run);
     testNodeTransition(run);
     testEveryNode(run);
+    runNodeSelfTest(engine, run.root(), [&run](const std::string& name, bool passed, const std::string& detail) { run.record(name, passed, detail); });
     testBuiltinsAfterCustom(run);
     testFeedbackLab(run);
     testGraphOptimizer(run);

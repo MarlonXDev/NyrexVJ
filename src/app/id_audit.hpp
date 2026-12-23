@@ -21,6 +21,12 @@ struct Duplicate {
     int secondY = 0;
 };
 
+struct Place {
+    std::string window;
+    float x = 0.0f;
+    float y = 0.0f;
+};
+
 bool compiledIn();
 void attach(ImGuiContext* context, bool on);
 void setActive(bool on);
@@ -31,6 +37,7 @@ void reset();
 const std::vector<Duplicate>& duplicates();
 unsigned long long itemsSeen();
 unsigned long long framesSeen();
+std::vector<Place> placesOf(const std::string& label, const std::string& window = std::string());
 std::string describe(const Duplicate& duplicate);
 std::string summary(size_t limit);
 

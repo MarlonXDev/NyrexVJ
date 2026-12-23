@@ -3,6 +3,7 @@
 #include "core/graph_workspace.hpp"
 #include "core/node_compile.hpp"
 #include "core/node_graph.hpp"
+#include "core/node_values.hpp"
 
 #include <imgui.h>
 
@@ -13,19 +14,36 @@ namespace nvj {
 
 constexpr float kNodeZoomMin = 0.2f;
 constexpr float kNodeZoomMax = 3.0f;
-constexpr float kNodeSnap = 16.0f;
 
 struct NodeEditorState {
     int monitorNode = -1;
+    int monitorPort = -1;
     int codeNode = -1;
     std::string codeBuffer;
     bool monitorOpen = false;
     unsigned long long monitorHash = 0;
     int monitorEffect = -1;
     GraphDocument monitorFor;
-    int monitorFrom = -2;
+    MonitorPlace monitorPlace;
+    PortType monitorType = PortType::Vec4;
+    double monitorBuilt = -1.0e9;
     bool monitorOk = false;
     std::string monitorNote;
+    float monitorProgress = 0.5f;
+    ImVec2 monitorProbe{0.5f, 0.5f};
+    int sampleNode = -1;
+    int samplePort = -1;
+    NodeValue sample;
+    bool showValues = true;
+    NodeValues live;
+    GraphDocument liveFor;
+    std::string liveBody;
+    bool liveReady = false;
+    GraphNode copied;
+    bool hasCopied = false;
+    bool examplesOpen = false;
+    std::vector<std::string> fonts;
+    double fontsAt = -1.0e9;
     bool hasGraph = false;
     std::string stem;
     GraphDocument graph;
@@ -70,7 +88,8 @@ struct NodeEditorState {
 
     int editNode = -1;
     int editIndex = -1;
-    float editValue = 0.0f;
+    char editText[64] = {};
+    bool editBad = false;
     int choiceNode = -1;
     int choiceIndex = -1;
     int menuNode = -1;
@@ -84,6 +103,7 @@ struct NodeEditorState {
     int menuLinkNode = -1;
     int menuLinkPort = -1;
     bool menuLinkFromOutput = true;
+    bool menuEverything = false;
     char search[64] = {};
 
     std::vector<int> picked;
@@ -135,5 +155,10 @@ struct NodeEditorState {
     char findText[64] = {};
     bool costsOpen = false;
 };
+
+GraphDocument nodeEditorRoot(const NodeEditorState& s);
+void nodeEditorStatus(NodeEditorState& s, const std::string& text);
+bool nodeHasPanel(const std::string& type);
+bool openExampleGraph(NodeEditorState& s, const ExampleGraph& example);
 
 }

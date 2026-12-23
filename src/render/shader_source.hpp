@@ -1,5 +1,6 @@
 #pragma once
 
+#include "core/node_inputs.hpp"
 #include "core/playhead.hpp"
 
 #include <array>
@@ -15,9 +16,10 @@ constexpr unsigned long long kMaxShaderFileBytes = 256ull * 1024ull;
 constexpr int kMaxShaderBuffers = 4;
 constexpr int kShaderChannels = 4;
 constexpr int kMaxShaderMediaInputs = 4;
+constexpr int kMaxAudioColumns = 128;
 constexpr float kMinShaderBufferScale = 0.25f;
 constexpr unsigned long long kShaderBufferBudgetBytes = 512ull * 1024ull * 1024ull;
-constexpr int kMaxShaderParams = 8;
+constexpr int kMaxShaderParams = 16;
 constexpr int kShaderValueCount = kClipValueCount;
 constexpr int kMaxShaderListItems = 16;
 constexpr int kShaderFilterControls = 16;
@@ -30,7 +32,9 @@ enum class ShaderInputKind {
     Media,
     Picture,
     From,
-    To
+    To,
+    Wave,
+    Spectrum
 };
 
 enum class ShaderParamKind {
@@ -48,6 +52,7 @@ struct ShaderParam {
     ShaderParamKind kind = ShaderParamKind::Float;
     int slot = 0;
     int count = 1;
+    bool event = false;
     std::array<float, 4> min{};
     std::array<float, 4> max{};
     std::array<float, 4> def{};
@@ -72,10 +77,12 @@ struct ShaderInput {
     std::string media;
     bool nearest = false;
     bool repeat = false;
+    int columns = 0;
 };
 
 struct ShaderPassSource {
     bool image = false;
+    bool memory = false;
     int buffer = -1;
     int firstLine = 1;
     float scale = 1.0f;
@@ -91,13 +98,16 @@ struct ShaderPlan {
     bool plain = false;
     bool filter = false;
     bool transition = false;
+    bool monitor = false;
     int commonLine = 1;
     std::string common;
     std::vector<ShaderPassSource> passes;
     std::vector<ShaderParam> params;
     ShaderInfo info;
+    NodeInputs node;
 
     int bufferCount() const;
+    bool keepsState() const;
     std::vector<std::string> mediaNames() const;
     int valueCount() const;
     bool usesPicture() const;

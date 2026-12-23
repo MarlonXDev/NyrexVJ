@@ -71,6 +71,20 @@ const char* nodeFilePrelude() {
     return kPrelude;
 }
 
+const char* nodePersonHelper() {
+    return R"glsl(uniform sampler2D uPerson;
+uniform float uPersonOn;
+uniform vec2 uPersonFit;
+
+float personMask(vec2 uv) {
+    vec2 q = (uv - 0.5) * uPersonFit + 0.5;
+    vec2 inside = step(vec2(0.0), q) * step(q, vec2(1.0));
+    return texture(uPerson, vec2(q.x, 1.0 - q.y)).r * inside.x * inside.y;
+}
+
+)glsl";
+}
+
 std::string CompiledTransition::firstError() const {
     return errors.empty() ? std::string() : errors.front().message;
 }
@@ -130,6 +144,9 @@ CompiledTransition compileTransitionGraph(const GraphDocument& graph, const std:
         return result;
     }
     std::string text = transitionMarkerLine(stem) + "\n#pragma nyrexvj transition\n";
+    if (!compiled.inputs.empty()) {
+        text += "#pragma nyrexvj node " + nodeInputsToLine(compiled.inputs) + "\n";
+    }
     int used = 0;
     std::string packed = "vec4(";
     for (int i = 0; i < kGraphControls; ++i) {
@@ -155,6 +172,9 @@ CompiledTransition compileTransitionGraph(const GraphDocument& graph, const std:
         }
     }
     text += "    return 0.0;\n}\n";
+    if (compiled.glsl.find("personMask") != std::string::npos || compiled.glsl.find("uPerson") != std::string::npos) {
+        text += nodePersonHelper();
+    }
     text += compiled.glsl;
     text += "\nvoid main() {\n    vec4 p = " + packed + ";\n    fragColor = effect(vUv, p);\n}\n";
     result.ok = true;
@@ -262,6 +282,27 @@ bool removeSourceShader(const std::filesystem::path& folder, const std::string& 
         return false;
     }
     return std::filesystem::remove(target, ec) && !ec;
+}
+
+bool saveGraphShader(const std::filesystem::path& folder, const std::string& stem, const GraphDocument& graph, std::string& error) {
+    error.clear();
+    if (graph.mode == GraphMode::Transition) {
+        const CompiledTransition made = compileTransitionGraph(graph, stem);
+        if (!made.ok) {
+            error = made.firstError();
+            return false;
+        }
+        return saveTransitionShader(folder, stem, made.source, error);
+    }
+    if (graph.mode == GraphMode::Source) {
+        const CompiledGraph made = compileGraph(graph);
+        if (!made.ok) {
+            error = made.firstError();
+            return false;
+        }
+        return saveSourceShader(folder, stem, made.shaderFile, error);
+    }
+    return false;
 }
 
 }

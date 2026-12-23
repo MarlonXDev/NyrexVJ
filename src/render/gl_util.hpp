@@ -27,6 +27,7 @@ struct RenderTarget {
 
     bool create(int w, int h);
     bool createFloat(int w, int h);
+    bool createExact(int w, int h);
     void destroy();
     void bind() const;
     size_t bytes() const { return fbo ? static_cast<size_t>(width) * static_cast<size_t>(height) * static_cast<size_t>(bytesPerPixel) : 0; }

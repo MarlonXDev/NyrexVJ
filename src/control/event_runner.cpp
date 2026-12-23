@@ -261,6 +261,9 @@ void EventRunner::push(size_t node, float value) {
 }
 
 void EventRunner::emitEvent(size_t node, float value) {
+    if (graph_.nodes[node].bypass) {
+        return;
+    }
     if (!takeToken()) {
         ++counters_.droppedRate;
         stormFlag_ = true;
@@ -495,6 +498,9 @@ void EventRunner::propagate(const EventFrame& frame) {
             break;
         }
         case EventNodeType::Action:
+            if (node.bypass) {
+                break;
+            }
             for (const Pulse& pulse : pulsesOf(0)) {
                 const bool on = pulse.value >= 0.5f;
                 if ((node.when == ActionWhen::On && !on) || (node.when == ActionWhen::Off && on)) {

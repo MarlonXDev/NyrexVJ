@@ -6,8 +6,11 @@
 #include "render/shader_source.hpp"
 
 #include <algorithm>
+#include <cstdio>
+#include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 #include <limits>
 #include <set>
 #include <string>
@@ -203,9 +206,10 @@ void testUnusedNodesAndFlags() {
     }
     compiled = compileGraph(graph);
     CHECK(compiled.ok);
-    CHECK(compiled.usesMacros);
-    CHECK(contains(compiled.glsl, "uniform float uMacros[208];"));
-    CHECK(contains(compiled.glsl, "uMacros[1 - 1]"));
+    CHECK(!compiled.usesMacros);
+    CHECK(contains(compiled.glsl, "uniform vec4 uSignals[32];"));
+    CHECK(contains(compiled.glsl, "uSignals[0].x"));
+    CHECK(compiled.inputs.signals.size() == 1 && compiled.inputs.signals[0].kind == NodeSignalKind::Macro && compiled.inputs.signals[0].number == 1);
 }
 
 void testLoops() {
@@ -710,11 +714,14 @@ void testCodeNodeAndMonitor() {
     CHECK(graphFromJson(graphToJson(graph), back, error));
     CHECK(back.find(code) != nullptr && back.find(code)->code == "return colour * b;" && back.find(code)->color == 3);
     if (picture > 0) {
-        GraphDocument watched;
-        CHECK(monitorGraph(graph, picture, watched));
-        const GraphLink* into = watched.linkInto(out, 0);
-        CHECK(into != nullptr && into->fromNode == picture);
-        CHECK(!monitorGraph(graph, out, watched));
+        MonitorPlace place;
+        place.node = picture;
+        const CompiledGraph watched = compileMonitorFile(graph, place);
+        CHECK(watched.ok && watched.shown == PortType::Vec4);
+        const ShaderSource prepared = prepareShaderSource(watched.shaderFile);
+        CHECK(prepared.ok && prepared.plan && prepared.plan->monitor);
+        place.node = 9999;
+        CHECK(!compileMonitorFile(graph, place).ok);
         CHECK(nodeCost(*findNodeSpec("picture"), *graph.find(picture)) >= 1);
     }
 }
@@ -767,7 +774,8 @@ void testPassesAndSources() {
     const int previous = addAt(feedback, "previous", 100.0f);
     feedback.disconnect(mix, 0);
     CHECK(feedback.connect(previous, 0, mix, 0).empty());
-    CHECK(!compileGraph(feedback).ok);
+    const CompiledGraph kept = compileGraph(feedback);
+    CHECK(kept.ok && kept.inputs.previous && contains(kept.shaderFile, "uniform sampler2D uPrev;"));
 
     GraphDocument source = newSourceGraph("Rings");
     CHECK(source.mode == GraphMode::Source);
@@ -928,6 +936,58 @@ void testControlLookAndAbout() {
     CHECK(plain.find("\"author\"") == std::string::npos && plain.find("\"unit\"") == std::string::npos);
 }
 
+std::string shortNumber(float value) {
+    char text[32];
+    std::snprintf(text, sizeof(text), "%g", static_cast<double>(value));
+    return text;
+}
+
+std::string portNames(const std::vector<PortSpec>& ports) {
+    std::string text;
+    for (const PortSpec& port : ports) {
+        text += (text.empty() ? "" : ", ") + std::string(port.name);
+    }
+    return text.empty() ? "-" : text;
+}
+
+std::string optionNames(const NodeSpec& spec) {
+    std::string text;
+    for (const ConstSpec& option : spec.consts) {
+        text += (text.empty() ? "" : "; ") + std::string(option.name) + " (" + (option.choices != nullptr ? std::string(option.choices) : shortNumber(option.minimum) + " to " + shortNumber(option.maximum) + (option.integer ? ", whole numbers" : "")) + ")";
+    }
+    return text.empty() ? "-" : text;
+}
+
+std::string catalogueTable() {
+    std::vector<std::string> categories = nodeCategories();
+    categories.push_back("Output");
+    std::string text;
+    for (const std::string& category : categories) {
+        text += (text.empty() ? "### " : "\n### ") + category + "\n\n| Node | What it does | Inputs | Options | Outputs |\n| --- | --- | --- | --- | --- |\n";
+        for (const NodeSpec& spec : nodeCatalogue()) {
+            if (category == spec.category) {
+                text += "| " + std::string(spec.title) + " | " + nodeDescription(spec.id) + " | " + portNames(spec.inputs) + " | " + optionNames(spec) + " | " + portNames(spec.outputs) + " |\n";
+            }
+        }
+    }
+    return text;
+}
+
+void testDocumentation() {
+    if (const char* target = std::getenv("NYREXVJ_NODE_TABLE")) {
+        std::ofstream(target, std::ios::binary) << catalogueTable();
+    }
+    std::ifstream in(std::filesystem::path(NYREXVJ_DOCS) / "NODES.md", std::ios::binary);
+    const std::string text((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    for (const NodeSpec& spec : nodeCatalogue()) {
+        CHECK(nodeDescription(spec.id)[0] != '\0');
+        CHECK(contains(text, "| " + std::string(spec.title) + " | "));
+    }
+    for (const ExampleGraph& example : exampleGraphs()) {
+        CHECK(contains(text, "| " + std::string(example.name) + " | "));
+    }
+}
+
 int main() {
     testControlLookAndAbout();
     testPassesAndSources();
@@ -952,5 +1012,6 @@ int main() {
     testNames();
     testArrange();
     testFiles();
+    testDocumentation();
     return testing::finish();
 }

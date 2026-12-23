@@ -1,4 +1,5 @@
 #include "app/graph_canvas.hpp"
+#include "app/canvas_tools.hpp"
 #include "app/shortcut_keys.hpp"
 
 #include "app/ui_common.hpp"
@@ -108,6 +109,30 @@ int commentHandleAt(const Camera& cam, const std::vector<GraphComment>& comments
     return 0;
 }
 
+int edgeAt(const Camera& cam, const CanvasModel& model, const ImVec2& mouse, float reach, int skip) {
+    int best = -1;
+    float nearest = reach;
+    for (size_t i = 0; i < model.edges.size(); ++i) {
+        const CanvasEdgeView& edge = model.edges[i];
+        if (edge.from < 0 || edge.to < 0 || edge.from == skip || edge.to == skip || static_cast<size_t>(edge.from) >= model.nodes.size() || static_cast<size_t>(edge.to) >= model.nodes.size()) {
+            continue;
+        }
+        const float away = wireDistance(outputPin(cam, model.nodes[static_cast<size_t>(edge.from)]), inputPin(cam, model.nodes[static_cast<size_t>(edge.to)], edge.port), cam.k, mouse);
+        if (away < nearest) {
+            nearest = away;
+            best = static_cast<int>(i);
+        }
+    }
+    return best;
+}
+
+bool insertable(const CanvasModel& model, int node) {
+    if (node < 0 || static_cast<size_t>(node) >= model.nodes.size() || model.nodes[static_cast<size_t>(node)].inputs.empty() || !model.nodes[static_cast<size_t>(node)].output) {
+        return false;
+    }
+    return std::none_of(model.edges.begin(), model.edges.end(), [node](const CanvasEdgeView& edge) { return edge.from == node || edge.to == node; });
+}
+
 void drawEdge(ImDrawList* list, const ImVec2& from, const ImVec2& to, ImU32 colour, float thickness, float k) {
     const float reach = std::max(40.0f * k, std::fabs(to.x - from.x) * 0.5f);
     list->AddBezierCubic(from, ImVec2(from.x + reach, from.y), ImVec2(to.x - reach, to.y), to, colour, thickness);
@@ -204,6 +229,9 @@ void drawNodes(ImDrawList* list, const Camera& cam, const CanvasState& s, const 
         list->AddText(font, fontSize, ImVec2(a.x + 8.0f * k, a.y + (kCanvasTitleHeight * k - fontSize) * 0.5f), IM_COL32(245, 245, 245, 255), node.title.c_str());
         list->AddText(font, fontSize * 0.9f, ImVec2(a.x + 8.0f * k, a.y + kCanvasTitleHeight * k + 1.0f * k), IM_COL32(170, 170, 178, 255), node.subtitle.c_str());
         list->PopClipRect();
+        if (node.bypass) {
+            drawBypassMark(list, a, b, k, kCanvasTitleHeight, fontSize, 8.0f);
+        }
         if (node.severity >= 2) {
             list->AddRect(a, b, IM_COL32(235, 70, 70, 255), rounding, 0, 2.0f);
         } else if (node.severity == 1) {
@@ -337,7 +365,6 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
     CanvasOutput out;
     ImGui::PushID(id);
     ImGui::InvisibleButton("##canvas", size, ImGuiButtonFlags_MouseButtonLeft | ImGuiButtonFlags_MouseButtonRight | ImGuiButtonFlags_MouseButtonMiddle);
-    const bool hovered = ImGui::IsItemHovered();
     const bool focused = ImGui::IsWindowFocused(ImGuiFocusedFlags_ChildWindows);
     const ImVec2 cmin = ImGui::GetItemRectMin();
     const ImVec2 cmax = ImGui::GetItemRectMax();
@@ -347,7 +374,7 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
     s.nodes.erase(std::remove_if(s.nodes.begin(), s.nodes.end(), [&](int v) { return v < 0 || static_cast<size_t>(v) >= model.nodes.size(); }), s.nodes.end());
     s.comments.erase(std::remove_if(s.comments.begin(), s.comments.end(), [&](int v) { return !findGraphComment(comments, v); }), s.comments.end());
 
-    s.size = size;
+    s.size = ImVec2(cmax.x - cmin.x, cmax.y - cmin.y);
     s.origin = cmin;
     s.zoom = std::clamp(s.zoom, kCanvasZoomMin, kCanvasZoomMax);
     const float base = std::clamp(ImGui::GetFontSize() / 16.0f, 0.75f, 2.5f);
@@ -362,6 +389,14 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
     cam.k = base * s.zoom;
 
     const auto commit = [&]() { out.selectionChanged = true; };
+    const bool overlay = ImGui::IsItemHovered() && s.overview && !model.nodes.empty() && overviewHovered(cmin, cmax, cam.k, cam.zoom);
+    const bool hovered = ImGui::IsItemHovered() && !overlay && !s.overviewDrag;
+    if (s.showNode >= 0 && static_cast<size_t>(s.showNode) < model.nodes.size()) {
+        const CanvasNodeView& shown = model.nodes[static_cast<size_t>(s.showNode)];
+        s.pan = ImVec2(s.size.x * 0.5f - (shown.x + kCanvasNodeWidth * 0.5f) * cam.k, s.size.y * 0.5f - (shown.y + canvasNodeHeight(shown.inputs.size()) * 0.5f) * cam.k);
+        cam.pan = s.pan;
+        s.showNode = -1;
+    }
 
     if (hovered && ImGui::IsMouseClicked(ImGuiMouseButton_Left)) {
         const PortHit port = portAt(cam, model, mouse);
@@ -445,6 +480,7 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
                 s.openAdd = true;
                 s.menuAt = cam.toCanvas(mouse);
                 s.addFrom = -1;
+                s.addEdge = edgeAt(cam, model, mouse, 8.0f, -1);
                 s.query[0] = 0;
             } else {
                 s.panning = true;
@@ -477,6 +513,7 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
         } else {
             s.menuAt = cam.toCanvas(mouse);
             s.addFrom = -1;
+            s.addEdge = edgeAt(cam, model, mouse, 8.0f, -1);
             s.query[0] = 0;
             s.openAdd = true;
         }
@@ -500,6 +537,11 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
     }
     if (s.dragging) {
         if (!ImGui::IsMouseDown(ImGuiMouseButton_Left)) {
+            if (s.insertEdge >= 0 && static_cast<size_t>(s.insertEdge) < model.edges.size() && s.dragNodes.size() == 1) {
+                out.insertNode = s.dragNodes.front().first;
+                out.insertInto = model.edges[static_cast<size_t>(s.insertEdge)];
+            }
+            s.insertEdge = -1;
             s.dragging = false;
         } else {
             const ImVec2 delta(mouse.x - s.dragMouse.x, mouse.y - s.dragMouse.y);
@@ -507,9 +549,13 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
                 beginChange(beforeChange, s.dragStarted);
             }
             if (s.dragStarted) {
+                const bool snap = s.snap && !io.KeyAlt;
                 for (const auto& item : s.dragNodes) {
-                    out.moves.push_back({item.first, std::clamp(item.second.x + delta.x / cam.k, -kCanvasLimit, kCanvasLimit), std::clamp(item.second.y + delta.y / cam.k, -kCanvasLimit, kCanvasLimit)});
+                    const float x = item.second.x + delta.x / cam.k;
+                    const float y = item.second.y + delta.y / cam.k;
+                    out.moves.push_back({item.first, std::clamp(snap ? snapCanvas(x) : x, -kCanvasLimit, kCanvasLimit), std::clamp(snap ? snapCanvas(y) : y, -kCanvasLimit, kCanvasLimit)});
                 }
+                s.insertEdge = s.dragNodes.size() == 1 && s.dragComments.empty() && insertable(model, s.dragNodes.front().first) ? edgeAt(cam, model, mouse, 14.0f, s.dragNodes.front().first) : -1;
                 for (const auto& item : s.dragComments) {
                     GraphComment* c = findGraphComment(comments, item.first);
                     if (c) {
@@ -595,6 +641,7 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
                             s.openAdd = true;
                             s.menuAt = cam.toCanvas(mouse);
                             s.addFrom = s.linkNode;
+                            s.addEdge = -1;
                             s.query[0] = 0;
                         }
                     }
@@ -636,10 +683,16 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
         }
         if (editorShortcutPressed(Action::GraphPaste)) {
             out.paste = true;
-            out.pasteAt = hovered ? cam.toCanvas(mouse) : cam.toCanvas(ImVec2(cmin.x + size.x * 0.5f, cmin.y + size.y * 0.5f));
+            out.pasteAt = hovered ? cam.toCanvas(mouse) : cam.toCanvas(ImVec2(cmin.x + s.size.x * 0.5f, cmin.y + s.size.y * 0.5f));
         }
         if (editorShortcutPressed(Action::GraphDuplicate)) {
             out.duplicate = true;
+        }
+        if (editorShortcutPressed(Action::NodeFind)) {
+            s.openFind = true;
+        }
+        if (editorShortcutPressed(Action::NodeBypass)) {
+            out.bypassNodes = s.nodes;
         }
         if (editorShortcutPressed(Action::GraphSelectAll)) {
             s.nodes.clear();
@@ -658,7 +711,7 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
         if (editorShortcutPressed(Action::GraphRedo) || fixedRedoPressed()) {
             out.redo = true;
         }
-        const ImVec2 centre(size.x * 0.5f, size.y * 0.5f);
+        const ImVec2 centre(s.size.x * 0.5f, s.size.y * 0.5f);
         if (editorShortcutPressed(Action::GraphZoomIn, true)) {
             applyZoom(s, centre, s.zoom * 1.1f);
         } else if (editorShortcutPressed(Action::GraphZoomOut, true)) {
@@ -697,7 +750,8 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
             continue;
         }
         const bool picked = s.linking && s.pickedTo == edge.to && s.pickedPort == edge.port;
-        drawEdge(list, outputPin(cam, from), inputPin(cam, to, edge.port), picked ? IM_COL32(200, 200, 200, 70) : IM_COL32(230, 170, 90, 215), 2.0f * cam.k, cam.k);
+        const bool target = s.insertEdge >= 0 && &edge == &model.edges[static_cast<size_t>(s.insertEdge)];
+        drawEdge(list, outputPin(cam, from), inputPin(cam, to, edge.port), target ? IM_COL32(255, 255, 255, 255) : (picked ? IM_COL32(200, 200, 200, 70) : IM_COL32(230, 170, 90, 215)), (target ? 4.0f : 2.0f) * cam.k, cam.k);
     }
     const bool interactive = hovered && !s.panning && !s.dragging && !s.resizing;
     drawNodes(list, cam, s, model, mouse, interactive);
@@ -715,6 +769,17 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
         list->AddRectFilled(a, b, IM_COL32(255, 140, 30, 30));
         list->AddRect(a, b, IM_COL32(255, 140, 30, 180));
     }
+    if (s.overview) {
+        std::vector<OverviewItem> items;
+        items.reserve(model.nodes.size());
+        for (size_t i = 0; i < model.nodes.size(); ++i) {
+            const CanvasNodeView& node = model.nodes[i];
+            items.push_back({ImVec2(node.x, node.y), ImVec2(node.x + kCanvasNodeWidth, node.y + canvasNodeHeight(node.inputs.size())), node.accent, canvasSelected(s.nodes, static_cast<int>(i))});
+        }
+        drawOverview(list, items, s.pan, cam.k, cam.zoom, cmin, cmax, s.overviewDrag);
+    } else {
+        s.overviewDrag = false;
+    }
     list->PopClipRect();
 
     if (interactive && !s.linking) {
@@ -727,6 +792,11 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
     if (s.openAdd) {
         ImGui::OpenPopup("##canvasAdd");
         s.openAdd = false;
+    }
+    if (s.openFind) {
+        ImGui::OpenPopup("##canvasFind");
+        s.openFind = false;
+        s.findText[0] = 0;
     }
     if (s.openNodeMenu) {
         ImGui::OpenPopup("##canvasNode");
@@ -773,6 +843,10 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
             out.addChoice = chosen;
             out.addFrom = s.addFrom;
             out.addAt = s.menuAt;
+            if (s.addEdge >= 0 && static_cast<size_t>(s.addEdge) < model.edges.size()) {
+                out.addInto = model.edges[static_cast<size_t>(s.addEdge)];
+            }
+            s.addEdge = -1;
             ImGui::CloseCurrentPopup();
         }
         ImGui::Separator();
@@ -809,11 +883,31 @@ CanvasOutput drawGraphCanvas(const char* id, CanvasState& s, const CanvasModel& 
         if (ImGui::MenuItem(tr("Duplicate"))) {
             out.duplicate = true;
         }
+        const CanvasNodeView* view = s.menuNode >= 0 && static_cast<size_t>(s.menuNode) < model.nodes.size() ? &model.nodes[static_cast<size_t>(s.menuNode)] : nullptr;
+        if (ImGui::MenuItem(tr("Bypass"), editorShortcutText(shortcuts::Action::NodeBypass).c_str(), view != nullptr && view->bypass, view != nullptr && view->canBypass)) {
+            out.bypassNodes = s.nodes;
+        }
+        ImGui::SetItemTooltip("%s", tr("Passes the first input straight to the output, so you can compare with and without this node"));
         if (ImGui::MenuItem(tr("Remove"))) {
             fire(beforeChange);
             out.removeNodes = s.nodes;
             s.nodes.clear();
             commit();
+        }
+        ImGui::EndPopup();
+    }
+    if (ImGui::BeginPopup("##canvasFind")) {
+        std::vector<std::string> names;
+        names.reserve(model.nodes.size());
+        for (const CanvasNodeView& node : model.nodes) {
+            names.push_back(node.subtitle.empty() ? node.title : node.title + "  " + node.subtitle);
+        }
+        const int chosen = drawFindList(tr("Find a node in this graph"), s.findText, sizeof(s.findText), names);
+        if (chosen >= 0) {
+            selectOnly(s, chosen);
+            s.showNode = chosen;
+            commit();
+            ImGui::CloseCurrentPopup();
         }
         ImGui::EndPopup();
     }

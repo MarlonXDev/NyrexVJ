@@ -300,6 +300,31 @@ void testSummary() {
     CHECK(nvj::idaudit::summary(0) == "and 3 more");
 }
 
+void testPlaces() {
+    nvj::idaudit::reset();
+    static char multi[64] = "one\ntwo";
+    static float color[3] = {0.2f, 0.4f, 0.6f};
+    runFrames(3, []() {
+        ImGui::Button("Open##first");
+        ImGui::InputTextMultiline("##lines", multi, sizeof(multi), ImVec2(200.0f, 60.0f));
+        ImGui::ColorEdit3("##colour", color);
+        ImGui::Button("Open##second");
+    });
+    CHECK(nvj::idaudit::placesOf("##lines").size() == 1);
+    CHECK(nvj::idaudit::placesOf("##lines", "Probe").size() == 1);
+    CHECK(nvj::idaudit::placesOf("##lines", "Elsewhere").empty());
+    CHECK(nvj::idaudit::placesOf("##X", "Probe").size() == 1);
+    CHECK(nvj::idaudit::placesOf("Nothing").empty());
+    const std::vector<nvj::idaudit::Place> open = nvj::idaudit::placesOf("Open", "Probe");
+    CHECK(open.size() == 2);
+    if (open.size() == 2) {
+        CHECK(open[0].y < open[1].y);
+        CHECK(open[0].window == "Probe");
+    }
+    CHECK(nvj::idaudit::placesOf("Open##second").size() == 1);
+    CHECK(nvj::idaudit::duplicates().empty());
+}
+
 double percentile(std::vector<double>& values, double fraction) {
     std::sort(values.begin(), values.end());
     const size_t index = std::min(values.size() - 1, static_cast<size_t>(fraction * static_cast<double>(values.size())));
@@ -365,6 +390,7 @@ int main() {
     testNoFalsePositives();
     testOffCostsNothing();
     testSummary();
+    testPlaces();
     reportCost();
     ImGui::DestroyContext(context);
     return testing::finish();

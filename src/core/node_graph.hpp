@@ -7,6 +7,7 @@
 #include <cstddef>
 #include <map>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace nvj {
@@ -41,6 +42,7 @@ constexpr float kNodeGap = 56.0f;
 const char* portTypeName(PortType type);
 const char* portTypeGlsl(PortType type);
 int portComponents(PortType type);
+bool portTypesConnect(PortType from, PortType to);
 
 struct PortSpec {
     const char* name = "";
@@ -76,6 +78,8 @@ struct NodeSpec {
     bool usesMacros = false;
     bool isOutput = false;
     int scope = 0;
+    bool memory = false;
+    const char* step = "";
 
     size_t valueCount() const { return inputs.size() + consts.size(); }
 };
@@ -97,6 +101,7 @@ struct GraphNode {
     std::string ref;
     std::uint8_t color = 0;
     std::string code;
+    std::string font;
     bool bypass = false;
     bool operator==(const GraphNode&) const = default;
 };
@@ -119,7 +124,7 @@ struct GraphControl {
     int unit = 0;
     float low = 0.0f;
     float high = 1.0f;
-    std::string group;
+    std::string group{};
     bool operator==(const GraphControl&) const = default;
 };
 
@@ -181,7 +186,8 @@ void fillNodeValues(const NodeSpec& spec, std::vector<float>& values);
 
 GraphDocument newGraph(const std::string& name);
 int nodeCost(const NodeSpec& spec, const GraphNode& node);
-bool monitorGraph(const GraphDocument& graph, int nodeId, GraphDocument& out);
+PortType outputPortType(const GraphDocument& graph, int nodeId, int port);
+int pictureOutputPort(const NodeSpec& spec);
 GraphDocument newTransitionGraph(const std::string& name);
 GraphDocument newSourceGraph(const std::string& name);
 GraphDocument newMixerGraph(const std::string& name);
@@ -223,6 +229,9 @@ std::string uniqueSubgraphName(const GraphDocument& graph, const std::string& wa
 struct FlatGraph {
     GraphDocument graph;
     std::map<int, int> origin;
+    std::map<int, std::vector<int>> place;
+    std::map<int, std::string> bodyOf;
+    std::map<std::pair<int, int>, std::pair<int, int>> outputOf;
     std::string error;
     int errorNode = -1;
 };
@@ -247,6 +256,8 @@ std::string graphDirectory();
 struct ExampleGraph {
     const char* name;
     GraphDocument (*build)();
+    GraphMode mode = GraphMode::Effect;
+    const char* about = "";
 };
 
 const std::vector<ExampleGraph>& exampleGraphs();

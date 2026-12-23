@@ -170,6 +170,10 @@ bool RenderTarget::createFloat(int w, int h) {
     return createTarget(*this, w, h, GL_RGBA16F, GL_HALF_FLOAT, 8);
 }
 
+bool RenderTarget::createExact(int w, int h) {
+    return createTarget(*this, w, h, GL_RGBA32F, GL_FLOAT, 16);
+}
+
 void RenderTarget::destroy() {
     if (fbo) {
         glDeleteFramebuffers(1, &fbo);

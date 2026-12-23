@@ -20,7 +20,8 @@ Write `void main()` and set `fragColor`. These are ready to use, nothing has to 
 
 - `vUv` the position in the picture from 0 to 1, `uRes` the size in pixels, `centered()` the position from about -1 to 1 with the right aspect ratio, which also follows the Scale slider.
 - `uTime` the time in seconds (follows the layer Speed and Pause), `uBeat` the beat counter, `uBpm` the tempo.
-- `uWallClock` the time of day of the computer, since 0.131.0: declare `uniform vec4 uWallClock;` and read the hour (0 to 23), the minute, the second with its fraction and the seconds since midnight from x, y, z and w. It does not follow Speed or Pause.
+- `uWallClock` the time of day of the computer in its own time zone: declare `uniform vec4 uWallClock;` and read the hour (0 to 23), the minute, the second with its fraction and the seconds since midnight from x, y, z and w. It does not follow Speed or Pause.
+- `uDate` the date of the computer: declare `uniform vec4 uDate;` and read the year, the month (1 to 12), the day and the seconds since midnight from x, y, z and w. A file with `#pragma nyrexvj plain` has `uDate` already.
 - `uColorA`, `uColorB`, `uRainbow`: the colours of the layer. `duo(t)` mixes the two colours, `pal(t)` gives the palette (or rainbow when it is on), `rainbow(t)`.
 - `uAudio` is a `vec4` with bass, mid, high and level (0 to 1), `uKick` the kick, `spec(x)` the spectrum at x from 0 to 1, `wave(x)` the waveform from -1 to 1.
 - Helpers: `PI`, `hash21`, `h22`, `vnoise`, `fbm`, `ss` (smooth step that is safe for equal edges), `rot`, `sdBox`.
@@ -31,7 +32,7 @@ Do not give your own function or variable one of these names, the compiler repor
 
 Paste the `mainImage(out vec4 fragColor, in vec2 fragCoord)` of a Shadertoy shader as it is. Available:
 
-- `iResolution`, `iTime`, `iFrame`, `iTimeDelta`, `iSampleRate`, `iMouse` (always zero), `iDate` (a fixed value). Without a `#pragma nyrexvj` line `iFrame` is derived from the time (`int(iTime * 60.0)`) and `iTimeDelta` is fixed at 1/60. With one (see Shader 2.0 below) both are real values.
+- `iResolution`, `iTime`, `iFrame`, `iTimeDelta`, `iSampleRate`, `iMouse` (always zero), `iDate` (the local date and time of the computer as in Shadertoy: year, month from 0 to 11, day, seconds since midnight). Without a `#pragma nyrexvj` line `iFrame` is derived from the time (`int(iTime * 60.0)`) and `iTimeDelta` is fixed at 1/60. With one (see Shader 2.0 below) both are real values.
 - `iChannel0` is the audio: `texture(iChannel0, vec2(x, 0.25))` is the spectrum and `vec2(x, 0.75)` the waveform, the same convention as Shadertoy's sound input.
 - The NyrexVJ names `uBeat`, `uBpm`, `uColorA`, `uColorB`, `uAudio`, `uKick` can be used as well, but not the helper functions of the NyrexVJ style.
 - The Scale slider zooms around the centre of the picture. Without Shader 2.0 the output is opaque and the alpha you write is ignored.
@@ -82,8 +83,10 @@ Sections start with a directive line:
 | `#pragma nyrexvj plain` | The file gets only the uniform declarations and not the helper functions of the NyrexVJ style (`PI`, `hash21`, `rot` and so on). For code that brings its own helpers with the same names. Anywhere in the file. |
 | `#pragma nyrexvj param name kind "Label" ...` | A control for your shader, see [Controls](#controls-for-your-shader-v0370). |
 | `#pragma nyrexvj filter` | The file is an image filter for the effect list and not a clip, see [Image filters](#image-filters-v0370). |
+| `#pragma nyrexvj node {...}` | Written by the node editor into the files it makes: the live values, pictures, LUTs and memory places of the graph as one line of JSON. The program fills the uniforms from it (`uSignals`, `uNodePicture0` to `5`, `uNodeLut0` and `1`, `uNodeMemory`). Not meant for files written by hand; a line that is damaged or over a limit is refused. |
+| `#pragma nyrexvj memory` | Written by the node editor: the section that computes the nodes with memory, one pixel for each of them. |
 
-Sources for a channel: `audio` (the default for channel 0, spectrum and waveform as above), `picture` (in a filter only, see below), `buffer a` to `buffer d`, `media "Image: name"` or `media "Video: name"` (an image or a video of the Library, by its clip name or just its file name), and `none` (reads transparent black). Options after the source: `nearest` or `linear` (default linear), `clamp` or `repeat` (default clamp). Mipmaps are not used.
+Sources for a channel: `audio` (the default for channel 0, spectrum and waveform as above), `wave` and `spectrum` (the waveform or the spectrum alone, red, green and blue carry the value, the wave is 0.5 at rest; a number from 1 to 128 after the word sets the columns, for example `#pragma nyrexvj channel 1 spectrum 16`), `picture` (in a filter only, see below), `buffer a` to `buffer d`, `media "Image: name"` or `media "Video: name"` (an image or a video of the Library, by its clip name or just its file name), and `none` (reads transparent black). Options after the source: `nearest` or `linear` (default linear), `clamp` or `repeat` (default clamp). Mipmaps are not used.
 
 Order of work, the same as Shadertoy: Buffer A, B, C, D, then Image, once per frame. A pass that reads a buffer which was already drawn in this frame sees the new picture, a pass that reads itself or a later buffer sees the picture of the previous frame. Buffers hold 16 bit floating point colour (RGBA16F), so values above 1 and below 0 survive between frames. The image pass is written to the normal 8 bit layer picture.
 
@@ -105,7 +108,7 @@ Inside a pass:
 
 ### Not supported (still)
 
-Mouse and keyboard input, webcam, cubemaps and 3D textures, mipmapped sampling, sound shaders, live inputs (NDI, camera, Spout) as a channel, and an editor in the program. What an ISF file cannot do is listed under [ISF files](#isf-files-v0370).
+Mouse and keyboard input, cubemaps and 3D textures, mipmapped sampling, sound shaders, and live inputs (NDI, camera, Spout) as a channel of a file written by hand; a node graph can use them, see [NODES.md](NODES.md). What an ISF file cannot do is listed under [ISF files](#isf-files-v0370).
 
 ## Controls for your shader (v0.37.0)
 
@@ -125,16 +128,17 @@ A shader can ask for sliders, switches, colours and menus with `param` lines. Th
 | `float` | minimum maximum default | `uniform float name` |
 | `int` | minimum maximum default (rounded to whole numbers) | `uniform int name` |
 | `bool` | `on` or `off` | `uniform bool name` |
+| `event` | nothing | `uniform bool name`, true for one frame each time the button is pressed or its value goes from 0 to 1. Holding it does not repeat it |
 | `point` | minX minY maxX maxY defaultX defaultY | `uniform vec2 name` |
 | `color` | red green blue alpha, each 0 to 1 | `uniform vec4 name` |
 | `list` | the number of the default entry, then pairs of `"Label" value` (1 to 16 entries) | `uniform int name`, the value of the chosen entry |
 
-You do not declare the uniform, NyrexVJ does it. The name uses letters, digits and underscore (up to 32 characters, not a name that NyrexVJ, Shadertoy or GLSL already use, for example `iTime`, `uTime`, `texture`, `filter` or `input`), the label has 1 to 40 characters, numbers are between -1,000,000 and 1,000,000. A file can have up to 8 controls and up to 16 numbers together (a point is 2, a colour is 4). A mistake in a `param` line is reported with its line number.
+You do not declare the uniform, NyrexVJ does it. The name uses letters, digits and underscore (up to 32 characters, not a name that NyrexVJ, Shadertoy or GLSL already use, for example `iTime`, `uTime`, `texture`, `filter` or `input`), the label has 1 to 40 characters, numbers are between -1,000,000 and 1,000,000. A file can have up to 16 controls and up to 16 numbers together (a point is 2, a colour is 4); an ISF file up to 8 controls. A mistake in a `param` line is reported with its line number.
 
 Where you see and change them:
 
 - A clip: the Clip window shows the controls under "Shader controls" for the cell that is playing. Right click on a control puts it back to the value from the file, "Reset controls" does it for all. Every cell keeps its own values, so the same shader can be in two cells with different settings. Presets and sessions store the values of a cell only when you changed one.
-- An image filter: the controls are the four controls of the effect, see below.
+- An image filter: the controls are the controls of the effect, see below.
 
 A control you never touched uses the value from the file, so changing a default in the file moves every cell that still has the old one.
 
@@ -145,7 +149,7 @@ A control you never touched uses the value from the file, so changing a default 
 - In the first channel of a pass, `#pragma nyrexvj channel 0 picture` reads that picture (`iChannel0`, or `uChannel0` in the NyrexVJ style). `picture` is allowed only in a filter, and it can be used in several passes.
 - The result is mixed with the input by the strength of the effect (the gate in the effect's audio settings uses it), so a filter fades in and out like every other effect.
 - Since 0.98.0 the Blend and Opacity of the effect slot are applied after your filter, inside the same pass: the result is blended with the input by the chosen mode and then mixed by the strength. The names `uFxBlend` and `nyrexFxBlend` are reserved and cannot be used for controls.
-- The first four controls (float, int, bool or list, in the order of the file) become the four controls of the effect, with the label and the default from the file. They are saved with presets, can follow audio, LFOs and macros like any effect control, and the effect list shows the range of each as 0 to 1 over the range from the file. More controls than four keep the value from the file, and the Clip window and the effect panel say which.
+- The controls with one number (float, int, bool, event or list, in the order of the file, up to 16) become the controls of the effect, with the label and the default from the file. They are saved with presets, can follow audio, LFOs and macros like any effect control, and the effect list shows the range of each as 0 to 1 over the range from the file. A point and a colour keep the value from the file, and the effect panel says which.
 - A filter can have buffers and several passes exactly like a clip. Its buffers are held per effect slot, are freed after four seconds without use and count in the 512 MiB budget.
 - An error stays with the effect: the picture passes through unchanged, the effect panel shows the message in red with the line number of the file, and the other effects and layers keep running.
 
@@ -199,30 +203,32 @@ A file with an input named `inputImage` is a filter and goes into the effect lis
 | `float` input (`MIN`, `MAX`, `DEFAULT`, `LABEL`) | A slider. A default outside the range is moved into it (and the Clip window says so). |
 | `long` input (`VALUES`, `LABELS`) | A menu. `VALUES` holds the numbers the shader gets as `int`. |
 | `bool` input | A switch. |
-| `event` input | A switch. It is never pulsed by the program, the Clip window says so. |
+| `event` input | A button. The shader sees `true` for one frame each time it is pressed; in a filter also each time MIDI, an animation or the timeline takes the control from 0 to 1. |
 | `point2D` input | Two sliders. Without `MAX` the range 0 to 1920 by 0 to 1080 is used. |
 | `color` input | A colour with alpha. |
 | `image` input named `inputImage` | The picture that the filter works on. |
+| `audio` input (`MAX`) | The waveform of the sound as a picture with one row, 0.5 at rest. `MAX` sets the number of samples in a row, up to 128, which is also the number without it. |
+| `audioFFT` input (`MAX`) | The spectrum of the sound as a picture with one row, from the lowest to the highest frequency, 0 to 1. `MAX` sets the number of bands, up to 128. The sound is mono in both, so there is always one row. |
 | `IMPORTED` | A picture from the Library, found by the file name without the ending (`Image: name`). Copy the picture into the media folder under that name. |
 | `PASSES` with `TARGET` | The targets become buffers A to D in the order of the file. Buffers are always kept between frames and always 16 bit floating point, so `PERSISTENT` and `FLOAT` are accepted and need no setting. The last pass has no `TARGET` and is the picture that is shown. |
 | `WIDTH`, `HEIGHT` of a pass | Calculated from `$WIDTH`, `$HEIGHT` and the names of float inputs with `+ - * /`, brackets, `floor`, `ceil`, `round`, `abs`, `min`, `max`. A size that is a fixed share of the picture (for example `$WIDTH/2`) becomes the scale of the buffer, from a quarter to the full size. |
 | `PASSINDEX`, `TIME`, `TIMEDELTA`, `FRAMEINDEX`, `RENDERSIZE`, `isf_FragNormCoord`, `IMG_PIXEL`, `IMG_NORM_PIXEL`, `IMG_THIS_PIXEL`, `IMG_THIS_NORM_PIXEL`, `IMG_SIZE`, `texture2D` | Supported. `TIME` is the shader time (follows Speed and pause). |
+| `DATE` | The local date and time of the computer: year, month from 1 to 12, day, seconds since midnight. |
 | `gl_FragColor` | Supported. The alpha channel is used (straight alpha, as in Shader 2.0). |
 
 What is not supported, and what happens:
 
 - **Vertex shaders and old OpenGL.** NyrexVJ reads only the fragment part and uses OpenGL 3.3. A file that uses `varying`, `attribute`, `isf_vertShaderInit`, `gl_TexCoord`, `gl_Vertex`, the old matrices, `ftransform`, `sampler2DRect` or `texture2DRect` is refused with the name of the first one found. `.vs` files are not read.
 - **Transitions** (`startImage` and `endImage`): read as deck transitions since 0.65.0, see [Your own transitions](#your-own-transitions-v0650). Only one of the two, an `inputImage` next to them, imported pictures and passes with a `TARGET` are refused.
-- **`audio` and `audioFFT` inputs, cube map imports and other image inputs than `inputImage`:** the shader still runs, these read transparent black, and the Clip window lists each one. (The audio of NyrexVJ is available to the NyrexVJ style as `uAudio` and as channel 0, but it is not wired to ISF inputs.)
-- **`DATE`** has the fixed value year 2026, month 1, day 1, 0 seconds; the real date and time of day are not available.
-- **More than 8 controls or 16 numbers:** the rest are fixed to their default values (the file keeps working, the Clip window lists them). **More than four controls in a filter:** the first four are on the effect, the rest keep the defaults.
+- **Cube map imports and other image inputs than `inputImage`:** the shader still runs, these read transparent black, and the Clip window lists each one.
+- **More than 8 controls or 16 numbers:** the rest are fixed to their default values (the file keeps working, the Clip window lists them). **A point or a colour in a filter** keeps its default, because the controls of an effect are single numbers.
 - **A buffer size that is not a fixed share** of the picture (a fixed pixel size, a different factor for width and height, an expression that is not understood) uses the full picture size, and the Clip window says so.
 - **More than 4 buffers, more than 4 different pictures** (buffers, imported images and the filter picture together) in one file: refused.
 - **Names:** an input name that GLSL 3.30 reserves (`filter`, `input`, `long`, `common`, `smooth` and so on), a name of NyrexVJ or of ISF is refused with the name.
 
 Safety limits when a file is read: the header up to 64 KiB, nested at most 12 levels, at most 64 inputs, 16 passes, 8 imported pictures and 8 categories, texts up to 512 bytes, numbers between -1,000,000 and 1,000,000. A mistake in the header is reported with the line number inside the header, a mistake in the shader with the line number of the file. The header is read as data and never run. A file that fails stays in the Library (or the effect list) with its message, the picture stays dark (or passes through for a filter), and every other layer and effect runs on.
 
-Examples for every kind are in `docs/shaders/`: `isf_plasma.fs` (a generator with sliders, a menu, a colour and a switch), `isf_feedback_dots.fs` (a generator with a buffer that fades at half size), `isf_color_shift.fs` (a one pass filter), `isf_blur.fs` (a two pass filter with a half size buffer) and `isf_trails.fs` (a filter with a buffer that is kept between frames). Copy one into the shaders folder to try it.
+Examples for every kind are in `docs/shaders/`: `isf_sound_wave.fs` (an `audio` input drawn as a line), `isf_spectrum_rings.fs` (an `audioFFT` input with 48 bands around a circle), `isf_burst.fs` (an `event` input and a buffer that remembers it), `isf_clock.fs` (`DATE` as a clock face), `isf_plasma.fs` (a generator with sliders, a menu, a colour and a switch), `isf_feedback_dots.fs` (a generator with a buffer that fades at half size), `isf_color_shift.fs` (a one pass filter), `isf_blur.fs` (a two pass filter with a half size buffer) and `isf_trails.fs` (a filter with a buffer that is kept between frames). Copy one into the shaders folder to try it.
 
 ## The Shader editor (v0.46.0)
 
@@ -321,9 +327,9 @@ If a shader does not compile, its tile stays dark and the Clip window shows the 
 - ISF and controls, tested with a real render (`NyrexVJ --shader-selftest`, now 94 checks, 54 of them new): an ISF generator with its defaults, a stored value per cell for a float, a colour, a bool and a list, unset values back to the defaults, a persistent buffer at half size (it keeps its content, and uses a quarter of the memory of a full size one), an imported picture, an ISF filter in the effect rack (changes the layer, first control, switched off, the strength gate, absent from the Library), a two pass blur and a persistent filter buffer with their memory released after use, a compile error with the right line, an unsupported file next to a working layer, a broken filter that passes the picture through, hot reload of a generator and of a filter, a removed filter, and the five example files.
 - Frame times, from `NyrexVJ --shader-selftest 60` on the Mesa software renderer at 1280 x 720 (two runs each, average per frame in ms; the previous release is the commit before this change built the same way): plain single pass 13.4 and 12.9 before, 13.3 and 13.7 now; alpha 13.3 and 13.2 before, 13.3 and 14.5 now; two buffers 37.0 and 37.7 before, 37.7 and 36.8 now; four buffers 55.4 and 54.7 before, 58.2 and 55.7 now; the memory of the buffers is the same byte for byte (29,491,200 and 58,982,400). So the existing paths did not get slower beyond the noise of about 5 percent. New cases: an ISF generator 13.4 and 13.9 (the same as the plain shader), an ISF generator with two controls 13.5 and 13.9, an ISF generator with a half size buffer 18.2 and 18.5 (3,686,400 bytes), a one pass filter on a generator 17.2 and 18.5, the two pass blur filter 59.3 and 59.7 (3,686,400 bytes), the trails filter 30.4 and 29.4 (14,745,600 bytes). The software renderer draws on the processor, so these numbers show how the cost grows, not how fast a graphics card is.
 - Tested by hand on Linux with the Mesa software renderer: both styles compile and render, a mistake is reported with the right line number, a changed file reloads while it plays.
-- Not tested, ISF: any real graphics card, files made by other programs in bulk (only the five examples written for this change were rendered, so features that real files use but these do not may still fail), a comparison of the picture with VDMX, Resolume or another ISF host, Windows beyond the CI build and the unit tests, projectors and VRChat. The notes of the Clip window list what a file loses, but the picture of a file that uses an unsupported feature (audio inputs, for example) can differ from the other program.
+- Not tested, ISF: any real graphics card, files made by other programs in bulk (only the five examples written for this change were rendered, so features that real files use but these do not may still fail), a comparison of the picture with VDMX, Resolume or another ISF host, Windows beyond the CI build and the unit tests, projectors and VRChat. The notes of the Clip window list what a file loses, but the picture of a file that uses an unsupported feature can differ from the other program.
 - Not tested: the graphics drivers of NVIDIA, AMD and Intel on Windows, and anything on Windows at all (the CI builds there but runs no render test). Drivers differ in how strict they are, for example with `int` to `float` conversions, so a shader that works on one machine can need a small fix on another. Not tested: a video as a channel (only an image), 4K output, and the speed on a real graphics card. The timings of the software renderer say how the cost grows (more buffers, more time), not how fast a real card is.
 
 ## Not built
 
-In the editor: autocompletion, search and replace, several open files at once, a shader debugger, recovery files for unsaved text, a preview of image filters, and media channels in the preview. Also not built: ISF vertex shaders, ISF audio inputs, and moving the controls of a clip with audio, LFOs, MIDI or OSC (they are set by hand in the Clip window; the four controls of a filter can be moved because they are effect controls).
+In the editor: autocompletion, search and replace, several open files at once, a shader debugger, recovery files for unsaved text, a preview of image filters, and media channels in the preview. Also not built: ISF vertex shaders, and moving the controls of a clip with audio, LFOs, MIDI or OSC (they are set by hand in the Clip window; the controls of a filter can be moved because they are effect controls).

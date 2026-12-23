@@ -1,6 +1,7 @@
 #pragma once
 
 #include <cstddef>
+#include <cstdint>
 #include <string>
 #include <vector>
 
@@ -67,6 +68,7 @@ struct AnimInput {
     float mouseX = 0.5f;
     float mouseY = 0.5f;
     float transition = 0.0f;
+    std::uint32_t seed = 0;
 };
 
 float spectrumRangeLevel(const float* spectrum, int bins, float low, float high);
@@ -83,6 +85,9 @@ const char* animStartLabel(int start);
 const char* easeName(int ease);
 int easeFromName(const std::string& name);
 const char* easeLabel(int ease);
+
+std::uint32_t animationSeed(const std::string& control);
+std::uint32_t animationSeed(std::uint32_t chain, std::uint32_t slot, std::uint32_t param);
 
 float applyEase(int ease, float t);
 float envelopeAt(const std::vector<EnvelopeKey>& keys, float x);

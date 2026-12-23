@@ -1,5 +1,6 @@
 #include "scene3d/scene_doc.hpp"
 
+#include "core/json_field.hpp"
 #include "core/utf.hpp"
 #include "scene3d/geometry_graph_json.hpp"
 
@@ -321,10 +322,7 @@ void readAnimations(const json& object, std::array<DocAnimation, 2>& out) {
         readBool(entry, "beats", a.beats);
         readFloat(entry, "amount", a.amount);
         readFloat(entry, "phase", a.phase);
-        float axis = 1.0f;
-        if (readFloat(entry, "axis", axis)) {
-            a.axis = static_cast<int>(axis);
-        }
+        a.axis = field::whole(entry, "axis", a.axis);
         out[index++] = a;
     }
 }
@@ -1777,10 +1775,7 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
             readCamera(entry, extra, out.notes);
             out.extraCameras.push_back(std::move(extra));
         }
-        float active = 0.0f;
-        if (readFloat(root, "activeCamera", active)) {
-            out.activeCamera = static_cast<int>(active);
-        }
+        out.activeCamera = field::whole(root, "activeCamera", out.activeCamera);
     }
     readFloat(root, "cutBeats", out.cutBeats);
     readFloat(root, "glide", out.glide);
@@ -1882,10 +1877,7 @@ bool docFromJson(const std::string& text, SceneDoc& doc, std::string& error) {
                 if (picture != material->end() && picture->is_object()) {
                     readPicture(*picture, o.material.picture);
                 }
-                float slot = -1.0f;
-                if (readFloat(*material, "slot", slot) && std::isfinite(slot)) {
-                    o.material.slot = static_cast<int>(slot);
-                }
+                o.material.slot = field::whole(*material, "slot", o.material.slot);
             }
             readAnimations(entry, o.animations);
             readBindings(entry, o.bindings, BindingOwner::Object, "object '" + o.name + "'", out.notes);

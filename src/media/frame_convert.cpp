@@ -59,7 +59,8 @@ bool RgbaConverter::convert(const FfmpegApi& api, const AVFrame& frame, uint8_t*
         }
         return true;
     }
-    const bool ycocg = frame.colorspace == AVCOL_SPC_YCGCO && convertYcocgToRgba(api, frame, scratch_);
+    const int matrix = rawCode(frame.colorspace);
+    const bool ycocg = matrix == AVCOL_SPC_YCGCO && convertYcocgToRgba(api, frame, scratch_);
     const AVPixelFormat inputFormat = ycocg ? AV_PIX_FMT_RGBA : static_cast<AVPixelFormat>(frame.format);
     scaler_ = api.sws_getCachedContext(scaler_, frame.width, frame.height, inputFormat, frame.width, frame.height, AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
     if (scaler_ == nullptr) {
@@ -74,12 +75,12 @@ bool RgbaConverter::convert(const FfmpegApi& api, const AVFrame& frame, uint8_t*
         return true;
     }
     int space = SWS_CS_DEFAULT;
-    if (frame.colorspace == AVCOL_SPC_BT709 || (frame.colorspace == AVCOL_SPC_UNSPECIFIED && frame.height >= 720)) {
+    if (matrix == AVCOL_SPC_BT709 || (matrix == AVCOL_SPC_UNSPECIFIED && frame.height >= 720)) {
         space = SWS_CS_ITU709;
-    } else if (frame.colorspace == AVCOL_SPC_BT2020_NCL || frame.colorspace == AVCOL_SPC_BT2020_CL) {
+    } else if (matrix == AVCOL_SPC_BT2020_NCL || matrix == AVCOL_SPC_BT2020_CL) {
         space = SWS_CS_BT2020;
     }
-    const int sourceRange = frame.color_range == AVCOL_RANGE_JPEG ? 1 : 0;
+    const int sourceRange = rawCode(frame.color_range) == AVCOL_RANGE_JPEG ? 1 : 0;
     api.sws_setColorspaceDetails(scaler_, api.sws_getCoefficients(space), sourceRange, api.sws_getCoefficients(SWS_CS_DEFAULT), 1, 0, 1 << 16, 1 << 16);
     api.sws_scale(scaler_, frame.data, frame.linesize, 0, frame.height, planesOut, strideOut);
     return true;

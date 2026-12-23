@@ -48,11 +48,12 @@ bool convertToUyvy(const FfmpegApi& api, SwsContext*& sws, const AVFrame& pictur
         return false;
     }
     const char* sourceName = api.av_get_pix_fmt_name(source);
-    const bool jpegRange = picture.color_range == AVCOL_RANGE_JPEG || (sourceName != nullptr && std::strncmp(sourceName, "yuvj", 4) == 0);
+    const bool jpegRange = rawCode(picture.color_range) == AVCOL_RANGE_JPEG || (sourceName != nullptr && std::strncmp(sourceName, "yuvj", 4) == 0);
+    const int space = rawCode(picture.colorspace);
     int sourceMatrix = height >= 720 ? SWS_CS_ITU709 : SWS_CS_ITU601;
-    if (picture.colorspace == AVCOL_SPC_BT709) {
+    if (space == AVCOL_SPC_BT709) {
         sourceMatrix = SWS_CS_ITU709;
-    } else if (picture.colorspace == AVCOL_SPC_BT470BG || picture.colorspace == AVCOL_SPC_SMPTE170M) {
+    } else if (space == AVCOL_SPC_BT470BG || space == AVCOL_SPC_SMPTE170M) {
         sourceMatrix = SWS_CS_ITU601;
     }
     const int targetMatrix = height >= 720 ? SWS_CS_ITU709 : SWS_CS_ITU601;

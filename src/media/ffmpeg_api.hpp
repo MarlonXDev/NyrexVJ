@@ -16,6 +16,7 @@ extern "C" {
 #include <libswscale/swscale.h>
 }
 
+#include <cstring>
 #include <string>
 
 #define NYX_FFMPEG_FUNCTIONS(X) \
@@ -107,6 +108,14 @@ struct FfmpegApi {
 };
 
 const FfmpegApi* ffmpegApi(std::string& problem);
+
+template <typename Code>
+int rawCode(const Code& value) {
+    static_assert(sizeof(int) == sizeof(Code));
+    int code = 0;
+    std::memcpy(&code, &value, sizeof(code));
+    return code;
+}
 
 struct FfmpegDeviceInfo {
     char* name;

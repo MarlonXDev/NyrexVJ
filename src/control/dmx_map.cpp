@@ -247,7 +247,7 @@ bool dmxBindingValid(const DmxBinding& binding) {
     if (binding.universe < 0 || binding.universe > kDmxInMaxUniverse) {
         return false;
     }
-    if (binding.channel < 1 || lastChannel(binding) > kDmxInChannels) {
+    if (binding.channel < 1 || binding.channel > kDmxInChannels || lastChannel(binding) > kDmxInChannels) {
         return false;
     }
     if (!std::isfinite(binding.low) || !std::isfinite(binding.high) || binding.low < 0.0f || binding.low > 1.0f || binding.high < 0.0f || binding.high > 1.0f) {

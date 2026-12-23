@@ -172,7 +172,7 @@ AVRational frameRateOf(const AVStream* stream) {
 Variant variantFromFrame(const FfmpegApi& api, const AVFrame& frame) {
     const AVPixFmtDescriptor* descriptor = api.av_pix_fmt_desc_get(static_cast<AVPixelFormat>(frame.format));
     const bool alpha = descriptor != nullptr && (descriptor->flags & AV_PIX_FMT_FLAG_ALPHA) != 0;
-    if (frame.colorspace == AVCOL_SPC_YCGCO) {
+    if (rawCode(frame.colorspace) == AVCOL_SPC_YCGCO) {
         return alpha ? Variant::Yg10 : Variant::Ycg6;
     }
     return alpha ? Variant::Dxt5 : Variant::Dxt1;
@@ -645,7 +645,7 @@ Result convertFile(const std::string& sourceUtf8, const std::string& outputUtf8,
     auto openEncoder = [&](const AVFrame& first) {
         Variant variant = tagSeen ? tagVariant : Variant::Unknown;
         if (variant == Variant::Unknown) {
-            if (first.colorspace == AVCOL_SPC_YCGCO) {
+            if (rawCode(first.colorspace) == AVCOL_SPC_YCGCO) {
                 variant = variantFromFrame(*api, first);
             } else if (inStream->codecpar->codec_id == AV_CODEC_ID_DXV) {
                 variant = Variant::Dxt5;

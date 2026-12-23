@@ -177,7 +177,7 @@ HdrStreamInfo readHdrSideData(const FfmpegApi& api, const AVFrame& frame) {
 }
 
 int colorMatrix(const AVFrame& frame) {
-    return resolveMatrixClass(static_cast<int>(frame.colorspace), frame.height);
+    return resolveMatrixClass(rawCode(frame.colorspace), frame.height);
 }
 
 bool describeFrame(const FfmpegApi& api, const AVFrame& frame, VideoFrame& out) {
@@ -253,9 +253,9 @@ bool describeFrame(const FfmpegApi& api, const AVFrame& frame, VideoFrame& out) 
     out.msbAligned = shift != 0;
     const char* name = api.av_get_pix_fmt_name(format);
     out.matrix = colorMatrix(frame);
-    out.transfer = static_cast<int>(frame.color_trc);
-    out.primaries = static_cast<int>(frame.color_primaries);
-    out.fullRange = resolveFullRange(out.matrix, static_cast<int>(frame.color_range), name != nullptr && std::strncmp(name, "yuvj", 4) == 0);
+    out.transfer = rawCode(frame.color_trc);
+    out.primaries = rawCode(frame.color_primaries);
+    out.fullRange = resolveFullRange(out.matrix, rawCode(frame.color_range), name != nullptr && std::strncmp(name, "yuvj", 4) == 0);
     out.hasAlpha = alpha;
     return true;
 }
@@ -563,7 +563,8 @@ struct VideoDecoder::Impl {
             std::this_thread::sleep_for(std::chrono::milliseconds(2));
             return;
         }
-        const bool ycocg = source.colorspace == AVCOL_SPC_YCGCO && convertYcocgToRgba(*api, source, ycocgScratch);
+        const int matrix = rawCode(source.colorspace);
+        const bool ycocg = matrix == AVCOL_SPC_YCGCO && convertYcocgToRgba(*api, source, ycocgScratch);
         const AVPixelFormat inputFormat = ycocg ? AV_PIX_FMT_RGBA : static_cast<AVPixelFormat>(source.format);
         scaler = api->sws_getCachedContext(scaler, source.width, source.height, inputFormat, outWidth, outHeight, AV_PIX_FMT_RGBA, SWS_BILINEAR, nullptr, nullptr, nullptr);
         if (scaler == nullptr) {
@@ -578,12 +579,12 @@ struct VideoDecoder::Impl {
             api->sws_scale(scaler, planes, planeStride, 0, source.height, destination, stride);
         } else {
             int space = SWS_CS_DEFAULT;
-            if (source.colorspace == AVCOL_SPC_BT709 || (source.colorspace == AVCOL_SPC_UNSPECIFIED && source.height >= 720)) {
+            if (matrix == AVCOL_SPC_BT709 || (matrix == AVCOL_SPC_UNSPECIFIED && source.height >= 720)) {
                 space = SWS_CS_ITU709;
-            } else if (source.colorspace == AVCOL_SPC_BT2020_NCL || source.colorspace == AVCOL_SPC_BT2020_CL) {
+            } else if (matrix == AVCOL_SPC_BT2020_NCL || matrix == AVCOL_SPC_BT2020_CL) {
                 space = SWS_CS_BT2020;
             }
-            const int sourceRange = source.color_range == AVCOL_RANGE_JPEG ? 1 : 0;
+            const int sourceRange = rawCode(source.color_range) == AVCOL_RANGE_JPEG ? 1 : 0;
             api->sws_setColorspaceDetails(scaler, api->sws_getCoefficients(space), sourceRange, api->sws_getCoefficients(SWS_CS_DEFAULT), 1, 0, 1 << 16, 1 << 16);
             api->sws_scale(scaler, source.data, source.linesize, 0, source.height, destination, stride);
         }
@@ -641,9 +642,9 @@ struct VideoDecoder::Impl {
             return false;
         }
         surface->refused = gpuRefused;
-        transferCode.store(static_cast<int>(frame->color_trc));
-        primariesCode.store(static_cast<int>(frame->color_primaries));
-        matrixCode.store(static_cast<int>(frame->colorspace));
+        transferCode.store(rawCode(frame->color_trc));
+        primariesCode.store(rawCode(frame->color_primaries));
+        matrixCode.store(rawCode(frame->colorspace));
         colorSeen.store(true);
         auto out = std::make_shared<VideoFrame>();
         out->width = frame->width;
@@ -684,9 +685,9 @@ struct VideoDecoder::Impl {
             source = download;
             noteDownload(*download, std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - transferStarted).count());
         }
-        transferCode.store(static_cast<int>(source->color_trc));
-        primariesCode.store(static_cast<int>(source->color_primaries));
-        matrixCode.store(static_cast<int>(source->colorspace));
+        transferCode.store(rawCode(source->color_trc));
+        primariesCode.store(rawCode(source->color_primaries));
+        matrixCode.store(rawCode(source->colorspace));
         if (api->av_frame_get_side_data(source, AV_FRAME_DATA_DYNAMIC_HDR_PLUS) != nullptr) {
             hdr10PlusSeen.store(true);
         }
@@ -694,7 +695,7 @@ struct VideoDecoder::Impl {
             dolbyVisionSeen.store(true);
         }
         colorSeen.store(true);
-        if (*videoTransferName(static_cast<int>(source->color_trc)) != '\0') {
+        if (*videoTransferName(rawCode(source->color_trc)) != '\0') {
             const HdrStreamInfo fresh = readHdrSideData(*api, *source);
             if (fresh.known() && !(fresh == hdrLatest)) {
                 hdrLatest = fresh;

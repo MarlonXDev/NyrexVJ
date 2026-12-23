@@ -403,7 +403,7 @@ void App::drawConversionCards() {
             ImGui::TextUnformatted(tr("NyrexVJ needs FFmpeg to play videos and to convert DXV videos to HAP. It can set FFmpeg up for you. Nothing is downloaded until you press the button there."));
             ImGui::PopTextWrapPos();
             if (ui::accentButton(trId("Set up FFmpeg", "ffmpegHintOpen"), true)) {
-                openSettings(SettingsPerformance);
+                openSettingsAt(SettingsHit{SettingsVideo, "FFmpeg", std::string()});
             }
             ImGui::SameLine();
             if (ImGui::Button(trId("Not now", "ffmpegHintDismiss"))) {

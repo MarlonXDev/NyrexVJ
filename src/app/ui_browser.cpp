@@ -431,7 +431,7 @@ void App::drawMediaControls(MediaPlayer& player) {
                     ImGui::TextDisabled("%s", support.folder.c_str());
                     ImGui::PopTextWrapPos();
                     if (ui::accentButton(trId("Set up FFmpeg", "mediaSetupFfmpeg"), true)) {
-                        openSettings(SettingsPerformance);
+                        openSettingsAt(SettingsHit{SettingsVideo, "FFmpeg", std::string()});
                     }
                     ImGui::SameLine();
                     if (ImGui::SmallButton(tr("Open FFmpeg folder"))) {

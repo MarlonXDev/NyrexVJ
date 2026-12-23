@@ -76,6 +76,7 @@ void App::addAudioUiSteps(const std::function<void(const std::string&)>& shot) {
         interfaceTest_.steps.push_back(std::move(step));
     };
     const auto showDevices = [this]() {
+        audioListAt_ = ImGui::GetTime() + 3600.0;
         for (int i = 0; i < kAudioInputMax; ++i) {
             audioHub_.input(i).setDevices(sampleDevices());
         }
@@ -154,6 +155,7 @@ void App::addAudioUiSteps(const std::function<void(const std::string&)>& shot) {
         clipAudioOpen_ = false;
         settings_ = *kept;
         audio_.choose("");
+        audioListAt_ = 0.0;
         audioHub_.requestDevices();
         focusTab_ = -1;
         saveSettings(settings_);

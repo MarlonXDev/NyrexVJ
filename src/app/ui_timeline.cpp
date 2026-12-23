@@ -2461,6 +2461,7 @@ void App::drawTimelineCanvas() {
         for (const BlockRef& ref : view.picked) {
             movingIds.push_back(ref.id);
         }
+        std::sort(movingIds.begin(), movingIds.end());
     }
     const bool snapping = io.KeyAlt != view.snapping;
     const auto snapMark = [&](double t, double& mark) {
@@ -2477,7 +2478,7 @@ void App::drawTimelineCanvas() {
         }
         for (const TimelineTrack& other : tl.tracks) {
             for (const TimelineBlock& b : other.blocks) {
-                if (std::find(movingIds.begin(), movingIds.end(), b.id) != movingIds.end()) {
+                if (std::binary_search(movingIds.begin(), movingIds.end(), b.id)) {
                     continue;
                 }
                 marks.push_back(b.start);

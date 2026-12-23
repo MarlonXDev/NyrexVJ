@@ -5,6 +5,8 @@
 #include "core/composition_shape.hpp"
 #include "core/show_timeline.hpp"
 
+#include <memory>
+
 namespace nvj {
 
 class TimelineStarts {
@@ -64,11 +66,18 @@ public:
     bool loaded() const { return loaded_; }
 
 private:
+    struct Saving;
+
+    void saveInBackground();
+    void repeatFailedSave();
+
     ShowTimeline timeline_;
     TimelineRunner runner_;
     TimelineHistory history_;
+    std::unique_ptr<Saving> saving_;
     bool dirty_ = false;
     double dirtyFor_ = 0.0;
+    bool saveFailed_ = false;
     bool loaded_ = false;
 };
 

@@ -7,6 +7,7 @@
 #include "core/cue_list.hpp"
 #include "core/log.hpp"
 #include "core/preset.hpp"
+#include "core/recovery.hpp"
 #include "platform/platform.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
@@ -189,7 +190,7 @@ std::string describeTimes(double seconds) {
 
 std::string offlineTimelineText(const TimelineDoc& doc) {
     json node;
-    node["timeline"] = timelineToJson(doc.timeline);
+    node["timeline"] = timelineToJson(doc.timeline, -1);
     node["cues"] = cuesToJson(doc.cues);
     return node.dump(-1, ' ', false, nlohmann::json::error_handler_t::replace);
 }
@@ -988,27 +989,8 @@ bool OfflineSystem::load() {
 }
 
 bool OfflineSystem::save() {
-    std::error_code ec;
-    std::filesystem::create_directories(queuePath().parent_path(), ec);
-    std::filesystem::path temporary = queuePath();
-    temporary += ".tmp";
-    {
-        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        if (!file) {
-            return false;
-        }
-        file << offline::queueToJson(queue_);
-        if (!file) {
-            return false;
-        }
-    }
-    std::filesystem::rename(temporary, queuePath(), ec);
-    if (ec) {
-        std::filesystem::remove(queuePath(), ec);
-        std::filesystem::rename(temporary, queuePath(), ec);
-    }
-    dirty_ = ec ? true : false;
-    return !ec;
+    dirty_ = !writeFileAtomic(queuePath(), offline::queueToJson(queue_));
+    return !dirty_;
 }
 
 }

@@ -3,6 +3,7 @@
 #include "core/log.hpp"
 #include "ltc_signal.hpp"
 
+#include <algorithm>
 #include <array>
 #include <chrono>
 #include <cmath>
@@ -11,9 +12,11 @@
 #include <cstdlib>
 #include <filesystem>
 #include <fstream>
+#include <functional>
 #include <limits>
 #include <map>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace {
@@ -1327,6 +1330,47 @@ void testPersistence() {
     std::filesystem::remove(file);
 }
 
+void testSavesInTheBackground() {
+    namespace fs = std::filesystem;
+    const fs::path file = fs::path(nvj::userDataDir()) / "timeline.json";
+    const fs::path blocked = fs::path(file).concat(".tmp");
+    fs::remove(file);
+    fs::create_directories(blocked);
+    std::ofstream(blocked / "keep") << "a folder in the way";
+    nvj::TimelineDoc last;
+    {
+        SystemRig rig;
+        const auto runUntil = [&rig](int rounds, const std::function<bool()>& done) {
+            for (int i = 0; i < rounds && !done(); ++i) {
+                rig.run(0.5);
+                std::this_thread::sleep_for(std::chrono::milliseconds(5));
+            }
+            return done();
+        };
+        rig.timeline.timeline() = sampleTimeline();
+        rig.timeline.markDirty();
+        CHECK(!runUntil(40, [&]() { return fs::is_regular_file(file); }));
+        fs::remove_all(blocked);
+        CHECK(runUntil(2000, [&]() { return fs::is_regular_file(file); }));
+        {
+            nvj::TimelineSystem saved;
+            CHECK(saved.load());
+            CHECK(nvj::sameDoc(nvj::TimelineDoc{saved.timeline(), {}}, nvj::TimelineDoc{sampleTimeline(), {}}));
+        }
+        nvj::addLane(rig.timeline.timeline(), "layer/2/opacity");
+        rig.timeline.markDirty();
+        rig.run(0.6);
+        nvj::addLane(rig.timeline.timeline(), "layer/3/opacity");
+        rig.timeline.markDirty();
+        last.timeline = rig.timeline.timeline();
+    }
+    nvj::TimelineSystem saved;
+    CHECK(saved.load());
+    CHECK(nvj::sameDoc(nvj::TimelineDoc{saved.timeline(), {}}, last));
+    CHECK(!fs::exists(blocked));
+    fs::remove(file);
+}
+
 void testRandomOperations() {
     for (int seed = 0; seed < 4; ++seed) {
         rngState = 777u + static_cast<std::uint32_t>(seed) * 101u;
@@ -1611,6 +1655,203 @@ void testTracks() {
     CHECK(!sameDoc(a, b));
 }
 
+void testLargestTimelineLoadsAgain() {
+    using namespace nvj;
+    ShowTimeline full;
+    setShowLength(full, 6.0 * 3600.0);
+    for (size_t t = 0; t < kMaxTimelineTracks; ++t) {
+        TimelineTrack track;
+        track.name = std::string(kMaxBlockText, '"');
+        for (size_t b = 0; b < kMaxTrackBlocks; ++b) {
+            TimelineBlock block;
+            block.id = full.nextBlockId++;
+            block.start = 42.123457 * static_cast<double>(b);
+            block.length = 41.765432;
+            block.source = std::string(kMaxBlockSource, '"');
+            block.label = std::string(kMaxBlockText, '"');
+            block.fadeIn = 1.234567;
+            block.fadeOut = 2.345678;
+            block.offset = 12345.678901;
+            track.blocks.push_back(block);
+        }
+        full.tracks.push_back(track);
+    }
+    for (size_t l = 0; l < kMaxTimelineLanes; ++l) {
+        Lane lane;
+        lane.target = "layer/" + std::to_string(l) + "/opacity";
+        for (size_t k = 0; k < kMaxTimelineKeys / kMaxTimelineLanes; ++k) {
+            lane.keys.push_back(Keyframe{42.123457 * static_cast<double>(k), 0.123457f, KeyShape::Smooth});
+        }
+        full.lanes.push_back(lane);
+    }
+    const std::string text = timelineToJson(full);
+    CHECK(text.size() <= kMaxTimelineText);
+    ShowTimeline back;
+    CHECK(timelineFromJson(text, back));
+    CHECK(timelineKeyCount(back) == kMaxTimelineKeys);
+    CHECK(back.tracks.size() == kMaxTimelineTracks && back.tracks.back().blocks.size() == kMaxTrackBlocks);
+    CHECK(timelineToJson(back) == text);
+    const std::string tight = timelineToJson(full, -1);
+    CHECK(tight.size() < text.size() && tight.find('\n') == std::string::npos);
+    ShowTimeline again;
+    CHECK(timelineFromJson(tight, again) && timelineToJson(again) == text);
+    std::printf("largest timeline: %.2f MB, %.2f MB without indentation\n", static_cast<double>(text.size()) / 1048576.0, static_cast<double>(tight.size()) / 1048576.0);
+}
+
+void testBlockAtTheEndOfTheDay() {
+    using namespace nvj;
+    ShowTimeline timeline;
+    CHECK(timelineFromJson(R"({"version":1,"lanes":[],"tracks":[{"kind":"clip","target":1,"blocks":[{"start":86400,"length":2,"source":"late"}]}]})", timeline));
+    CHECK(timeline.tracks.size() == 1 && timeline.tracks[0].blocks.size() == 1);
+    for (const TimelineBlock& block : timeline.tracks[0].blocks) {
+        CHECK(block.length >= kMinBlockLength - 1.0e-9 && block.end() <= kMaxTimelineSeconds);
+        CHECK(blockAt(timeline.tracks[0], block.start) == 0);
+    }
+}
+
+bool roomByComparing(const nvj::ShowTimeline& timeline, const std::vector<nvj::GroupMove>& moves) {
+    struct Span {
+        size_t track;
+        double start;
+        double end;
+        bool moved;
+    };
+    std::vector<Span> spans;
+    for (size_t t = 0; t < timeline.tracks.size(); ++t) {
+        for (const nvj::TimelineBlock& block : timeline.tracks[t].blocks) {
+            const auto move = std::find_if(moves.begin(), moves.end(), [&](const nvj::GroupMove& item) { return item.ref.track == t && item.ref.id == block.id; });
+            if (move == moves.end()) {
+                spans.push_back({t, block.start, block.end(), false});
+                continue;
+            }
+            const long long target = static_cast<long long>(t) + move->trackShift;
+            if (target < 0 || target >= static_cast<long long>(timeline.tracks.size()) || timeline.tracks[static_cast<size_t>(target)].kind != timeline.tracks[t].kind || move->start < 0.0 || move->start + block.length > nvj::kMaxTimelineSeconds) {
+                return false;
+            }
+            spans.push_back({static_cast<size_t>(target), move->start, move->start + block.length, true});
+        }
+    }
+    for (size_t i = 0; i < spans.size(); ++i) {
+        for (size_t j = i + 1; j < spans.size(); ++j) {
+            const Span& a = spans[i];
+            const Span& b = spans[j];
+            if (a.track == b.track && (a.moved || b.moved) && a.start < b.end - 1.0e-9 && b.start < a.end - 1.0e-9) {
+                return false;
+            }
+        }
+    }
+    return true;
+}
+
+void testMoveGroup() {
+    using namespace nvj;
+    int moved = 0;
+    int refused = 0;
+    for (int round = 0; round < 1500; ++round) {
+        ShowTimeline timeline;
+        for (const TrackKind kind : {TrackKind::Clip, TrackKind::Clip, TrackKind::Effect, TrackKind::Clip}) {
+            const int track = addTrack(timeline, kind, "", 1);
+            const int count = static_cast<int>(nextRandom() % 9);
+            for (int b = 0; b < count; ++b) {
+                TimelineBlock block;
+                block.start = std::round(randomIn(0.0, 60.0));
+                block.length = std::round(randomIn(1.0, 6.0));
+                block.source = "Plasma";
+                placeBlock(timeline, static_cast<size_t>(track), block);
+            }
+        }
+        const double dt = std::round(randomIn(-8.0, 8.0)) * (nextRandom() % 3 == 0 ? 1.0 : 0.5);
+        const int shift = nextRandom() % 2 == 0 ? 0 : static_cast<int>(nextRandom() % 4) - 1;
+        std::vector<GroupMove> moves;
+        for (size_t t = 0; t < timeline.tracks.size(); ++t) {
+            for (const TimelineBlock& block : timeline.tracks[t].blocks) {
+                if (nextRandom() % 3 != 0) {
+                    moves.push_back(GroupMove{BlockRef{t, block.id}, block.start + dt, shift});
+                }
+            }
+        }
+        if (moves.empty()) {
+            continue;
+        }
+        const bool room = roomByComparing(timeline, moves);
+        CHECK(canMoveGroup(timeline, moves) == room);
+        const ShowTimeline before = timeline;
+        std::vector<BlockRef> after;
+        CHECK(moveGroup(timeline, moves, &after) == room);
+        if (!room) {
+            CHECK(timeline.tracks == before.tracks);
+            ++refused;
+            continue;
+        }
+        ++moved;
+        CHECK(after.size() == moves.size());
+        size_t total = 0;
+        for (const TimelineTrack& track : timeline.tracks) {
+            total += track.blocks.size();
+            for (size_t i = 1; i < track.blocks.size(); ++i) {
+                CHECK(track.blocks[i - 1].end() <= track.blocks[i].start + 1.0e-9);
+            }
+        }
+        size_t expected = 0;
+        for (const TimelineTrack& track : before.tracks) {
+            expected += track.blocks.size();
+        }
+        CHECK(total == expected);
+        for (const GroupMove& move : moves) {
+            const TimelineTrack& target = timeline.tracks[static_cast<size_t>(static_cast<long long>(move.ref.track) + move.trackShift)];
+            const int index = findBlockById(target, move.ref.id);
+            CHECK(index >= 0 && target.blocks[static_cast<size_t>(index)].start == move.start);
+        }
+    }
+    std::printf("timeline group moves: %d moved, %d refused\n", moved, refused);
+    CHECK(moved > 30 && refused > 30);
+
+    ShowTimeline crowded;
+    for (int t = 0; t < 2; ++t) {
+        const int track = addTrack(crowded, TrackKind::Clip, "", 1);
+        for (int b = 0; b < 300; ++b) {
+            TimelineBlock block;
+            block.start = 20.0 * b + 10.0 * t;
+            block.length = 5.0;
+            block.source = "Plasma";
+            placeBlock(crowded, static_cast<size_t>(track), block);
+        }
+    }
+    std::vector<GroupMove> all;
+    for (const TimelineBlock& block : crowded.tracks[0].blocks) {
+        all.push_back(GroupMove{BlockRef{0, block.id}, block.start, 1});
+    }
+    CHECK(!canMoveGroup(crowded, all) && !moveGroup(crowded, all));
+    all.resize(kMaxTrackBlocks - 300);
+    CHECK(canMoveGroup(crowded, all) && moveGroup(crowded, all));
+    CHECK(crowded.tracks[0].blocks.size() == 88 && crowded.tracks[1].blocks.size() == kMaxTrackBlocks);
+
+    ShowTimeline large;
+    for (size_t t = 0; t < kMaxTimelineTracks; ++t) {
+        TimelineTrack track;
+        for (size_t b = 0; b < kMaxTrackBlocks; ++b) {
+            TimelineBlock block;
+            block.id = large.nextBlockId++;
+            block.start = 40.0 * static_cast<double>(b);
+            block.length = 36.0;
+            block.source = "A clip with a usual name";
+            track.blocks.push_back(block);
+        }
+        large.tracks.push_back(track);
+    }
+    all.clear();
+    for (size_t t = 0; t < large.tracks.size(); ++t) {
+        for (const TimelineBlock& block : large.tracks[t].blocks) {
+            all.push_back(GroupMove{BlockRef{t, block.id}, block.start + 1.5, 0});
+        }
+    }
+    const auto began = std::chrono::steady_clock::now();
+    CHECK(canMoveGroup(large, all) && moveGroup(large, all));
+    const double millis = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
+    std::printf("timeline: one step with %zu selected blocks takes %.1f ms\n", all.size(), millis);
+    CHECK(large.tracks[3].blocks[7].start == 281.5);
+}
+
 void testShowLength() {
     using namespace nvj;
     ShowTimeline timeline;
@@ -1648,6 +1889,9 @@ int main() {
     testEvaluate();
     testEdits();
     testTracks();
+    testLargestTimelineLoadsAgain();
+    testBlockAtTheEndOfTheDay();
+    testMoveGroup();
     testJson();
     testJsonHostile();
     testOldFilesAndUnchangedCues();
@@ -1666,6 +1910,7 @@ int main() {
     testHostTargets();
     testSystemWithSimulatedSources();
     testPersistence();
+    testSavesInTheBackground();
     testCost();
     testSoundLanesReadAhead();
     testRandomOperations();

@@ -1,9 +1,11 @@
 #include "control/timeline_system.hpp"
 
+#include "core/job_pool.hpp"
 #include "core/log.hpp"
 #include "core/shape_targets.hpp"
 #include "core/recovery.hpp"
 
+#include <atomic>
 #include <filesystem>
 #include <fstream>
 #include <sstream>
@@ -13,6 +15,8 @@ namespace nvj {
 namespace {
 
 constexpr double kTimelineSaveDelay = 0.5;
+constexpr double kTimelineRetryDelay = 5.0;
+constexpr double kTimelineClosingSeconds = 5.0;
 
 std::filesystem::path timelinePath() {
     return std::filesystem::path(userDataDir()) / "timeline.json";
@@ -82,9 +86,32 @@ TimelineInputs timelineInputs(const SyncSystem& sync, double clock, bool running
     return inputs;
 }
 
+struct TimelineSystem::Saving {
+    struct State {
+        std::atomic<bool> running{false};
+        std::atomic<bool> failed{false};
+    };
+
+    struct AtEnd {
+        std::shared_ptr<State> state;
+        bool written = false;
+        ~AtEnd() {
+            state->failed.store(!written);
+            state->running.store(false);
+        }
+    };
+
+    std::shared_ptr<State> state = std::make_shared<State>();
+    JobPool jobs{"Timeline", 1, 1};
+};
+
 TimelineSystem::TimelineSystem() = default;
 
 TimelineSystem::~TimelineSystem() {
+    if (saving_) {
+        saving_->jobs.waitIdle(kTimelineClosingSeconds);
+        repeatFailedSave();
+    }
     if (dirty_) {
         save();
     }
@@ -104,12 +131,46 @@ void TimelineSystem::update(double dt, const TimelineInputs& inputs, SyncSystem&
         ControlTimelineHost host(control, soundLead, starts);
         runner_.update(inputs, timeline_, sync.cues(), host);
     }
+    repeatFailedSave();
     if (dirty_) {
         dirtyFor_ += dt;
         if (dirtyFor_ >= kTimelineSaveDelay) {
-            save();
+            saveInBackground();
         }
     }
+}
+
+void TimelineSystem::repeatFailedSave() {
+    if (!saving_ || saving_->state->running.load()) {
+        return;
+    }
+    if (!saving_->state->failed.exchange(false)) {
+        saveFailed_ = saveFailed_ && dirty_;
+        return;
+    }
+    if (!saveFailed_) {
+        logLine("The timeline could not be saved. NyrexVJ tries again every few seconds");
+    }
+    saveFailed_ = true;
+    if (!dirty_) {
+        dirty_ = true;
+        dirtyFor_ = kTimelineSaveDelay - kTimelineRetryDelay;
+    }
+}
+
+void TimelineSystem::saveInBackground() {
+    if (!saving_) {
+        saving_ = std::make_unique<Saving>();
+    }
+    if (saving_->state->running.exchange(true)) {
+        return;
+    }
+    dirty_ = false;
+    dirtyFor_ = 0.0;
+    saving_->jobs.post([state = saving_->state, timeline = std::make_shared<const ShowTimeline>(timeline_), target = timelinePath()]() {
+        Saving::AtEnd atEnd{state};
+        atEnd.written = writeFileDurable(target, timelineToJson(*timeline));
+    });
 }
 
 TimelineDoc TimelineSystem::capture(const SyncSystem& sync) const {
@@ -182,32 +243,12 @@ bool TimelineSystem::load() {
 }
 
 bool TimelineSystem::save() {
-    dirty_ = false;
-    dirtyFor_ = 0.0;
-    const std::filesystem::path target = timelinePath();
-    std::filesystem::path temporary = target;
-    temporary += ".tmp";
-    {
-        std::ofstream file(temporary, std::ios::binary | std::ios::trunc);
-        if (!file) {
-            return false;
-        }
-        file << timelineToJson(timeline_);
-        file.flush();
-        if (!file) {
-            file.close();
-            std::error_code removeEc;
-            std::filesystem::remove(temporary, removeEc);
-            return false;
-        }
-    }
-    std::error_code ec;
-    std::filesystem::rename(temporary, target, ec);
-    if (ec) {
-        std::filesystem::remove(temporary, ec);
+    if (saving_ && !saving_->jobs.waitIdle(kTimelineClosingSeconds)) {
         return false;
     }
-    return true;
+    dirty_ = !writeFileDurable(timelinePath(), timelineToJson(timeline_));
+    dirtyFor_ = 0.0;
+    return !dirty_;
 }
 
 }

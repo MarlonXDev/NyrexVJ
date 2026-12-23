@@ -153,7 +153,7 @@ Edits of tracks, blocks, lanes, keyframes, the grid and cues are one history of 
 
 ## Files and safety
 
-- Tracks, blocks, lanes, the grid and the loop are saved in **`timeline.json`** in the data folder, not in presets and not in `cues.json`. Saving waits 0.5 s after the last change, writes `timeline.json.tmp` and renames it, so a crash leaves the old file whole. The program also saves when it closes.
+- Tracks, blocks, lanes, the grid and the loop are saved in **`timeline.json`** in the data folder, not in presets and not in `cues.json`. Saving waits 0.5 s after the last change, writes `timeline.json.tmp` in the background, flushes it to the disk and renames it, so a crash or a power cut leaves the old file whole. A save that fails (disk full, file held by another program) is tried again every 5 s. The program also saves when it closes.
 - A file that cannot be read is copied to `timeline.json.damaged`, the log says so, and the timeline starts empty. Nothing else changes.
 - Reading is strict and bounded: at most 4 MiB, nesting up to 16 levels, 32 lanes, 2048 and 16,384 keyframes, times from 0 to 86,400 s, values clamped to 0 to 1, a second lane for the same target and entries of the wrong type are skipped. A file without a `lanes` array is refused. A lane whose target is not a control of this program (for example from a newer version) is kept and shows *Not available*; nothing is written for it.
 - Presets do not carry the timeline. Loading a look does not change lanes.

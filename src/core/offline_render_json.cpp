@@ -1,4 +1,5 @@
 #include "core/offline_render.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -13,6 +14,15 @@ using Json = nlohmann::json;
 
 constexpr const char* kFormat = "nyrexvj-render-queue";
 constexpr int kVersion = 1;
+constexpr size_t kErrorLimit = 800;
+constexpr size_t kDetailLimit = 2000;
+constexpr size_t kAreaLimit = 80;
+constexpr size_t kFindingLimit = 800;
+constexpr size_t kFindingCount = 64;
+
+std::string fitted(const std::string& text, size_t limit) {
+    return utf::cut(utf::repaired(text), limit);
+}
 
 bool readText(const Json& item, const char* key, size_t limit, std::string& out) {
     const auto it = item.find(key);
@@ -183,8 +193,8 @@ bool specFromNode(const Json& node, JobSpec& spec, std::string& problem) {
 Json findingNode(const Finding& finding) {
     Json node = Json::object();
     node["severity"] = severityName(finding.severity);
-    node["area"] = finding.area;
-    node["text"] = finding.text;
+    node["area"] = fitted(finding.area, kAreaLimit);
+    node["text"] = fitted(finding.text, kFindingLimit);
     return node;
 }
 
@@ -194,7 +204,7 @@ bool findingFromNode(const Json& node, Finding& out) {
     }
     std::string severity;
     Finding finding;
-    if (!readText(node, "severity", 16, severity) || !readText(node, "area", 80, finding.area) || !readText(node, "text", 800, finding.text)) {
+    if (!readText(node, "severity", 16, severity) || !readText(node, "area", kAreaLimit, finding.area) || !readText(node, "text", kFindingLimit, finding.text)) {
         return false;
     }
     finding.severity = severity == "blocking" ? Severity::Blocking : (severity == "warning" ? Severity::Warning : Severity::Info);
@@ -233,13 +243,13 @@ std::string queueToJson(const Queue& queue) {
         node["renderSeconds"] = job.renderSeconds;
         node["bytes"] = job.bytes;
         node["attempts"] = job.attempts;
-        node["path"] = job.path;
-        node["error"] = job.error;
-        node["detail"] = job.detail;
+        node["path"] = fitted(job.path, kPathLimit);
+        node["error"] = fitted(job.error, kErrorLimit);
+        node["detail"] = fitted(job.detail, kDetailLimit);
         node["spec"] = specNode(job.spec);
         Json findings = Json::array();
         for (const Finding& finding : job.findings) {
-            if (finding.severity != Severity::Info) {
+            if (finding.severity != Severity::Info && findings.size() < kFindingCount) {
                 findings.push_back(findingNode(finding));
             }
         }
@@ -295,7 +305,7 @@ bool queueFromJson(const std::string& text, Queue& queue, std::string& problem) 
         long long attempts = 0;
         double bytes = 0.0;
         bool ok = readInt(node, "id", 1, 4000000000ll, id) && readInt(node, "frames", 0, kFrameLimit, frames) && readInt(node, "done", 0, kFrameLimit, done) && readInt(node, "attempts", 0, 100000, attempts);
-        ok = ok && readText(node, "state", 16, state) && readNumber(node, "renderSeconds", 0.0, 1.0e9, job.renderSeconds) && readNumber(node, "bytes", 0.0, 1.0e15, bytes) && readText(node, "path", kPathLimit, job.path) && readText(node, "error", 800, job.error) && readText(node, "detail", 2000, job.detail);
+        ok = ok && readText(node, "state", 16, state) && readNumber(node, "renderSeconds", 0.0, 1.0e9, job.renderSeconds) && readNumber(node, "bytes", 0.0, 1.0e15, bytes) && readText(node, "path", kPathLimit, job.path) && readText(node, "error", kErrorLimit, job.error) && readText(node, "detail", kDetailLimit, job.detail);
         if (!ok || id == 0) {
             problem = "A job has a value that is missing, of the wrong kind or out of range";
             return false;
@@ -326,7 +336,7 @@ bool queueFromJson(const std::string& text, Queue& queue, std::string& problem) 
         job.bytes = static_cast<uint64_t>(bytes);
         const auto findings = node.find("findings");
         if (findings != node.end()) {
-            if (!findings->is_array() || findings->size() > 64) {
+            if (!findings->is_array() || findings->size() > kFindingCount) {
                 problem = "A job has a finding list that is not valid";
                 return false;
             }

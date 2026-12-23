@@ -2,6 +2,7 @@
 
 #include "audio/offline_audio.hpp"
 #include "core/offline_render.hpp"
+#include "core/utf.hpp"
 
 #include <nlohmann/json.hpp>
 
@@ -612,6 +613,38 @@ void testJson() {
     CHECK(specFromJson("{}", spec, problem));
 }
 
+void testLongTextsStayReadable() {
+    Queue queue;
+    std::string problem;
+    uint32_t id = 0;
+    CHECK(queue.add(goodSpec(), problem, &id));
+    CHECK(queue.add(goodSpec(), problem));
+    CHECK(queue.start(id));
+    std::string umlauts;
+    for (int i = 0; i < 3000; ++i) {
+        umlauts += "\xC3\xA4";
+    }
+    queue.fail(id, "The show does not match the library: x" + umlauts, umlauts + "\xFF\xFE");
+    std::vector<Finding> findings;
+    for (int i = 0; i < 200; ++i) {
+        findings.push_back({Severity::Blocking, "Missing file", "The file is missing: " + std::to_string(i) + umlauts});
+    }
+    queue.setFindings(id, findings);
+    Queue loaded;
+    problem.clear();
+    CHECK(queueFromJson(queueToJson(queue), loaded, problem));
+    CHECK(problem.empty());
+    CHECK(loaded.jobs().size() == 2);
+    if (loaded.jobs().size() == 2) {
+        const Job& job = loaded.jobs()[0];
+        CHECK(job.state == JobState::Failed && job.spec.show == goodSpec().show);
+        CHECK(job.error.size() > 700 && nvj::utf::valid(job.error) && job.error.rfind("The show does not match", 0) == 0);
+        CHECK(job.detail.size() > 1900 && nvj::utf::valid(job.detail));
+        CHECK(job.findings.size() == 64 && job.findings[1].text.rfind("The file is missing: 1", 0) == 0);
+    }
+    CHECK(queueToJson(loaded) == queueToJson(queue));
+}
+
 nlohmann::json parsed(const std::string& text) {
     return nlohmann::json::parse(text);
 }
@@ -1208,6 +1241,7 @@ int main() {
     testQueueLimit();
     testReport();
     testJson();
+    testLongTextsStayReadable();
     testJsonStrict();
     testJsonFuzz();
     testNoCrashOnRecover();

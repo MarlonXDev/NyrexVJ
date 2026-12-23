@@ -16,7 +16,7 @@ namespace nvj {
 constexpr size_t kMaxTimelineLanes = 32;
 constexpr size_t kMaxLaneKeys = 2048;
 constexpr size_t kMaxTimelineKeys = 16384;
-constexpr size_t kMaxTimelineText = 4u * 1024u * 1024u;
+constexpr size_t kMaxTimelineText = 16u * 1024u * 1024u;
 constexpr size_t kMaxTargetText = 128;
 constexpr double kMaxTimelineSeconds = 86400.0;
 constexpr double kMinLoopLength = 0.05;
@@ -159,7 +159,7 @@ void setLoop(ShowTimeline& timeline, bool enabled, double start, double end);
 bool sameDoc(const TimelineDoc& a, const TimelineDoc& b);
 size_t docBytes(const TimelineDoc& doc);
 
-std::string timelineToJson(const ShowTimeline& timeline);
+std::string timelineToJson(const ShowTimeline& timeline, int indent = 2);
 bool timelineFromJson(const std::string& text, ShowTimeline& timeline);
 
 enum class TimelineSourceChoice { Auto = 0, Timecode = 1, Transport = 2 };

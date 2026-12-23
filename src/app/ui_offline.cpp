@@ -5,6 +5,7 @@
 #include "core/log.hpp"
 #include "core/preset.hpp"
 #include "core/record_plan.hpp"
+#include "core/utf.hpp"
 #include "media/video_recorder.hpp"
 #include "render/clip_library.hpp"
 #include "render/media_player.hpp"
@@ -265,7 +266,7 @@ void App::renderClipToFile(int layerIndex, int column) {
         useShowShape(pictureSizeOf(engine_.comp.resolution), offlineSizeChoice_, offlineWidth_, offlineHeight_);
     }
     offline::JobSpec spec = offlineSpecFromShow();
-    spec.name = library[static_cast<size_t>(clip)].name;
+    spec.name = utf::cut(library[static_cast<size_t>(clip)].name, offline::kNameLimit);
     spec.timeline = false;
     spec.clipSound = settings_.clipAudio && (library[static_cast<size_t>(clip)].kind == ClipKind::VideoFile || library[static_cast<size_t>(clip)].isAudio());
     spec.startSeconds = 0.0;
@@ -620,9 +621,17 @@ void App::drawOfflineQueue() {
         ImGui::TextDisabled("%s", tr("The queue is empty. Add a job on the New job tab."));
         return;
     }
-    const std::vector<offline::Job> jobs = queue.jobs();
-    for (const offline::Job& job : jobs) {
-        ImGui::PushID(static_cast<int>(job.id));
+    std::vector<uint32_t> ids;
+    for (const offline::Job& waiting : queue.jobs()) {
+        ids.push_back(waiting.id);
+    }
+    for (const uint32_t id : ids) {
+        const offline::Job* listed = queue.find(id);
+        if (listed == nullptr) {
+            continue;
+        }
+        const offline::Job& job = *listed;
+        ImGui::PushID(static_cast<int>(id));
         ImGui::Separator();
         const bool selected = offlineSelected_ == job.id;
         if (ImGui::Selectable((std::to_string(job.id) + "  " + job.spec.name).c_str(), selected)) {

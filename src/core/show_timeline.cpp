@@ -258,8 +258,8 @@ std::string clampText(std::string text, size_t limit = kMaxBlockText) {
 }
 
 void cleanBlock(TimelineBlock& block) {
-    block.start = std::clamp(std::isfinite(block.start) ? block.start : 0.0, 0.0, kMaxTimelineSeconds);
-    block.length = std::clamp(std::isfinite(block.length) ? block.length : 4.0, kMinBlockLength, kMaxTimelineSeconds - block.start);
+    block.start = std::clamp(std::isfinite(block.start) ? block.start : 0.0, 0.0, kMaxTimelineSeconds - kMinBlockLength);
+    block.length = std::clamp(std::isfinite(block.length) ? block.length : 4.0, kMinBlockLength, std::max(kMinBlockLength, kMaxTimelineSeconds - block.start));
     block.fadeIn = std::clamp(std::isfinite(block.fadeIn) ? block.fadeIn : 0.0, 0.0, block.length);
     block.fadeOut = std::clamp(std::isfinite(block.fadeOut) ? block.fadeOut : 0.0, 0.0, block.length - block.fadeIn);
     block.offset = std::clamp(std::isfinite(block.offset) ? block.offset : 0.0, 0.0, kMaxTimelineSeconds);
@@ -569,7 +569,7 @@ size_t docBytes(const TimelineDoc& doc) {
     return total;
 }
 
-std::string timelineToJson(const ShowTimeline& timeline) {
+std::string timelineToJson(const ShowTimeline& timeline, int indent) {
     nlohmann::json doc;
     doc["version"] = kTimelineFileVersion;
     nlohmann::json loop;
@@ -640,7 +640,7 @@ std::string timelineToJson(const ShowTimeline& timeline) {
         }
         doc["tracks"] = tracks;
     }
-    return doc.dump(2, ' ', false, nlohmann::json::error_handler_t::replace);
+    return doc.dump(indent, ' ', false, nlohmann::json::error_handler_t::replace);
 }
 
 bool timelineFromJson(const std::string& text, ShowTimeline& timeline) {
@@ -825,6 +825,27 @@ bool tracksMatch(TrackKind a, TrackKind b) {
 
 namespace {
 
+struct BlockSpan {
+    double start = 0.0;
+    double end = 0.0;
+    bool moved = false;
+};
+
+bool roomForMoved(std::vector<BlockSpan>& spans) {
+    std::sort(spans.begin(), spans.end(), [](const BlockSpan& a, const BlockSpan& b) { return a.start < b.start; });
+    double movedEnd = 0.0;
+    double stayingEnd = 0.0;
+    for (const BlockSpan& span : spans) {
+        const double taken = span.moved ? std::max(movedEnd, stayingEnd) : movedEnd;
+        if (span.start < taken - 1.0e-9) {
+            return false;
+        }
+        double& end = span.moved ? movedEnd : stayingEnd;
+        end = std::max(end, span.end);
+    }
+    return true;
+}
+
 bool planGroup(const ShowTimeline& timeline, const std::vector<GroupMove>& moves, std::vector<std::vector<TimelineBlock>>& placed) {
     const size_t count = timeline.tracks.size();
     placed.assign(count, {});
@@ -855,21 +876,22 @@ bool planGroup(const ShowTimeline& timeline, const std::vector<GroupMove>& moves
         leaving[move.ref.track].push_back(move.ref.id);
     }
     for (size_t t = 0; t < count; ++t) {
-        std::vector<TimelineBlock>& mine = placed[t];
-        for (size_t i = 0; i < mine.size(); ++i) {
-            for (size_t j = i + 1; j < mine.size(); ++j) {
-                if (mine[i].start < mine[j].end() - 1.0e-9 && mine[j].start < mine[i].end() - 1.0e-9) {
-                    return false;
-                }
+        if (placed[t].empty()) {
+            continue;
+        }
+        std::sort(leaving[t].begin(), leaving[t].end());
+        std::vector<BlockSpan> spans;
+        spans.reserve(placed[t].size() + timeline.tracks[t].blocks.size());
+        for (const TimelineBlock& block : placed[t]) {
+            spans.push_back({block.start, block.end(), true});
+        }
+        for (const TimelineBlock& other : timeline.tracks[t].blocks) {
+            if (!std::binary_search(leaving[t].begin(), leaving[t].end(), other.id)) {
+                spans.push_back({other.start, other.end(), false});
             }
-            for (const TimelineBlock& other : timeline.tracks[t].blocks) {
-                if (std::find(leaving[t].begin(), leaving[t].end(), other.id) != leaving[t].end()) {
-                    continue;
-                }
-                if (mine[i].start < other.end() - 1.0e-9 && other.start < mine[i].end() - 1.0e-9) {
-                    return false;
-                }
-            }
+        }
+        if (spans.size() > kMaxTrackBlocks || !roomForMoved(spans)) {
+            return false;
         }
     }
     return true;
@@ -887,12 +909,13 @@ bool moveGroup(ShowTimeline& timeline, const std::vector<GroupMove>& moves, std:
     if (moves.empty() || !planGroup(timeline, moves, placed)) {
         return false;
     }
+    std::vector<std::vector<std::uint32_t>> leaving(timeline.tracks.size());
     for (const GroupMove& move : moves) {
-        TimelineTrack& from = timeline.tracks[move.ref.track];
-        const int index = indexOfId(from, move.ref.id);
-        if (index >= 0) {
-            from.blocks.erase(from.blocks.begin() + index);
-        }
+        leaving[move.ref.track].push_back(move.ref.id);
+    }
+    for (size_t t = 0; t < leaving.size(); ++t) {
+        std::sort(leaving[t].begin(), leaving[t].end());
+        std::erase_if(timeline.tracks[t].blocks, [&ids = leaving[t]](const TimelineBlock& block) { return std::binary_search(ids.begin(), ids.end(), block.id); });
     }
     if (moved != nullptr) {
         moved->clear();

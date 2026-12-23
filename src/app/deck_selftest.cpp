@@ -486,6 +486,24 @@ void testTheOldDeckGoesOn(Rig& rig) {
               std::to_string(after.created - before.created) + " new, " + std::to_string(after.reused - before.reused) + " cleared");
 }
 
+void testLayerTransitionsStayInTheirDeck(Rig& rig) {
+    Engine& engine = rig.engine();
+    const auto show = twoDecks(rig, 0.0f);
+    placeClip(show->layers[0], rig.red);
+    placeClip(show->decks[1].layers[0], rig.green);
+    for (Layer* layer : {&show->layers[0], &show->decks[1].layers[0]}) {
+        layer->transitionType = TransitionFade;
+        layer->transitionSeconds = 4.0f;
+    }
+    engine.applyComposition(*show);
+    const bool started = rig.shows(kRed);
+    rig.settle(10);
+    engine.switchDeck(1);
+    rig.run(0.1);
+    const Color cut = rig.centre();
+    rig.check(started && sameColor(cut, kGreen), "a deck change without a transition stays a cut when the layers have their own transition", ::nvj::show(cut));
+}
+
 std::unique_ptr<Composition> showWith(Rig& rig, int clip) {
     auto show = rig.emptyShow();
     show->layers[0].setCell(0, clip);
@@ -759,6 +777,7 @@ void runDeckChecks(Engine& engine, const DeckCheck& check) {
     testKeptLayer(rig);
     testKeptLayerInATransition(rig);
     testTheOldDeckGoesOn(rig);
+    testLayerTransitionsStayInTheirDeck(rig);
     testShowsBehindTheHeldPicture(rig);
     testDeckChangesUnderTheEmergencyPicture(rig);
     testClipsOnAirBehindTheView(rig);

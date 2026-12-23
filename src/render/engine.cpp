@@ -5438,6 +5438,11 @@ bool Engine::switchDeck(int index) {
     feedbackSet_ ^= 1;
     forgetChains();
     handOverRoutes(carryShaders);
+    for (size_t l = 0; l < layerFade_.size(); ++l) {
+        if (!comp.layers[l].keepOnDeckSwitch) {
+            layerFade_[l] = LayerFade{};
+        }
+    }
     struct Carry {
         bool on = false;
         int column = -1;

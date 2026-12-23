@@ -7565,7 +7565,7 @@ const Translation kGerman[] = {
     {"Show the whole deck", "Ganzes Deck zeigen"},
     {"This layer plays on air and is not changed here", "Diese Ebene läuft gerade live und wird hier nicht geändert"},
     {"DJ", "DJ"},
-    {"Any live source", "Jede Live-Quelle"},
+    {"Any live source", "Egal welche Live-Quelle"},
     {"The sound has to be silent for this long before.", "So lange muss der Ton vorher still gewesen sein."},
     {"At a time of day", "Zu einer Uhrzeit"},
     {"Every few minutes", "Alle paar Minuten"},

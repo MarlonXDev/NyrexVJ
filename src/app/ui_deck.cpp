@@ -896,12 +896,10 @@ void App::drawDeck() {
         ImGui::EndDisabled();
         ImGui::SetItemTooltip(tr("Add a column at the end (up to %d)"), kColumnCount);
 
-        if (layerStrip_.showComposition) {
+        if (layerStrip_.showComposition && !preparing) {
             ImGui::TableNextRow(ImGuiTableRowFlags_None, compH);
             ImGui::TableSetColumnIndex(0);
-            ImGui::BeginDisabled(preparing);
             drawCompositionStrip(compH);
-            ImGui::EndDisabled();
         }
 
         for (int row = shownLayers - 1; row >= 0; --row) {
@@ -1284,7 +1282,7 @@ void App::drawDeck() {
                     ImGui::SetItemTooltip("%s", tr("A locked cell cannot be cleared, replaced, moved or pasted over. It still plays."));
                     if (ImGui::MenuItem(tr("Clear cell"), nullptr, false, clip >= 0 && !(active && layer.locked) && !cellIsLocked)) {
                         layer.setCell(static_cast<size_t>(c), -1);
-                        if (active) {
+                        if (active && !preparing) {
                             layer.activeColumn = -1;
                         }
                     }
@@ -1360,7 +1358,10 @@ void App::drawDeck() {
         ImGui::SetItemTooltip(tr("Add a layer on top (up to %d)"), kLayerCount);
         ImGui::EndTable();
         if (preparing) {
-            ImGui::GetWindowDrawList()->AddRect(ImGui::GetItemRectMin(), ImGui::GetItemRectMax(), ImGui::GetColorU32(ui::kPrepare), 0.0f, 0, ui::px(2.0f));
+            const ImVec2 low = ImGui::GetItemRectMin();
+            const ImVec2 high = ImGui::GetItemRectMax();
+            const float out = ui::px(2.0f);
+            ImGui::GetWindowDrawList()->AddRect(ImVec2(low.x - out, low.y - out), ImVec2(high.x + out, high.y + out), ImGui::GetColorU32(ui::kPrepare), 0.0f, 0, ui::px(2.0f));
         }
     }
     drawCellBatchBar();

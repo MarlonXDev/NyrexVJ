@@ -74,6 +74,16 @@ void testReadingATextList() {
     CHECK(apart.entries[0].name == "DJ Fox" && apart.entries[0].minutes == 22 * 60);
     CHECK(apart.entries[1].name == "Luna" && apart.entries[1].minutes == 22 * 60 + 30);
 
+    const LineUpText closing = parseLineUpText("Friday\n21:00 Opening\n22:00 DJ Fox\nClosing\nLuna\n\nSee you there!\n");
+    CHECK(closing.entries.size() == 4 && closing.skipped == 2);
+    CHECK(closing.entries[2].name == "Closing" && closing.entries[2].minutes == -1 && closing.entries[3].name == "Luna");
+    const LineUpText described = parseLineUpText("22:00 DJ Fox\nHardstyle\n23:00 Luna\nTechno\n");
+    CHECK(described.entries.size() == 2 && described.skipped == 2 && described.entries[1].name == "Luna");
+    const LineUpText described2 = parseLineUpText("22:00\nDJ Fox\n23:00\nLuna\nTechno\n");
+    CHECK(described2.entries.size() == 2 && described2.skipped == 1);
+    const LineUpText links = parseLineUpText("22:00 DJ Fox https://twitch.tv/fox\n23:00 Luna (<https://example.org/22:00>)\nhttps://example.org\n");
+    CHECK(links.entries.size() == 2 && links.skipped == 0 && links.entries[0].name == "DJ Fox" && links.entries[1].name == "Luna" && links.entries[1].minutes == 23 * 60);
+
     const LineUpText stamps = parseLineUpText("<t:1766520000:t> - <t:1766523600:t> DJ Fox\n<t:1766523600> Luna\n");
     CHECK(stamps.entries.size() == 2);
     CHECK(stamps.entries[0].name == "DJ Fox" && stamps.entries[0].minutes == localMinutesOf(1766520000));

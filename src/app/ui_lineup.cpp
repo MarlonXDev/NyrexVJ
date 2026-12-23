@@ -181,10 +181,15 @@ bool App::drawPlanSettings(std::string& mode, const char* id) {
     }
     if (now != PlanMode::Off) {
         const auto seconds = [&changed](const char* label, const char* tip, int& value, int low, int high) {
+            const float field = ui::px(64.0f);
             ImGui::SameLine(0.0f, ui::px(14.0f));
+            if (ImGui::GetContentRegionAvail().x < ImGui::CalcTextSize(label).x + ImGui::GetStyle().ItemSpacing.x + field) {
+                ImGui::NewLine();
+                ImGui::AlignTextToFramePadding();
+            }
             ImGui::TextUnformatted(label);
             ImGui::SameLine();
-            ImGui::SetNextItemWidth(ui::px(64.0f));
+            ImGui::SetNextItemWidth(field);
             ImGui::PushID(label);
             ImGui::DragInt("##seconds", &value, 1.0f, low, high, "%d s", ImGuiSliderFlags_AlwaysClamp);
             changed = ImGui::IsItemDeactivatedAfterEdit() || changed;
@@ -193,9 +198,6 @@ bool App::drawPlanSettings(std::string& mode, const char* id) {
                 ImGui::SetItemTooltip("%s", tip);
             }
         };
-        if (ImGui::GetContentRegionAvail().x > 0.0f && ImGui::GetWindowWidth() < ui::px(620.0f)) {
-            ImGui::Dummy(ImVec2(0.0f, 0.0f));
-        }
         seconds(tr("Notice before"), nullptr, settings_.planWarnSeconds, static_cast<int>(kPlanMinWarnSeconds), static_cast<int>(kPlanMaxWarnSeconds));
         seconds(tr("Not later than"), tr("A start that is missed by more than this is left out."), settings_.planGraceSeconds, static_cast<int>(kPlanMinGraceSeconds), static_cast<int>(kPlanMaxGraceSeconds));
     }

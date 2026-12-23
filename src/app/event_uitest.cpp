@@ -5,7 +5,10 @@
 #include "app/ui_common.hpp"
 #include "core/i18n.hpp"
 #include "core/preset.hpp"
+#include "core/record_plan.hpp"
 #include "core/show_schedule.hpp"
+#include "core/text_doc.hpp"
+#include "core/utf.hpp"
 #include "render/clip_library.hpp"
 
 #include <glad/gl.h>
@@ -44,7 +47,9 @@ struct EventTestState {
     EventGraph graph;
     std::array<int, 4> clips{-1, -1, -1, -1};
     Language language = Language::English;
-    int column = 0;
+    fs::path recordings;
+    std::string recordFolder;
+    bool records = false;
 };
 
 fs::path pictureFile(const char* name) {
@@ -114,6 +119,7 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
     const auto record = [write](const std::string& name, bool passed, const std::string& detail) { write("event: " + name, passed, detail); };
     const auto add = [step](std::function<void()> act, int frames, std::function<bool()> until = nullptr, std::function<void()> check = nullptr) { step(std::move(act), frames, std::move(until), std::move(check)); };
     const auto both = [this, add, shot, state](const std::string& name) {
+        add([]() { ImGui::GetIO().AddMousePosEvent(ImGui::GetIO().DisplaySize.x - 4.0f, 4.0f); }, 3);
         shot(name);
         add([this]() { setLanguage(Language::German); }, 6);
         shot(name + "-de");
@@ -218,7 +224,7 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
             entries[0].column = 0;
             entries[1].deck = 1;
             entries[1].column = 0;
-            entries[1].logo = clipLibrary()[static_cast<size_t>(std::max(state->clips[3], 0))].name;
+            entries[1].logo = clipLibrary()[static_cast<size_t>(std::max(state->clips[2], 0))].name;
             entries[1].ownColors = true;
             entries[1].colorA = {0.9f, 0.2f, 0.6f};
             entries[1].colorB = {0.1f, 0.6f, 0.9f};
@@ -236,7 +242,7 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
     add([this]() {
         lineUpWindow_.selected = engine_.comp.lineup.entries[1].id;
         ImGui::SetWindowFocus("###lineUpWindow");
-    }, 30, nullptr, [this, record]() {
+    }, 400, [this]() { return !lineUpIssues(3).empty(); }, [this, record]() {
         const std::vector<LineUpIssue>& ready = lineUpIssues(1);
         const std::vector<LineUpIssue>& empty = lineUpIssues(3);
         const auto blocks = [](const std::vector<LineUpIssue>& issues) { return std::any_of(issues.begin(), issues.end(), [](const LineUpIssue& issue) { return lineUpIssueBlocks(issue.problem); }); };
@@ -263,8 +269,9 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
         record("Delete clears the cell of the prepared deck", engine_.comp.decks[1].layers[0].cells[1] < 0 && engine_.comp.layers[0].cells[1] >= 0, std::to_string(engine_.comp.decks[1].layers[0].cells[1]) + ", " + std::to_string(engine_.comp.layers[0].cells[1]));
     });
     press(ImGuiKey_Z, true, false);
-    add(nullptr, 3, nullptr, [this, state, record, air]() {
+    add(nullptr, 40, [this]() { return isColor(centreOf(engine_.preparedPicture()), kGrey); }, [this, state, record, air]() {
         record("undo brings it back and leaves the deck on air alone", engine_.comp.decks[1].layers[0].cells[1] == state->clips[3] && engine_.comp.activeDeck == 0 && engine_.preparedDeck() == 1 && isColor(air(), kRed), textOf(air()));
+        record("the clip that was chosen for the start is chosen again", isColor(centreOf(engine_.preparedPicture()), kGrey), textOf(centreOf(engine_.preparedPicture())));
     });
     both("event-prepare");
     add([this]() {
@@ -276,14 +283,48 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
     add(nullptr, 20, nullptr, [this, state, record]() {
         const Layer& layer = engine_.comp.layers[0];
         record("the DJ brings the own colors", std::fabs(layer.colorA[0] - 0.9f) < 0.01f && std::fabs(layer.colorB[2] - 0.9f) < 0.01f, std::to_string(layer.colorA[0]) + ", " + std::to_string(layer.colorB[2]));
-        record("the logo clip shows the logo of this DJ", engine_.lineUpClipShown(0) == state->clips[3], std::to_string(engine_.lineUpClipShown(0)));
+        record("the deck starts with the clip that was chosen", isColor(centreOf(engine_.outputTexture()), kGrey), textOf(centreOf(engine_.outputTexture())));
     });
     add([this]() {
+        engine_.comp.layers[2].setCell(6, clipIndexByName(kLineUpClipNames[0]));
+        engine_.trigger(2, 6);
+    }, 60, [air]() { return isColor(air(), kBlue); }, [this, state, record, air]() {
+        record("the clip with the logo shows the picture of this DJ", engine_.lineUpClipShown(0) == state->clips[2] && isColor(air(), kBlue), textOf(air()));
+    });
+    add([this]() {
+        engine_.comp.layers[3].setCell(6, clipIndexByName(textClipName(text::readyTexts().front().name)));
+        engine_.trigger(3, 6);
+    }, 60, [this]() { return engine_.layerLive(3); }, [this, record]() { record("the ready text clip draws the name of the DJ", engine_.layerLive(3), playingDjName()); });
+    add([]() { ImGui::GetIO().AddMousePosEvent(ImGui::GetIO().DisplaySize.x - 4.0f, 4.0f); }, 60);
+    shot("event-dj-name");
+    add([this]() {
+        for (const size_t layer : {size_t{2}, size_t{3}}) {
+            engine_.clearLayer(static_cast<int>(layer));
+            engine_.comp.layers[layer].setCell(6, -1);
+        }
         lineUpRun_.changedAt = -10.0;
         control_.fireTarget("dj/previous", 1.0f);
     }, 200, [this, playing]() { return playing() == "Warm-up Crew" && !engine_.transitioning(); }, [record, playing, air]() {
         record("the control target for the previous DJ goes back", playing() == "Warm-up Crew" && isColor(air(), kRed), playing() + ", " + textOf(air()));
     });
+
+    add([this]() {
+        LineUpEntry& next = engine_.comp.lineup.entries[1];
+        next.column = 5;
+        next.minutes = (static_cast<int>(localDaySeconds() / 60.0) + 5) % kMinutesPerDay;
+        lineUpWindow_.open = true;
+        lineUpWindow_.selected = 0;
+    }, 200, [this]() { return !lineUpIssues(1).empty(); }, [this, record]() {
+        const std::vector<LineUpIssue>& issues = lineUpIssues(1);
+        record("the next DJ with an empty start column is not ready", !issues.empty() && issues.front().problem == LineUpProblem::ColumnEmpty, issues.empty() ? std::string("no notes") : lineUpIssueText(issues.front()));
+    });
+    add([]() { place("###lineUpWindow", ImVec2(420.0f, 60.0f), ImVec2(620.0f, 700.0f)); }, 6);
+    both("event-not-ready");
+    add([this]() {
+        engine_.comp.lineup.entries[1].column = 0;
+        engine_.comp.lineup.entries[1].minutes = 22 * 60;
+        lineUpWindow_.open = false;
+    }, 40);
 
     press(ImGuiKey_F, true, true);
     add([this]() { engine_.trigger(0, 1); }, 200, [this]() { return isColor(centreOf(engine_.livePicture()), kGrey); }, [this, record, air]() {
@@ -357,7 +398,7 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
         settings_.eventMode = eventModeName(EventMode::Live);
         eventsOpen_ = true;
     }, 10);
-    add([]() { place("###eventWindow", ImVec2(420.0f, 60.0f), ImVec2(760.0f, 860.0f)); }, 6);
+    add([]() { place("###eventWindow", ImVec2(420.0f, 60.0f), ImVec2(760.0f, 820.0f)); }, 6);
     both("event-rules");
     add([this]() { coverRun_.signals.push_back({EventKind::InputLost, "Stream 1"}); }, 10, [this]() { return engine_.emergencyPicture(); }, [this, record]() {
         record("a simple rule reacts to a lost source, an unfinished rule does no harm", engine_.emergencyPicture() && events_.runner().plan().valid(), std::to_string(events_.runner().plan().errors.size()) + " errors");
@@ -370,14 +411,14 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
 
     add([this, state]() {
         const int minute = static_cast<int>(localDaySeconds() / 60.0);
-        engine_.comp.master.columnPlan[1] = static_cast<std::uint16_t>(minute + 1);
-        engine_.comp.layers[0].setCell(1, state->clips[2]);
+        engine_.comp.master.columnPlan[2] = static_cast<std::uint16_t>(minute + 1);
+        engine_.comp.layers[0].setCell(2, state->clips[2]);
         settings_.scheduleMode = "auto";
         scheduleRun_ = ScheduleRun{};
         scheduleRun_.planMode = "auto";
         scheduleOpen_ = true;
-    }, 200, [this, air]() { return engine_.comp.layers[0].activeColumn == 1 && isColor(air(), kBlue); }, [this, record, air]() {
-        record("a planned column starts by itself when this is switched on", engine_.comp.layers[0].activeColumn == 1 && isColor(air(), kBlue), textOf(air()));
+    }, 200, [this, air]() { return engine_.comp.layers[0].activeColumn == 2 && isColor(air(), kBlue); }, [this, record, air]() {
+        record("a planned column starts by itself when this is switched on", engine_.comp.layers[0].activeColumn == 2 && isColor(air(), kBlue), textOf(air()));
     });
     add([]() { place("###showScheduleWindow", ImVec2(420.0f, 60.0f), ImVec2(620.0f, 320.0f)); }, 6);
     both("event-schedule");
@@ -385,6 +426,42 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
         scheduleOpen_ = false;
         settings_.scheduleMode = "off";
     }, 4);
+
+    add([this, state]() {
+        std::error_code ec;
+        state->recordings = fs::temp_directory_path() / "nvj_event_recordings";
+        state->recordFolder = recordFolder_;
+        fs::remove_all(state->recordings, ec);
+        settings_.recordPerDj = true;
+        settings_.recordName = "{dj}";
+        settings_.recordProfile = recordProfileInfo(RecordProfile::MotionJpeg).id;
+        settings_.recordWidth = 320;
+        settings_.recordHeight = 180;
+        settings_.recordFps = 24;
+        settings_.recordAudio = false;
+        utf::copyTo(recordFolder_, utf::fromPath(state->recordings));
+        startRecordProbe();
+    }, 900, [this]() { return recordCapsKnown_; }, [this, state]() { state->records = recordCaps_.available(RecordProfile::MotionJpeg) && startRecording(); });
+    add(nullptr, 900, [this, state]() { return !state->records || recorder_.status().frames > 8; }, nullptr);
+    add([this]() {
+        lineUpRun_.changedAt = -10.0;
+        nextDj();
+    }, 900, [this, state, playing]() { return playing() != "DJ Nachtlicht" && (!state->records || (!recorder_.splitting() && recorder_.partsClosing() == 0 && recorder_.status().frames > 2)); }, [this, state, record, playing]() {
+        record("the next DJ gets an own recording file without a stop", playing() == "Süße Bässe b2b Ærø" && (!state->records || recorder_.recording()), state->records ? recorder_.status().path : std::string("no encoder here"));
+        stopRecording();
+    });
+    add(nullptr, 900, [this]() { return !recorder_.active(); }, [state, record]() {
+        std::error_code ec;
+        std::string sizes;
+        bool good = true;
+        for (const char* name : {"DJ Nachtlicht", "Süße Bässe b2b Ærø"}) {
+            const auto bytes = fs::file_size(state->recordings / utf::toPath(std::string(name) + "." + recordProfileInfo(RecordProfile::MotionJpeg).extension), ec);
+            good = good && !ec && bytes > 1000;
+            sizes += (ec ? ec.message() : std::to_string(bytes)) + " ";
+        }
+        record("both files carry the name of their DJ", good || !state->records, state->records ? sizes : std::string("no encoder here"));
+        fs::remove_all(state->recordings, ec);
+    });
 
     add([this, state]() {
         auto other = std::make_unique<Composition>();
@@ -398,17 +475,10 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
     });
     add(nullptr, 400, [this]() { return !engine_.pictureCovered(); }, [this, record, air]() {
         record("then its first clip comes with the transition", isColor(air(), kGreen) && !engine_.stillPicture(), textOf(air()));
-        record("the line-up of this evening goes on in the new show", engine_.comp.lineup.entries.size() == 4 && playingDjName() == "DJ Nachtlicht", playingDjName());
+        record("the line-up of this evening goes on in the new show", engine_.comp.lineup.entries.size() == 4 && playingDjName() == "Süße Bässe b2b Ærø", playingDjName());
     });
 
-    add([this]() { openSettings(SettingsOutput); }, 20);
-    add([]() {
-        for (ImGuiWindow* window : ImGui::GetCurrentContext()->Windows) {
-            if (window->WasActive && std::string(window->Name).find("settingsPage") != std::string::npos) {
-                ImGui::SetScrollY(window, window->ScrollMax.y);
-            }
-        }
-    }, 6);
+    add([this]() { openSettingsAt(SettingsHit{SettingsOutput, "Still picture and emergency picture", "Emergency picture"}); }, 40);
     both("event-settings");
 
     add([this, state]() {
@@ -416,6 +486,7 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
         lineUpWindow_ = LineUpWindow{};
         events_.setGraph(state->graph);
         settings_ = state->settings;
+        utf::copyTo(recordFolder_, state->recordFolder);
         engine_.setStillPicture(false);
         engine_.setEmergencyPicture(false);
         engine_.applyComposition(*state->comp);

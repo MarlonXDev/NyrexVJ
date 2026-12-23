@@ -30,6 +30,17 @@ bool shownOnAir(const Layer& layer, bool anySolo) {
     return !layer.bypass && (!anySolo || layer.solo) && layer.opacity > kVisible && layer.mix > kVisible && layer.activeColumn >= 0 && layer.activeColumn < kColumnCount;
 }
 
+void placeNextButton(const char* label, float left) {
+    const ImGuiStyle& style = ImGui::GetStyle();
+    const float width = ImGui::CalcTextSize(label).x + style.FramePadding.x * 2.0f;
+    const float right = ImGui::GetWindowPos().x + ImGui::GetContentRegionMax().x;
+    if (ImGui::GetItemRectMax().x + style.ItemSpacing.x + width <= right) {
+        ImGui::SameLine();
+    } else {
+        ImGui::SetCursorScreenPos(ImVec2(left, ImGui::GetCursorScreenPos().y));
+    }
+}
+
 float rawDecibels(const AudioFeatures& features, float autoGain) {
     return features.level * 55.0f - 60.0f - 20.0f * std::log10(std::max(autoGain, 0.001f));
 }
@@ -130,13 +141,14 @@ void App::serviceShowChange() {
 }
 
 void App::drawCoverButtons() {
-    ImGui::SameLine();
+    const float left = ImGui::GetItemRectMin().x;
+    placeNextButton(tr("Still picture"), left);
     bool still = engine_.stillPicture() && !engine_.holdingForNewShow();
     if (ui::toggleButton(trId("Still picture", "coverStill"), still)) {
         toggleStillPicture();
     }
     ImGui::SetItemTooltip("%s  %s", tr("Holds the picture on every way out: outputs, stream, Spout, NDI, webcam and SDI. You can rebuild the show unseen. The second click goes on with a short fade. The light strip keeps running."), shortcuts::format(shortcuts_.get(shortcuts::Action::StillPicture)).c_str());
-    ImGui::SameLine();
+    placeNextButton(tr("Emergency picture"), left);
     bool emergency = engine_.emergencyPicture();
     if (ui::toggleButton(trId("Emergency picture", "coverEmergency"), emergency)) {
         toggleEmergencyPicture();

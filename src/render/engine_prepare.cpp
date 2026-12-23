@@ -59,6 +59,12 @@ bool Engine::prepareDeck(int index) {
 }
 
 void Engine::endPreparing() {
+    if (prepared_.deck >= 0 && !deckView_.on()) {
+        std::array<Layer, kLayerCount>& layers = prepared_.deck == comp.activeDeck ? comp.layers : comp.decks[static_cast<size_t>(prepared_.deck)].layers;
+        for (Layer& layer : layers) {
+            layer.activeColumn = cellInColumn(layer, layer.activeColumn) >= 0 ? layer.activeColumn : -1;
+        }
+    }
     prepared_.deck = -1;
     prepared_.taking = false;
     prepared_.drawn = false;

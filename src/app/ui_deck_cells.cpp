@@ -122,7 +122,12 @@ bool App::clearSelection() {
     const std::vector<media::Cell> picked = cells.cells();
     const bool locked = std::any_of(picked.begin(), picked.end(), [this](const media::Cell& cell) { return cellHeld(engine_.comp.layers[static_cast<size_t>(cell.layer)], cell.column); });
     EditHistory::Transaction batch(history_, engine_.comp);
+    std::array<int, kLayerCount> chosen{};
+    std::transform(engine_.comp.layers.begin(), engine_.comp.layers.end(), chosen.begin(), [](const Layer& layer) { return layer.activeColumn; });
     const size_t cleared = media::clearCells(engine_.comp.layers, cells);
+    for (size_t l = 0; l < chosen.size() && engine_.viewingPreparedDeck(); ++l) {
+        engine_.comp.layers[l].activeColumn = chosen[l];
+    }
     toast(cleared > 0 ? std::to_string(cleared) + " " + tr("cells cleared") : std::string(locked ? tr("This cell is locked") : tr("The selected cells are empty")));
     return cleared > 0;
 }

@@ -6,7 +6,7 @@ This page is for people who read or change the code. How to use it is in the man
 
 `src/core/lineup.*` is the list of the evening: up to 48 entries with a number that never changes, a name, a time of day, a deck, a start column, a logo clip, a live source clip, two colours and a note. It is part of the composition (`Composition::lineup`), so a show, a preset, an autosave and undo carry it. `Composition::lineupNow` says who plays and since when. It is kept for 12 hours, so a restart in the middle of the evening goes on where it was and the next evening starts at the top.
 
-- **Text list.** `parseLineUpText` reads one name in each line with times in the ways people write them (`22:00 Name`, `Name (22:00 - 23:00)`, `10 pm: Name`, `22.30 Uhr Name`, bullets, numbers, bold marks and the time stamps of Discord). `takeLineUpText` adds to the list or replaces it; an entry with the same name keeps its deck, logo, colours and source.
+- **Text list.** `parseLineUpText` reads one name in each line with times in the ways people write them (`22:00 Name`, `Name (22:00 - 23:00)`, `10 pm: Name`, `22.30 Uhr Name`, bullets, numbers, bold marks and the time stamps of Discord). Links are left out. In a list with times, a line without one is a DJ only directly after the last time; a heading before the list, a description between two DJs and text after an empty line are left out and counted. `takeLineUpText` adds to the list or replaces it; an entry with the same name keeps its deck, logo, colours and source.
 - **Own file.** `<data>/lineups/<name>.nyxlineup` is JSON with `format` `nyrexvj-lineup` and `version` 1. It also holds the names of the decks, so a line-up finds its decks in another show.
 - **A change of DJ** (`src/app/lineup_service.cpp`, `startLineUpEntry`) only asks the engine for the deck or the column, with the quantising and the transition of the show. When the engine has done it, `finishLineUpStart` sets who plays, the text values, the logo, the colours and, when switched on, the next recording file. Nothing is set when the deck did not change after 45 seconds. A second press within one second is ignored.
 - **Colours** go to colour A and colour B of all layers one frame after the deck change. A layer whose colour was moved by hand in the meantime is left alone. On the same deck they fade for two seconds.
@@ -19,7 +19,8 @@ One deck can be edited while another one is on air. The engine always runs the d
 
 - a click on a clip or a column only chooses what will start (`activeColumn` of the prepared deck), it starts nothing,
 - the functions of the engine that would change the live picture return at once,
-- undo and redo only touch parts of the prepared deck (`EditHistory::undo(..., onlyDeck)`).
+- undo and redo only touch parts of the prepared deck (`EditHistory::undo(..., onlyDeck)`). A clip that was chosen for the start and cleared is chosen again when undo brings it back,
+- the row of the composition is hidden, because it belongs to the picture on air.
 
 The preview renders the prepared deck with an own feedback set into small targets of 480 pixels, at most 30 times a second, 8 times when the graphics card is over 85 percent of the frame, never during a transition and only while the preview asks for it. A clip that also plays on air is drawn with its running player and is not moved. Take on air is a normal deck change; the clips that were chosen start in it.
 

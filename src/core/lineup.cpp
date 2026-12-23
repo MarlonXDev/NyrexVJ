@@ -235,6 +235,19 @@ std::string nameFrom(std::string text) {
     return utf::cut(utf::repaired(single), kMaxLineUpName);
 }
 
+std::string withoutLinks(std::string line) {
+    for (const std::string_view scheme : {std::string_view("https://"), std::string_view("http://")}) {
+        size_t begin = line.find(scheme);
+        while (begin != std::string::npos) {
+            const size_t end = std::min(line.find_first_of(" \t\r<>()", begin), line.size());
+            const bool framed = begin > 0 && line[begin - 1] == '<' && end < line.size() && line[end] == '>';
+            line.erase(framed ? begin - 1 : begin, end - begin + (framed ? 2 : 0));
+            begin = line.find(scheme);
+        }
+    }
+    return line;
+}
+
 std::vector<std::string> linesOf(const std::string& text) {
     std::vector<std::string> lines;
     std::string line;
@@ -406,16 +419,16 @@ LineUpText parseLineUpText(const std::string& text) {
     struct Line {
         std::string name;
         int minutes = -1;
+        bool afterGap = false;
     };
     std::vector<Line> lines;
-    bool anyTime = false;
+    bool gap = false;
     for (const std::string& raw : linesOf(text)) {
-        std::string line = plainLine(raw);
+        std::string line = withoutLinks(plainLine(raw));
         Line parsed;
         FoundTime first;
         if (findTime(line, 0, first)) {
             parsed.minutes = first.minutes;
-            anyTime = true;
             FoundTime second;
             size_t end = first.end;
             if (findTime(line, first.end, second) && between(line, first.end, second.begin)) {
@@ -426,28 +439,35 @@ LineUpText parseLineUpText(const std::string& text) {
             line = line.substr(0, first.begin) + " " + line.substr(end);
         }
         parsed.name = nameFrom(line);
-        if (!parsed.name.empty() || parsed.minutes >= 0) {
-            lines.push_back(std::move(parsed));
-        }
-    }
-    LineUpText result;
-    int waiting = -1;
-    for (const Line& line : lines) {
-        if (line.name.empty()) {
-            waiting = line.minutes;
+        if (parsed.name.empty() && parsed.minutes < 0) {
+            gap = true;
             continue;
         }
-        int minutes = line.minutes;
-        if (minutes < 0 && waiting >= 0) {
-            minutes = waiting;
+        parsed.afterGap = std::exchange(gap, false);
+        lines.push_back(std::move(parsed));
+    }
+    const auto timed = [](const Line& line) { return line.minutes >= 0; };
+    const auto firstTimed = std::find_if(lines.begin(), lines.end(), timed);
+    const auto afterTimes = std::find_if(lines.rbegin(), lines.rend(), timed).base();
+    const bool anyTime = firstTimed != lines.end();
+    const bool describesDjs = anyTime && std::any_of(firstTimed, afterTimes, [](const Line& line) { return line.name.empty() || line.minutes < 0; });
+    const auto listEnd = std::find_if(afterTimes, lines.end(), [](const Line& line) { return line.afterGap; });
+    LineUpText result;
+    int waiting = -1;
+    for (auto it = lines.begin(); it != lines.end(); ++it) {
+        if (it->name.empty()) {
+            waiting = it->minutes;
+            continue;
         }
+        const int minutes = it->minutes < 0 ? waiting : it->minutes;
         waiting = -1;
-        if ((anyTime && minutes < 0) || result.entries.size() >= kMaxLineUpEntries) {
+        const bool withoutTime = !describesDjs && it >= afterTimes && it < listEnd;
+        if ((anyTime && minutes < 0 && !withoutTime) || result.entries.size() >= kMaxLineUpEntries) {
             ++result.skipped;
             continue;
         }
         LineUpEntry entry;
-        entry.name = line.name;
+        entry.name = it->name;
         entry.minutes = minutes;
         result.entries.push_back(std::move(entry));
     }

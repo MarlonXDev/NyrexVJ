@@ -1,0 +1,206 @@
+{
+ "version": 1,
+ "length": 60.0,
+ "loop": {
+  "enabled": false,
+  "start": 0,
+  "end": 0
+ },
+ "tracks": [
+  {
+   "name": "Background",
+   "kind": "clip",
+   "target": 1,
+   "color": [
+    0.3,
+    0.75,
+    0.62
+   ],
+   "blocks": [
+    {
+     "start": 0,
+     "length": 16,
+     "source": "Neon Garage 3D",
+     "label": "Neon Garage 3D",
+     "color": [
+      0.3,
+      0.75,
+      0.62
+     ]
+    },
+    {
+     "start": 16,
+     "length": 14,
+     "source": "Neon Rain City 3D",
+     "label": "Neon Rain City 3D",
+     "color": [
+      0.3,
+      0.75,
+      0.62
+     ]
+    },
+    {
+     "start": 30,
+     "length": 18,
+     "source": "Infinite Mirror Room 3D",
+     "label": "Infinite Mirror Room 3D",
+     "color": [
+      0.3,
+      0.75,
+      0.62
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Lasers",
+   "kind": "clip",
+   "target": 2,
+   "color": [
+    0.33,
+    0.52,
+    0.85
+   ],
+   "blocks": [
+    {
+     "start": 6,
+     "length": 12,
+     "source": "Laser Cathedral",
+     "label": "Laser Cathedral",
+     "color": [
+      0.33,
+      0.52,
+      0.85
+     ]
+    },
+    {
+     "start": 24,
+     "length": 10,
+     "source": "Plexus",
+     "label": "Plexus",
+     "color": [
+      0.33,
+      0.52,
+      0.85
+     ]
+    },
+    {
+     "start": 38,
+     "length": 14,
+     "source": "Orbit Rings 3D",
+     "label": "Orbit Rings 3D",
+     "color": [
+      0.33,
+      0.52,
+      0.85
+     ]
+    }
+   ]
+  },
+  {
+   "name": "Effects",
+   "kind": "effect",
+   "target": 0,
+   "color": [
+    0.8,
+    0.33,
+    0.55
+   ],
+   "blocks": [
+    {
+     "start": 10,
+     "length": 8,
+     "source": "Neon Bloom",
+     "label": "Neon Bloom",
+     "color": [
+      0.8,
+      0.33,
+      0.55
+     ],
+     "fadeIn": 2,
+     "fadeOut": 2
+    },
+    {
+     "start": 28,
+     "length": 6,
+     "source": "RGB Split",
+     "label": "RGB Split",
+     "color": [
+      0.8,
+      0.33,
+      0.55
+     ],
+     "fadeIn": 1,
+     "fadeOut": 1
+    },
+    {
+     "start": 44,
+     "length": 8,
+     "source": "Hologram",
+     "label": "Hologram",
+     "color": [
+      0.8,
+      0.33,
+      0.55
+     ],
+     "fadeIn": 2,
+     "fadeOut": 2
+    }
+   ]
+  }
+ ],
+ "lanes": [
+  {
+   "target": "master/level",
+   "muted": false,
+   "keys": [
+    {
+     "seconds": 0,
+     "value": 0,
+     "shape": "linear"
+    },
+    {
+     "seconds": 4,
+     "value": 1,
+     "shape": "smooth"
+    },
+    {
+     "seconds": 46,
+     "value": 1,
+     "shape": "hold"
+    },
+    {
+     "seconds": 56,
+     "value": 0,
+     "shape": "linear"
+    }
+   ]
+  },
+  {
+   "target": "layer/2/opacity",
+   "muted": false,
+   "keys": [
+    {
+     "seconds": 4,
+     "value": 0.1,
+     "shape": "smooth"
+    },
+    {
+     "seconds": 14,
+     "value": 0.9,
+     "shape": "smooth"
+    },
+    {
+     "seconds": 26,
+     "value": 0.3,
+     "shape": "smooth"
+    },
+    {
+     "seconds": 40,
+     "value": 1,
+     "shape": "linear"
+    }
+   ]
+  }
+ ]
+}

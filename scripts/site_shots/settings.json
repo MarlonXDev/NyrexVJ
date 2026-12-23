@@ -1,0 +1,10 @@
+{
+  "uiScale": 0.85,
+  "uiAutoScale": false,
+  "windowWidth": 1440,
+  "windowHeight": 900,
+  "showTimings": false,
+  "checkUpdates": false,
+  "design": 5,
+  "deckZoom": 1.3
+}

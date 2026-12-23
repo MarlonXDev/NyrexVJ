@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="et">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>NyrexVJ and VRChat - visuals, lights and avatars for your world</title>
+<meta name="description" content="How to bring NyrexVJ into a VRChat world: the picture as a video stream, lights through a VRSL strip or HNode, avatar parameters over OSC and DJs who play from another place.">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="dark">
+<meta name="theme-color" content="#1f1f1e">
+<link rel="icon" type="image/png" href="../assets/icon.png">
+<link rel="icon" href="../assets/favicon.ico" sizes="any">
+<link rel="apple-touch-icon" href="../assets/apple-touch-icon.png">
+<link rel="alternate" hreflang="en" href="../vrchat.html">
+<link rel="alternate" hreflang="de" href="../de/vrchat.html">
+<link rel="stylesheet" href="../assets/style.css">
+</head>
+<body>
+<a class="skip" href="#main">Mine sisu juurde</a>
+<header class="top">
+<div class="top-in">
+<a class="brand" href="index.html" aria-label="NyrexVJ"><img src="../assets/icon.png" alt="" width="34" height="34"><span>NyrexVJ</span></a>
+<details class="nav-m" name="top"><summary>Menüü</summary><ul><li><a href="features.html">Võimalused</a></li><li><a href="vrchat.html" aria-current="page">VRChat</a></li><li><a href="events.html">Üritustele</a></li><li><a href="compare.html">Võrdlus</a></li><li><a href="getting-started.html">Alustamine</a></li><li><a href="../manual/index.html">Juhend</a></li><li><a href="download.html">Allalaadimine</a></li></ul></details>
+<nav class="nav" aria-label="Navigeerimine">
+<a href="features.html">Võimalused</a>
+<a href="vrchat.html" aria-current="page">VRChat</a>
+<a href="events.html">Üritustele</a>
+<a href="compare.html">Võrdlus</a>
+<a href="getting-started.html">Alustamine</a>
+<a href="../manual/index.html">Juhend</a>
+<a href="download.html">Allalaadimine</a>
+<details class="langmenu" name="top"><summary lang="et">Eesti</summary><ul><li><a href="../vrchat.html" hreflang="en" lang="en">English</a></li><li><a href="../de/vrchat.html" hreflang="de" lang="de">Deutsch</a></li><li><a href="../es/vrchat.html" hreflang="es" lang="es">Español</a></li><li><a href="../fr/vrchat.html" hreflang="fr" lang="fr">Français</a></li><li><a href="../it/vrchat.html" hreflang="it" lang="it">Italiano</a></li><li><a href="../pt/vrchat.html" hreflang="pt" lang="pt">Português</a></li><li><a href="../nl/vrchat.html" hreflang="nl" lang="nl">Nederlands</a></li><li><a href="../ja/vrchat.html" hreflang="ja" lang="ja">日本語</a></li><li><a href="../pl/vrchat.html" hreflang="pl" lang="pl">Polski</a></li><li><a href="../ru/vrchat.html" hreflang="ru" lang="ru">Русский</a></li><li><a href="../tr/vrchat.html" hreflang="tr" lang="tr">Türkçe</a></li><li><a href="../sv/vrchat.html" hreflang="sv" lang="sv">Svenska</a></li><li><a href="../cs/vrchat.html" hreflang="cs" lang="cs">Čeština</a></li><li><a href="../da/vrchat.html" hreflang="da" lang="da">Dansk</a></li><li><a href="../ko/vrchat.html" hreflang="ko" lang="ko">한국어</a></li><li><a href="../zh/vrchat.html" hreflang="zh" lang="zh">简体中文</a></li><li><a href="../zh-tw/vrchat.html" hreflang="zh-tw" lang="zh-tw">繁體中文</a></li><li><a href="../uk/vrchat.html" hreflang="uk" lang="uk">Українська</a></li><li><a href="../el/vrchat.html" hreflang="el" lang="el">Ελληνικά</a></li><li><a href="../hu/vrchat.html" hreflang="hu" lang="hu">Magyar</a></li><li><a href="../ro/vrchat.html" hreflang="ro" lang="ro">Română</a></li><li><a href="../fi/vrchat.html" hreflang="fi" lang="fi">Suomi</a></li><li><a href="../nb/vrchat.html" hreflang="nb" lang="nb">Norsk bokmål</a></li><li><a href="../sk/vrchat.html" hreflang="sk" lang="sk">Slovenčina</a></li><li><a href="../sl/vrchat.html" hreflang="sl" lang="sl">Slovenščina</a></li><li><a href="../hr/vrchat.html" hreflang="hr" lang="hr">Hrvatski</a></li><li><a href="../sr/vrchat.html" hreflang="sr" lang="sr">Српски</a></li><li><a href="../bg/vrchat.html" hreflang="bg" lang="bg">Български</a></li><li><a href="../lt/vrchat.html" hreflang="lt" lang="lt">Lietuvių</a></li><li><a href="../lv/vrchat.html" hreflang="lv" lang="lv">Latviešu</a></li><li><a href="vrchat.html" hreflang="et" lang="et" aria-current="true">Eesti</a></li><li><a href="../ca/vrchat.html" hreflang="ca" lang="ca">Català</a></li><li><a href="../id/vrchat.html" hreflang="id" lang="id">Bahasa Indonesia</a></li><li><a href="../ms/vrchat.html" hreflang="ms" lang="ms">Bahasa Melayu</a></li><li><a href="../vi/vrchat.html" hreflang="vi" lang="vi">Tiếng Việt</a></li><li><a href="../fil/vrchat.html" hreflang="fil" lang="fil">Filipino</a></li><li><a href="../af/vrchat.html" hreflang="af" lang="af">Afrikaans</a></li><li><a href="../sw/vrchat.html" hreflang="sw" lang="sw">Kiswahili</a></li><li><a href="../is/vrchat.html" hreflang="is" lang="is">Íslenska</a></li></ul></details>
+</nav>
+</div>
+</header>
+<div class="langnote"><div class="wrap">Seda lehte ei ole veel eesti keelde tõlgitud. Seda näidatakse inglise keeles, olemas on ka versioon: <a href="../de/vrchat.html" hreflang="de" lang="de">Deutsch</a>.</div></div>
+<main lang="en" id="main">
+<div class="head">
+<div class="wrap">
+<h1>NyrexVJ and VRChat</h1>
+<p class="lead">NyrexVJ runs outside of VRChat. A world sees it through two things that VRChat already offers: a video player and, for your own avatar, OSC. This page shows what goes where and what you need for it.</p>
+</div>
+</div>
+<div class="wrap">
+<div class="guide">
+<nav class="side" aria-label="On this page"><ul><li><a href="#stream">The picture</a></li><li><a href="#screens">Several screens</a></li><li><a href="#light">The light</a></li><li><a href="#avatar">Your avatar</a></li><li><a href="#remote">DJs from elsewhere</a></li><li><a href="#same-pc">One PC for everything</a></li><li><a href="#limits">What does not work</a></li></ul></nav>
+<div>
+<section class="group" id="stream">
+<h2>The picture in the world</h2>
+<p class="lead">A video player in the world plays a link to a stream. NyrexVJ delivers the picture for that stream in one of two ways.</p>
+<div class="pair">
+<div><h3>Through OBS</h3><p>NyrexVJ hands its picture to OBS over Spout, on macOS over Syphon. OBS adds the sound of the DJ and sends both to the streaming server that your world plays from. This is the way to choose when the stream needs sound. <a href="../manual/outputs.html#obs">Send the picture to OBS</a></p></div>
+<div><h3>Straight to a server</h3><p>The network output publishes the picture to an RTSP server such as MediaMTX, or sends it over SRT. It needs no OBS, reconnects by itself and carries the picture only, without sound. <a href="../manual/live-sources.html#network-output">Network output</a></p></div>
+</div>
+<div class="note"><strong class="note-label">Which links a world accepts</strong><p>That depends on the video player of the world and on VRChat, not on NyrexVJ. Addresses that VRChat does not know only play for people who allow untrusted URLs in their VRChat settings. Test the link in the world, with a second account or a friend, before the event.</p></div>
+</section>
+<section class="group" id="screens">
+<h2>One stream, several screens</h2>
+<p class="lead">A world has one stream, but it can cut the picture into pieces and put each one on a different screen.</p>
+<p>Lay out the picture so that each screen has its own area. Slices show a part of the composition, one layer or one group, and they can be moved, turned and masked. An output with this layout can be a virtual screen without a window, sent over NDI, Spout or OMT. <a href="../manual/outputs.html#slices">Slices and picture area</a></p>
+<p>The network output always sends the main picture without slices. For a stream with this layout go through OBS. A recording can take an output with its layout.</p>
+</section>
+<section class="group" id="light">
+<h2>The light in the world</h2>
+<p class="lead">Worlds with VRSL read their lights from the video. NyrexVJ can write them into its picture.</p>
+<figure><img src="../assets/pictures/output/vrsl-strip.webp" width="1280" height="720" loading="lazy" alt="The output picture with a strip of 120 by 13 grey blocks along the top edge"><figcaption>A picture with the strip at the top edge. Each block is one DMX channel, black is 0 and white is 255.</figcaption></figure>
+<div class="pair">
+<div><h3>The strip in the picture</h3><p>120 by 13 grey blocks at the top or bottom edge, 16 pixels each at 1920 x 1080. Choose the layout with 40 columns per universe, it holds three universes. Leave the edge free in your visuals and give the stream enough bitrate, because hard compression changes the grey values. <a href="../manual/stage.html#strip">The strip in the video</a></p></div>
+<div><h3>Through HNode</h3><p>NyrexVJ sends Art-Net or sACN to HNode or a lighting program, on the same PC or in the network. That program then writes the light into the video. <a href="../manual/stage.html#artnet">Art-Net</a></p></div>
+<div><h3>What moves a channel</h3><p>A fixed value, bass, mid, high, level, kick, an LFO, a macro, the beat or the bar. A macro on a MIDI knob can dim the lights and the picture together. <a href="../manual/stage.html#channels">Channels</a></p></div>
+<div><h3>Checking it</h3><p>The VRChat stage toolkit shows where each channel lands in the strip, lists channels that are set twice and sends test patterns for one channel, a ramp or a chase. <a href="../manual/stage.html#vrchat-toolkit">VRChat stage toolkit</a></p></div>
+</div>
+</section>
+<section class="group" id="avatar">
+<h2>Your avatar moves with the music</h2>
+<p class="lead">Up to 32 values go to VRChat over OSC as avatar parameters: float, int or bool.</p>
+<ol class="steps">
+<li><h3>Switch OSC on in VRChat</h3><p>In the action menu under Options, OSC, Enabled.</p></li>
+<li><h3>Add the parameter in NyrexVJ</h3><p>Settings, Stage, VRChat parameters: type the name as it is in the avatar and pick what drives it, for example Kick.</p></li>
+<li><h3>Tick Send to VRChat</h3><p>The address 127.0.0.1 and port 9000 are right when both programs run on one PC. <a href="../manual/stage.html#vrchat-details">VRChat in detail</a></p></li>
+</ol>
+<p>Only your own avatar receives these values. Other people see what VRChat syncs from it.</p>
+</section>
+<section class="group" id="remote">
+<h2>DJs who play from another place</h2>
+<p class="lead">In VRChat the DJ is rarely in the same room as the VJ. Links between DJ players and the VJ only work inside one local network, so the music has to come another way.</p>
+<div class="pair">
+<div><h3>Follow the sound</h3><p>Play the stream of the DJ on your PC and choose system audio as the source. NyrexVJ then follows the bass, the kick and the tempo of what you hear. <a href="../manual/audio.html#sources">Choosing a source</a></p></div>
+<div><h3>Show the DJ</h3><p>Four clips take an RTSP, SRT or UDP stream, for example the camera or the logo loop of the DJ. They bring the picture, not the sound. <a href="../manual/live-sources.html#network-streams">Network streams</a></p></div>
+<div><h3>Line up the beat</h3><p>A latency from minus 500 to plus 500 milliseconds moves the beat clock when the picture is early or late against the sound. <a href="../manual/sync.html#sync-clock">One beat clock</a></p></div>
+<div><h3>Start by track title</h3><p>If a tool writes the current track into a text file or sends it over OSC, a song of the DJ show can start by itself. <a href="../manual/show-tools.html#dj-titles">Songs by track title</a></p></div>
+</div>
+</section>
+<section class="group" id="same-pc">
+<h2>VRChat, OBS and NyrexVJ on one PC</h2>
+<p class="lead">All three want the graphics card. These settings leave room for the other two.</p>
+<figure><img src="../assets/pictures/en/performance.webp" width="1000" height="680" loading="lazy" alt="The Performance page of the settings with the frame rate limit, the frame budget and the layer resolution"></figure>
+<ul class="points after">
+<li>Set a frame rate limit. A stream with 30 or 60 frames per second gains nothing from more.</li>
+<li>Set Layer resolution to Balanced or Automatic. Layers are then drawn smaller and the output keeps its size.</li>
+<li>Give the graphics memory a budget. Clips that do not play are released first, a clip that plays never.</li>
+<li>Use HAP videos. The program can convert yours.</li>
+<li>Layers faded to zero are not drawn, so hidden layers cost almost nothing.</li>
+</ul>
+<p><a href="../manual/performance.html">The chapter on performance</a></p>
+</section>
+<section class="group" id="limits">
+<h2>What does not work</h2>
+<ul class="points">
+<li>NyrexVJ cannot send OSC to a world, only to your own avatar. Worlds do not receive OSC.</li>
+<li>The delay of the stream comes from the server and the video player of the world. NyrexVJ cannot shorten it.</li>
+<li>The strip carries grey blocks. The RGB mode and the vertical layout of VRSL are not built.</li>
+<li>The strip, Art-Net and OSC were tested with programs that stand in for the real ones. The project has no recorded test inside a VRChat world, so check your setup with the test patterns first. <a href="events.html#tested">What has been tested</a></li>
+</ul>
+</section>
+</div>
+</div>
+</div>
+</main>
+<footer class="footer">
+<div class="wrap">
+<div class="fcols">
+<div><p class="fh">Tarkvara</p><ul><li><a href="index.html">Ülevaade</a></li><li><a href="features.html">Võimalused</a></li><li><a href="vrchat.html">VRChat</a></li><li><a href="events.html">Üritustele</a></li><li><a href="compare.html">Võrdlus</a></li><li><a href="download.html">Allalaadimine</a></li><li><a href="plugins.html">Ametlikud pistikprogrammid</a></li></ul></div>
+<div><p class="fh">Õpi</p><ul><li><a href="getting-started.html">Alustamine</a></li><li><a href="../manual/index.html">Juhend</a></li><li><a href="../manual/recipes.html">Samm-sammult</a></li><li><a href="../manual/shortcuts.html">Klaviatuur ja hiir</a></li><li><a href="../manual/troubleshooting.html">Veaotsing</a></li><li><a href="faq.html">Küsimused ja vastused</a></li></ul></div>
+<div><p class="fh">Projekt</p><ul><li><a href="../changelog.html">Muudatuste logi</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ" target="_blank" rel="noopener noreferrer">GitHub</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/releases" target="_blank" rel="noopener noreferrer">Väljalasked</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/issues" target="_blank" rel="noopener noreferrer">Issued</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/docs/ROADMAP.md" target="_blank" rel="noopener noreferrer">Teekaart</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/CONTRIBUTING.md" target="_blank" rel="noopener noreferrer">Kaastöö</a></li></ul></div>
+<div><p class="fh">Teave</p><ul><li><a href="docs.html">Kõik dokumendid</a></li><li><a href="privacy.html">Privaatsus</a></li><li><a href="https://github.com/MarlonXDev/NyrexVJ/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">MIT-litsents</a></li></ul></div>
+</div>
+<p class="fine">NyrexVJ on sõltumatu avatud lähtekoodiga projekt. See pole Resolume'iga seotud ega Resolume'i poolt heaks kiidetud ega sponsoreeritud. Resolume, Arena ja Avenue on nende vastava omaniku nimed.</p>
+</div>
+</footer>
+</body>
+</html>

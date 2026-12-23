@@ -7,7 +7,13 @@ on:
     paths:
       - "site/**"
       - "docs/manual/**"
+      - "docs/EFFECT_CATALOG.md"
+      - "README.md"
+      - "CHANGELOG.md"
+      - "CHANGELOG.de.md"
       - "scripts/build_manual_site.py"
+      - "scripts/site_*.py"
+      - "scripts/site_translations/**"
       - ".github/workflows/pages.yml"
   workflow_dispatch:
 
@@ -25,6 +31,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
+      - name: Write the changelog pages
+        run: python3 scripts/build_manual_site.py
       - name: Check the website
         run: python3 scripts/build_manual_site.py --check
       - uses: actions/configure-pages@v6

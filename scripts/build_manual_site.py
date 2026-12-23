@@ -10,6 +10,9 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
+import site_changelog
+import site_checks
+import site_facts
 import site_languages
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -126,37 +129,50 @@ TEXT = {
 
 CHROME = {
     "en": {
-        "nav": [("index", "Overview"), ("manual", "Manual"), ("download", "Download"), ("plugins", "Plugins"), ("docs", "Docs")],
-        "changelog": "Changelog",
-        "github": "GitHub",
+        "nav": [
+            ("features", "Features"),
+            ("vrchat", "VRChat"),
+            ("events", "For events"),
+            ("compare", "Compare"),
+            ("getting-started", "Getting started"),
+            ("manual", "Manual"),
+            ("download", "Download"),
+        ],
+        "menu": "Menu",
         "switch": "Deutsch",
         "nav_label": "Navigation",
         "cols": [
-            ("Software", [("index", "Overview"), ("download", "Download"), ("plugins", "Official plugins"), ("changelog", "Changelog"), ("releases", "Releases")]),
-            ("Learn", [("manual", "Manual"), ("manual/first-show.html", "Your first show"), ("manual/troubleshooting.html", "Troubleshooting"), ("manual/shortcuts.html", "Keyboard and mouse")]),
-            ("Project", [("github", "GitHub"), ("issues", "Issues"), ("roadmap", "Roadmap"), ("contributing", "Contributing")]),
-            ("About", [("privacy", "Privacy"), ("license", "MIT licence"), ("docs", "All documents")]),
+            ("Software", [("index", "Overview"), ("features", "Features"), ("vrchat", "VRChat"), ("events", "For events"), ("compare", "Compare"), ("download", "Download"), ("plugins", "Official plugins")]),
+            ("Learn", [("getting-started", "Getting started"), ("manual", "Manual"), ("manual/recipes.html", "Step by step"), ("manual/shortcuts.html", "Keyboard and mouse"), ("manual/troubleshooting.html", "Troubleshooting"), ("faq", "Questions and answers")]),
+            ("Project", [("changelog", "Changelog"), ("github", "GitHub"), ("releases", "Releases"), ("issues", "Issues"), ("roadmap", "Roadmap"), ("contributing", "Contributing")]),
+            ("About", [("docs", "All documents"), ("privacy", "Privacy"), ("license", "MIT licence")]),
         ],
         "fine": "NyrexVJ is an independent open source project. It is not affiliated with, endorsed by or sponsored by Resolume. Resolume, Arena and Avenue are names of their respective owner.",
     },
     "de": {
-        "nav": [("index", "Überblick"), ("manual", "Handbuch"), ("download", "Download"), ("plugins", "Plugins"), ("docs", "Doku")],
-        "changelog": "Änderungen",
-        "github": "GitHub",
+        "nav": [
+            ("features", "Funktionen"),
+            ("vrchat", "VRChat"),
+            ("events", "Für Events"),
+            ("compare", "Vergleich"),
+            ("getting-started", "Erste Schritte"),
+            ("manual", "Handbuch"),
+            ("download", "Download"),
+        ],
+        "menu": "Menü",
         "switch": "English",
         "nav_label": "Navigation",
         "cols": [
-            ("Software", [("index", "Überblick"), ("download", "Download"), ("plugins", "Offizielle Plugins"), ("changelog", "Änderungen"), ("releases", "Releases")]),
-            ("Lernen", [("manual", "Handbuch"), ("manual/first-show.html", "Deine erste Show"), ("manual/troubleshooting.html", "Fehlersuche"), ("manual/shortcuts.html", "Tastatur und Maus")]),
-            ("Projekt", [("github", "GitHub"), ("issues", "Issues"), ("roadmap", "Roadmap"), ("contributing", "Mitmachen")]),
-            ("Über", [("privacy", "Datenschutz"), ("license", "MIT-Lizenz"), ("docs", "Alle Dokumente")]),
+            ("Software", [("index", "Überblick"), ("features", "Funktionen"), ("vrchat", "VRChat"), ("events", "Für Events"), ("compare", "Vergleich"), ("download", "Download"), ("plugins", "Offizielle Plugins")]),
+            ("Lernen", [("getting-started", "Erste Schritte"), ("manual", "Handbuch"), ("manual/recipes.html", "Schritt für Schritt"), ("manual/shortcuts.html", "Tastatur und Maus"), ("manual/troubleshooting.html", "Fehlersuche"), ("faq", "Fragen und Antworten")]),
+            ("Projekt", [("changelog", "Änderungen"), ("github", "GitHub"), ("releases", "Releases"), ("issues", "Issues"), ("roadmap", "Roadmap"), ("contributing", "Mitmachen")]),
+            ("Über", [("docs", "Alle Dokumente"), ("privacy", "Datenschutz"), ("license", "MIT-Lizenz")]),
         ],
         "fine": "NyrexVJ ist ein unabhängiges Open-Source-Projekt. Es steht in keiner Verbindung zu Resolume und wird von Resolume weder unterstützt noch gefördert. Resolume, Arena und Avenue sind Namen ihres jeweiligen Inhabers.",
     },
 }
 
 EXTERNAL = {
-    "changelog": BLOB + "CHANGELOG.md",
     "releases": GITHUB + "/releases",
     "github": GITHUB,
     "issues": GITHUB + "/issues",
@@ -724,7 +740,7 @@ def head_html(lang, title, desc, from_file, alternate):
         f'<meta name="description" content="{html.escape(desc)}">',
         '<meta name="referrer" content="no-referrer">',
         '<meta name="color-scheme" content="dark">',
-        '<meta name="theme-color" content="#111214">',
+        '<meta name="theme-color" content="#1f1f1e">',
         f'<link rel="icon" type="image/png" href="{prefix}icon.png">',
         f'<link rel="icon" href="{prefix}favicon.ico" sizes="any">',
         f'<link rel="apple-touch-icon" href="{prefix}apple-touch-icon.png">',
@@ -738,36 +754,35 @@ def head_html(lang, title, desc, from_file, alternate):
 
 def page_path(lang, key):
     base = "" if lang == "en" else "de/"
-    if key == "index":
-        return base + "index.html"
     if key == "manual":
         return base + ("manual/index.html" if lang == "en" else "handbuch/index.html")
-    if key in ("download", "docs", "privacy", "plugins"):
+    if key in site_languages.PAGES or key == "changelog":
         return base + key + ".html"
     raise KeyError(key)
 
 
 def chrome_header(lang, current_file, active, menu=None):
     c = CHROME[lang]
-    items = []
+    links = []
     for key, label in c["nav"]:
         href = rel_url(current_file, page_path(lang, key))
         mark = ' aria-current="page"' if key == active else ""
-        items.append(f'<a href="{href}"{mark}>{label}</a>')
-    items.append(f'<a href="{EXTERNAL["changelog"]}" target="_blank" rel="noopener noreferrer">{c["changelog"]}</a>')
-    items.append(f'<a href="{EXTERNAL["github"]}" target="_blank" rel="noopener noreferrer">{c["github"]}</a>')
+        links.append(f'<a href="{href}"{mark}>{label}</a>')
     other = "de" if lang == "en" else "en"
-    if menu is not None:
-        items.append(menu)
-    else:
+    if menu is None:
         switch = current_switch(lang, current_file)
-        items.append(f'<a class="lang" href="{rel_url(current_file, switch)}" hreflang="{other}" lang="{other}">{c["switch"]}</a>')
+        menu = f'<a class="lang" href="{rel_url(current_file, switch)}" hreflang="{other}" lang="{other}">{c["switch"]}</a>'
+        phone_menu = f'<li>{menu.replace(" class=" + chr(34) + "lang" + chr(34), "")}</li>'
+    else:
+        phone_menu = ""
     home = rel_url(current_file, page_path(lang, "index"))
     icon = rel_url(current_file, "assets/icon.png")
+    phone = "".join(f"<li>{link}</li>" for link in links) + phone_menu
     return (
         '<header class="top">\n<div class="top-in">\n'
         f'<a class="brand" href="{home}" aria-label="NyrexVJ"><img src="{icon}" alt="" width="34" height="34"><span>NyrexVJ</span></a>\n'
-        f'<nav class="nav" aria-label="{c["nav_label"]}">\n' + "\n".join(items) + "\n</nav>\n</div>\n</header>"
+        f'<details class="nav-m" name="top"><summary>{c["menu"]}</summary><ul>{phone}</ul></details>\n'
+        f'<nav class="nav" aria-label="{c["nav_label"]}">\n' + "\n".join(links + [menu]) + "\n</nav>\n</div>\n</header>"
     )
 
 
@@ -796,7 +811,7 @@ def chrome_footer(lang, current_file):
                 lis.append(f'<li><a href="{rel_url(current_file, target)}">{label}</a></li>')
             else:
                 lis.append(f'<li><a href="{rel_url(current_file, page_path(lang, key))}">{label}</a></li>')
-        cols.append(f"<div><h4>{title}</h4><ul>" + "".join(lis) + "</ul></div>")
+        cols.append(f'<div><p class="fh">{title}</p><ul>' + "".join(lis) + "</ul></div>")
     return '<footer class="footer">\n<div class="wrap">\n<div class="fcols">\n' + "\n".join(cols) + f'\n</div>\n<p class="fine">{c["fine"]}</p>\n</div>\n</footer>'
 
 
@@ -817,7 +832,7 @@ def toc_html(ctx, current_file, chapter, mode):
     t = ctx.text
     out = []
     for part, ids in PARTS:
-        out.append(f"<h4>{html.escape(t['parts'][part])}</h4><ul>")
+        out.append(f'<p class="toc-h">{html.escape(t["parts"][part])}</p><ul>')
         for ident in ids:
             item = ctx.ids[ident]
             if mode == "all":
@@ -1039,23 +1054,24 @@ def generate(problems):
 
 HEADER_RE = re.compile(r'<header class="top">.*?</header>', re.S)
 FOOTER_RE = re.compile(r'<footer class="footer">.*?</footer>', re.S)
-HAND_PAGES = {
-    "index.html": ("en", "index"),
-    "download.html": ("en", "download"),
-    "docs.html": ("en", "docs"),
-    "privacy.html": ("en", "privacy"),
-    "plugins.html": ("en", "plugins"),
-    "de/index.html": ("de", "index"),
-    "de/download.html": ("de", "download"),
-    "de/docs.html": ("de", "docs"),
-    "de/privacy.html": ("de", "privacy"),
-    "de/plugins.html": ("de", "plugins"),
-}
+HAND_PAGES = {site_languages.page_file(lang, key): (lang, key) for lang in site_languages.HAND_WRITTEN for key in site_languages.PAGES}
 
 
-def hand_pages(problems):
-    files = {}
-    bases = {}
+class Site:
+    def __init__(self):
+        self.files = {}
+        self.bases = {}
+        self.missing = {}
+
+
+def translated_codes(key, base, tables):
+    codes = [code for code, table in tables.items() if key not in site_languages.ENGLISH_ALLOWED or site_languages.is_translated(base, table)]
+    return tuple(site_languages.HAND_WRITTEN) + tuple(codes)
+
+
+def hand_pages(problems, facts):
+    site = Site()
+    texts = {}
     for name, (lang, key) in HAND_PAGES.items():
         path = SITE / name
         if not path.is_file():
@@ -1065,22 +1081,46 @@ def hand_pages(problems):
         if not HEADER_RE.search(text) or not FOOTER_RE.search(text):
             problems.add(f"{name}: header or footer block not found")
             continue
+        texts[name] = text
+        if lang == "en":
+            base = HEADER_RE.sub(lambda m: chrome_header(lang, name, key, site_languages.MENU_MARK), site_facts.blank(text), count=1)
+            site.bases[key] = FOOTER_RE.sub(lambda m: chrome_footer(lang, name), base, count=1)
+    if len(site.bases) != len(site_languages.PAGES):
+        return site
+    tables = {code: site_languages.load_table(code, problems) for code in site_languages.TRANSLATED}
+    codes = {key: translated_codes(key, base, tables) for key, base in site.bases.items()}
+    for name, text in texts.items():
+        lang, key = HAND_PAGES[name]
         menu = site_languages.menu_html(lang, name, key)
         shown = HEADER_RE.sub(lambda m: chrome_header(lang, name, key, menu), text, count=1)
         shown = FOOTER_RE.sub(lambda m: chrome_footer(lang, name), shown, count=1)
-        files[name] = site_languages.set_alternates(shown, lang, name, key)
-        if lang == "en":
-            base = HEADER_RE.sub(lambda m: chrome_header(lang, name, key, site_languages.MENU_MARK), text, count=1)
-            bases[key] = FOOTER_RE.sub(lambda m: chrome_footer(lang, name), base, count=1)
-    if len(bases) == len(site_languages.PAGES):
-        for code in site_languages.TRANSLATED:
-            table = site_languages.load_table(code, problems)
-            used = set()
-            for key in site_languages.PAGES:
-                files[site_languages.page_file(code, key)] = site_languages.translate_page(bases[key], code, key, table, problems)
-            for english in site_languages.unused_entries(code, table, list(bases.values())):
-                problems.add(f"scripts/site_translations/{code}.json: entry no page uses: {english[:60]!r}")
-    return files, bases
+        shown = site_languages.set_alternates(shown, lang, name, key, codes[key])
+        site.files[name] = site_facts.fill(shown, facts, name, problems)
+    for code, table in tables.items():
+        for key, base in site.bases.items():
+            name = site_languages.page_file(code, key)
+            page = site_languages.translate_page(base, code, key, table, problems, codes[key])
+            site.files[name] = site_facts.fill(page, facts, name, problems)
+        site.missing[code] = [text for base in site.bases.values() for text in site_languages.missing_segments(base, table)]
+        site.missing[code] = list(dict.fromkeys(site.missing[code]))
+        for english in site_languages.unused_entries(code, table, list(site.bases.values())):
+            problems.add(f"scripts/site_translations/{code}.json: entry no page uses: {english[:60]!r}")
+    return site
+
+
+def changelog_pages():
+    files = {}
+    for lang in site_languages.HAND_WRITTEN:
+        name = site_languages.page_file(lang, "changelog")
+        menu = site_languages.menu_html(lang, name, "changelog", site_languages.HAND_WRITTEN)
+        other = site_languages.page_file("de" if lang == "en" else "en", "changelog")
+
+        def head(lang, title, desc, from_file):
+            return head_html(lang, title, desc, from_file, other)
+
+        full = BLOB + site_changelog.SOURCES[lang]
+        files[name] = site_changelog.page(lang, name, head, chrome_header(lang, name, "changelog", menu), chrome_footer(lang, name), full)
+    return files
 
 
 ID_RE = re.compile(r'\sid="([^"]+)"')
@@ -1160,20 +1200,75 @@ def golden_check(problems):
         problems.add("the Python parser and tests/data/manual_fixture.outline.txt disagree")
 
 
+def resolve(name, target):
+    return posixpath.normpath(posixpath.join(posixpath.dirname(name), target))
+
+
+def check_design_rules(pages, problems):
+    titles = {}
+    for name, text in sorted(pages.items()):
+        language = name.split("/", 1)[0] if "/" in name else "en"
+        site_checks.check_page(name, text, language, titles.setdefault(language, {}), problems)
+        site_checks.check_images(name, text, SITE, resolve, webp_size, problems)
+    for name in pages:
+        if "/" not in name and name in HAND_PAGES:
+            site_checks.check_same_structure(name, pages[name], pages.get("de/" + name, ""), problems)
+
+
+def write_missing(site, code, target):
+    if code not in site.missing:
+        print(f"'{code}' is not a translated language")
+        return 1
+    Path(target).write_text(json.dumps({text: "" for text in site.missing[code]}, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"{len(site.missing[code])} texts, {site_languages.word_total(site.missing[code])} words written to {target}")
+    return 0
+
+
+def print_status(site):
+    for code, missing in site.missing.items():
+        open_pages = [key for key, base in site.bases.items() if any(text in missing for text in site_languages.segments_of([base]))]
+        state = f"{len(missing)} texts, {site_languages.word_total(missing)} words missing: {', '.join(open_pages)}" if missing else "complete"
+        print(f"{code:6} {state}")
+    every = site_languages.segments_of(list(site.bases.values()))
+    print(f"all pages together: {len(every)} texts, {site_languages.word_total(every)} English words")
+    return 0
+
+
+def prune_translations(site, problems):
+    for code in site_languages.TRANSLATED:
+        table = site_languages.load_table(code, problems)
+        unused = set(site_languages.unused_entries(code, table, list(site.bases.values())))
+        if unused:
+            site_languages.write_table(code, {english: text for english, text in table.items() if english not in unused})
+            print(f"{code}: {len(unused)} entries removed")
+    return 0
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--check", action="store_true")
     parser.add_argument("--segments")
+    parser.add_argument("--missing", nargs=2, metavar=("CODE", "FILE"))
+    parser.add_argument("--status", action="store_true")
+    parser.add_argument("--prune", action="store_true")
     args = parser.parse_args()
     problems = Problems()
     golden_check(problems)
     generated, images, manuals = generate(problems)
     pages = dict(generated)
-    hand, bases = hand_pages(problems)
-    pages.update(hand)
+    site = hand_pages(problems, site_facts.load(problems, len(manuals["en"])))
+    pages.update(site.files)
+    changelog = changelog_pages()
+    pages.update(changelog)
     if args.segments:
-        Path(args.segments).write_text(json.dumps(site_languages.segments_of(list(bases.values())), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
+        Path(args.segments).write_text(json.dumps(site_languages.segments_of(list(site.bases.values())), ensure_ascii=False, indent=0) + "\n", encoding="utf-8")
         return 0
+    if args.missing:
+        return write_missing(site, *args.missing)
+    if args.status:
+        return print_status(site)
+    if args.prune:
+        return prune_translations(site, problems)
     manual_dirs = [TEXT["en"]["dir"] + "/", TEXT["de"]["dir"] + "/"]
     existing = {p.relative_to(SITE).as_posix() for d in manual_dirs for p in (SITE / d).glob("*.html")} if all((SITE / d).is_dir() for d in manual_dirs) else set()
     stale = sorted(existing - set(generated))
@@ -1184,7 +1279,10 @@ def main():
             changed.append(name)
     if args.check:
         for name in changed:
-            problems.add(f"{name}: is not up to date, run python3 scripts/build_manual_site.py")
+            if name in changelog:
+                print(f"NOTE: {name} is older than the changelog. The publication writes it again.")
+            else:
+                problems.add(f"{name}: is not up to date, run python3 scripts/build_manual_site.py")
         for name in stale:
             problems.add(f"{name}: is not generated any more, delete it")
     else:
@@ -1197,16 +1295,9 @@ def main():
     known = collect_known(pages)
     for name, text in sorted(pages.items()):
         lint_page(name, text, known, problems)
-    used = set()
-    for text in pages.values():
-        used.update(re.findall(r"assets/manual/[a-z]{2}/[a-z0-9-]+\.webp", text))
-    shot_dir = SITE / "assets" / "manual"
-    if shot_dir.is_dir():
-        for path in sorted(shot_dir.rglob("*")):
-            if path.is_file():
-                rel = path.relative_to(SITE).as_posix()
-                if rel not in used:
-                    problems.add(f"{rel}: picture is not used by any page")
+    check_design_rules({**site.files, **changelog}, problems)
+    site_checks.check_unused_pictures(SITE, pages, problems)
+    site_checks.check_documents(ROOT, pages, problems)
     total_words = {lang: sum(word_count(c) for c in manuals[lang]) for lang in manuals}
     if problems:
         for problem in problems:

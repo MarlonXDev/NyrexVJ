@@ -106,15 +106,6 @@ README_SHOTS = [
     ("screenshot-nodes", "nodes", WIN),
 ]
 
-CARDS = [
-    ("card-clips", "main", (0, 20, 800, 450)),
-    ("card-creator", "creator", (150, 70, 1300, 731)),
-    ("card-nodes", "nodes", (180, 70, 1240, 690)),
-    ("card-audio", "audio", (1000, 437, 600, 443)),
-    ("card-output", "set3", (358, 158, 874, 492)),
-    ("card-timeline", "timeline", (208, 278, 996, 560)),
-]
-
 
 def move_pointer_away(display):
     try:
@@ -224,7 +215,7 @@ def main():
         work = Path(tmp)
         for lang in args.langs:
             shots = {}
-            for name, key, crop in (README_SHOTS if args.readme else FIGURES + CARDS):
+            for name, key, crop in (README_SHOTS if args.readme else FIGURES):
                 if wanted_names and name not in wanted_names:
                     continue
                 if key not in shots:
@@ -238,10 +229,7 @@ def main():
                     save_png(image, DOCS / f"{name}{suffix}.png")
                     print(f"docs/{name}{suffix}.png")
                     continue
-                if name.startswith("card-"):
-                    save(image, OUT / lang / f"{name}.webp", size=(640, 360), quality=78)
-                else:
-                    save(image, OUT / lang / f"{name}.webp", quality=82)
+                save(image, OUT / lang / f"{name}.webp", quality=82)
                 print(f"{lang}/{name}.webp")
 
 

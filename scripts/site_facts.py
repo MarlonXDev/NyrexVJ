@@ -1,0 +1,55 @@
+import re
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+CATALOG = ROOT / "docs" / "EFFECT_CATALOG.md"
+README = ROOT / "README.md"
+
+README_FACTS = {
+    "looks": r"and (\d+) ready-made looks",
+    "transitions": r"one of (\d+) transitions",
+    "languages": r"(\d+) fully translated interface languages",
+    "themes": r"(\d+) colour themes",
+}
+FACT_RE = re.compile(r'(<([a-z]+) data-fact="([a-z]+)">)([^<]*)(</\2>)')
+EMPTY = "#"
+
+
+def catalog_rows(text, name):
+    begin = text.find(f"<!-- {name}:begin -->")
+    end = text.find(f"<!-- {name}:end -->")
+    if begin < 0 or end < begin:
+        return []
+    lines = [line for line in text[begin:end].splitlines() if line.startswith("|")]
+    return [[cell.strip() for cell in line.strip("|").split("|")] for line in lines[2:]]
+
+
+def load(problems, chapters):
+    facts = {"chapters": str(chapters)}
+    catalog = CATALOG.read_text(encoding="utf-8")
+    facts["clips"] = str(sum(1 for row in catalog_rows(catalog, "sources") if len(row) > 1 and row[1].startswith("generator")))
+    facts["effects"] = str(len(catalog_rows(catalog, "effects")))
+    readme = README.read_text(encoding="utf-8")
+    for name, pattern in README_FACTS.items():
+        found = re.search(pattern, readme)
+        if found:
+            facts[name] = found.group(1)
+    for name in ("clips", "effects", *README_FACTS):
+        if facts.get(name, "0") == "0":
+            problems.add(f"site_facts.py: the number of {name} was not found in the documents")
+    return facts
+
+
+def blank(text):
+    return FACT_RE.sub(lambda m: m.group(1) + EMPTY + m.group(5), text)
+
+
+def fill(text, facts, name, problems):
+    def value(match):
+        key = match.group(3)
+        if key not in facts:
+            problems.add(f"{name}: unknown fact '{key}'")
+            return match.group(0)
+        return match.group(1) + facts[key] + match.group(5)
+
+    return FACT_RE.sub(value, text)

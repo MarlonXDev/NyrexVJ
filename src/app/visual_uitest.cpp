@@ -74,7 +74,8 @@ ImVec2 inside(const char* window, float x, float y) {
 }
 
 void placeWindow(const char* name, float x, float y, float width, float height) {
-    ImGui::SetWindowPos(name, ImVec2(ui::px(x), ui::px(y)));
+    const ImVec2 origin = ImGui::GetMainViewport()->Pos;
+    ImGui::SetWindowPos(name, ImVec2(origin.x + ui::px(x), origin.y + ui::px(y)));
     ImGui::SetWindowSize(name, ImVec2(ui::px(width), ui::px(height)));
     ImGui::SetWindowFocus(name);
 }

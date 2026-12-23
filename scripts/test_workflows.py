@@ -125,6 +125,19 @@ class ReleaseGuards(unittest.TestCase):
         self.assertIn("needs.macos-package.result != 'success'", mac["if"])
         self.assertIn("exit 1", mac["run"])
 
+    def test_a_missing_mac_does_not_hold_up_the_release_but_a_failed_one_does(self):
+        publish = self.jobs["publish"]
+        for name in ("Keep the tag of this version on this commit", "Publish the version release"):
+            condition = step_named(publish, name)["if"]
+            self.assertIn("needs.macos.result != 'failure'", condition)
+            self.assertIn("needs.macos-package.result != 'failure'", condition)
+            self.assertNotIn("needs.macos-package.result == 'success'", condition)
+        text = step_named(publish, "Publish the version release")["run"]
+        self.assertIn('gh release upload "$tag" dist/NyrexVJ-macos.zip dist/SHA256SUMS.txt --clobber', text)
+        self.assertLess(text.index('tagged="$(gh api'), text.index("gh release upload"))
+        self.assertIn('[ "$tagged" = "$GITHUB_SHA" ]', text)
+        self.assertIn("GitHub had no free Mac", text)
+
     def test_the_release_notes_of_a_nightly_and_a_tag_carry_the_evidence_and_the_report_is_kept(self):
         publish = self.jobs["publish"]
         evidence = step_named(publish, "List which release gates have evidence")

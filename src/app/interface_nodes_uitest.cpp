@@ -497,7 +497,8 @@ void App::buildNodesTest(const std::function<void(const std::string&)>& shot) {
         eventsOpen_ = true;
     }, kPatience, nullptr, [this]() { return shownWindow("###eventWindow") != nullptr && eventCanvas_.origin.y > 0.0f; });
     add([]() {
-        ImGui::SetWindowPos("###eventWindow", ImVec2(60.0f, 24.0f));
+        const ImVec2 origin = ImGui::GetMainViewport()->Pos;
+        ImGui::SetWindowPos("###eventWindow", ImVec2(origin.x + 60.0f, origin.y + 24.0f));
         ImGui::SetWindowSize("###eventWindow", ImVec2(1000.0f, 870.0f));
         ImGui::SetWindowFocus("###eventWindow");
     }, 2);

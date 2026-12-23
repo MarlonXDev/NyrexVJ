@@ -355,9 +355,10 @@ void App::buildDeckTest(const std::function<void(const std::string&)>& shot) {
         scheduleOpen_ = true;
     }, 8);
     add([]() {
-        ImGui::SetWindowPos("###findInDecksWindow", ImVec2(560.0f, 60.0f));
+        const ImVec2 origin = ImGui::GetMainViewport()->Pos;
+        ImGui::SetWindowPos("###findInDecksWindow", ImVec2(origin.x + 560.0f, origin.y + 60.0f));
         ImGui::SetWindowSize("###findInDecksWindow", ImVec2(420.0f, 260.0f));
-        ImGui::SetWindowPos("###showScheduleWindow", ImVec2(60.0f, 60.0f));
+        ImGui::SetWindowPos("###showScheduleWindow", ImVec2(origin.x + 60.0f, origin.y + 60.0f));
         ImGui::SetWindowSize("###showScheduleWindow", ImVec2(460.0f, 260.0f));
         ImGui::SetWindowFocus("###findInDecksWindow");
     }, 8);

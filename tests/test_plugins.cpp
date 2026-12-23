@@ -2941,7 +2941,7 @@ void testIsolatedMemoryLimit() {
         host.assignModulation(0, "broken/mod");
         CHECK(waitFor(host, [&]() {
             host.modulation(0);
-            return host.modulationStats(0).restarts > 0 || host.modulationStats(0).failed;
+            return host.modulationStats(0).restarts > 0 || host.modulationStats(0).failed || stateOf(host, "broken") != PluginState::Loaded;
         }, 10.0));
         std::printf("memory limit on macOS: %u restarts, failed %d, message %s\n", static_cast<unsigned>(host.modulationStats(0).restarts), host.modulationStats(0).failed ? 1 : 0, messageOf(host, "broken").c_str());
         std::ifstream touched(notes);

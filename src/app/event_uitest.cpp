@@ -114,7 +114,8 @@ ImVec2 cellAt(int layer, int column) {
 }
 
 void place(const char* window, const ImVec2& at, const ImVec2& size) {
-    ImGui::SetWindowPos(window, at);
+    const ImVec2 origin = ImGui::GetMainViewport()->Pos;
+    ImGui::SetWindowPos(window, ImVec2(origin.x + at.x, origin.y + at.y));
     ImGui::SetWindowSize(window, size);
     ImGui::SetWindowFocus(window);
 }

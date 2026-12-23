@@ -981,7 +981,7 @@ jobs:
           gh release create nightly dist/* --prerelease --target "$GITHUB_SHA" --title "$title" --notes "$notes"
 
       - name: Keep the tag of this version on this commit
-        if: ${{ github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' && needs.macos-package.result == 'success' }}
+        if: ${{ github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' && needs.macos.result != 'failure' && needs.macos-package.result != 'failure' }}
         run: |
           version="$(sed -n 's/^project(NyrexVJ VERSION \([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -n 1)"
           tag="v$version"
@@ -996,7 +996,7 @@ jobs:
           fi
 
       - name: Publish the version release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' && needs.macos-package.result == 'success') }}
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' && needs.macos.result != 'failure' && needs.macos-package.result != 'failure') }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             tag="$GITHUB_REF_NAME"
@@ -1006,15 +1006,23 @@ jobs:
           else
             version="$(sed -n 's/^project(NyrexVJ VERSION \([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -n 1)"
             tag="v$version"
+            tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)"
             if [ -z "$version" ] || gh release view "$tag" > /dev/null 2>&1; then
+              if [ "$tagged" = "$GITHUB_SHA" ] && [ -f dist/NyrexVJ-macos.zip ] && ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx NyrexVJ-macos.zip; then
+                gh release upload "$tag" dist/NyrexVJ-macos.zip dist/SHA256SUMS.txt --clobber
+                echo "The macOS files were added to the release $tag"
+                exit 0
+              fi
               echo "The release $tag exists already"
               exit 0
             fi
-            tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)"
             if [ "$tagged" != "$GITHUB_SHA" ]; then
               echo "::warning::The tag $tag is not on $GITHUB_SHA, so the release waits for the next green build of this version"
               exit 0
             fi
           fi
           python3 scripts/archive_versions.py --notes "${tag#v}" --evidence release-evidence.md --out release_notes.md
+          if [ ! -f dist/NyrexVJ-macos.zip ]; then
+            printf '\nGitHub had no free Mac for this build. The macOS files follow in this release as soon as the build has run on one.\n' >> release_notes.md
+          fi
           gh release create "$tag" dist/* --verify-tag --latest --title "NyrexVJ $tag" --notes-file release_notes.md

@@ -4,6 +4,7 @@ set -Eo pipefail
 part="${1:-all}"
 RUNNER_TEMP="${RUNNER_TEMP:-${TMPDIR:-/tmp}}"
 export RUNNER_TEMP
+export TMPDIR="$RUNNER_TEMP"
 
 if [ -n "${FFMPEG_SDK:-}" ]; then
   export LD_LIBRARY_PATH="$PWD/build/ffmpeg"
@@ -118,7 +119,9 @@ run_part4() {
     test -s "$RUNNER_TEMP/routing.json"
     NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-netsync" build/NyrexVJ --fresh --no-update-check --no-welcome --netsync-selftest --bench-out "$RUNNER_TEMP/netsync.json"
     test -s "$RUNNER_TEMP/netsync.json"
-    python3 scripts/test_netsync_two_instances.py build/NyrexVJ --output "$RUNNER_TEMP/netsync-two.json"
+    for round in 1 2 3 4; do
+        python3 scripts/test_netsync_two_instances.py build/NyrexVJ --output "$RUNNER_TEMP/netsync-two.json"
+    done
     test -s "$RUNNER_TEMP/netsync-two.json"
     NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-failover" build/NyrexVJ --fresh --no-update-check --no-welcome --failover-selftest --bench-out "$RUNNER_TEMP/failover.json"
     test -s "$RUNNER_TEMP/failover.json"

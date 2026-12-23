@@ -27,7 +27,6 @@
 #include <cmath>
 #include <cstdio>
 #include <cstring>
-#include <map>
 
 namespace nvj {
 
@@ -729,17 +728,6 @@ bool openStem(NodeEditorState& s, const std::string& stem) {
     }
     loadDocument(s, graph, stem);
     return true;
-}
-
-std::filesystem::path freeFileIn(const std::filesystem::path& folder, const std::filesystem::path& name) {
-    std::error_code ec;
-    std::filesystem::path file = folder / name;
-    for (int n = 2; n < 1000 && std::filesystem::exists(file, ec); ++n) {
-        file = folder / name.stem();
-        file += " " + std::to_string(n);
-        file += name.extension();
-    }
-    return file;
 }
 
 bool createGraph(NodeEditorState& s, const std::string& wanted, const GraphDocument* source, GraphMode kind = GraphMode::Effect) {
@@ -2614,7 +2602,7 @@ void App::openNodeEditorNew() {
 bool App::importNodeGraph(const std::string& path) {
     std::string name;
     std::string error;
-    if (!importGraph(graphsFolder(), pathFromUtf8(path), name, error)) {
+    if (!importGraph(graphsFolder(), pathFromUtf8(path), name, error, lutDirectory())) {
         warn(std::string(tr("Could not import the effect: ")) + trMessage(error));
         return false;
     }
@@ -2882,7 +2870,7 @@ void App::drawNodeEditor() {
     if (ImGui::Button(tr("Export"))) {
         writeCurrent(s);
         std::string error;
-        if (exportGraph(graphsFolder(), s.stem, pathFromUtf8(s.pathBuffer), error)) {
+        if (exportGraph(graphsFolder(), s.stem, pathFromUtf8(s.pathBuffer), error, lutDirectory())) {
             toast(std::string(tr("Exported: ")) + s.stem);
         } else {
             setStatus(s, trMessage(error));
@@ -3079,8 +3067,9 @@ void App::drawNodeEditor() {
                     continue;
                 }
                 const bool lut = node->type == "lut";
-                const bool there = PathFacts::instance().look(lut ? lutDirectory() / pathFromUtf8(node->code) : pathFromUtf8(node->code)).file;
-                copyable = copyable || (there && !lut);
+                const std::filesystem::path beside = lut ? std::filesystem::path() : pictureBeside(pathFromUtf8(graphDirectory()), node->code);
+                const bool there = PathFacts::instance().look(lut ? lutDirectory() / pathFromUtf8(node->code) : pathFromUtf8(node->code)).file || (!beside.empty() && PathFacts::instance().look(beside).file);
+                copyable = copyable || there;
                 ImGui::Bullet();
                 ImGui::SameLine();
                 ImGui::TextColored(there ? ImGui::GetStyleColorVec4(ImGuiCol_Text) : ImVec4(1.0f, 0.45f, 0.4f, 1.0f), "%s: %s", lut ? "LUT" : tr("Picture"), pathToUtf8(pathFromUtf8(node->code).filename()).c_str());
@@ -3092,25 +3081,7 @@ void App::drawNodeEditor() {
             }
             ImGui::BeginDisabled(!copyable || s.stem.empty());
             if (ImGui::SmallButton(tr("Copy the files next to the effect"))) {
-                const std::filesystem::path folder = graphsFolder() / pathFromUtf8(s.stem + " files");
-                std::error_code ec;
-                std::filesystem::create_directories(folder, ec);
-                std::map<std::filesystem::path, std::filesystem::path> placed;
-                for (GraphNode* node : fileNodes) {
-                    const std::filesystem::path from = pathFromUtf8(node->code);
-                    if (node->type != "image" || !std::filesystem::is_regular_file(from, ec) || from.parent_path() == folder) {
-                        continue;
-                    }
-                    if (placed.count(from) == 0) {
-                        const std::filesystem::path to = freeFileIn(folder, from.filename());
-                        if (!std::filesystem::copy_file(from, to, ec)) {
-                            continue;
-                        }
-                        placed[from] = to;
-                    }
-                    node->code = pathToUtf8(placed[from]);
-                }
-                const size_t copied = placed.size();
+                const int copied = keepGraphFiles(s.graph, graphsFolder(), s.stem, lutDirectory());
                 toast(std::string(tr("Files copied next to the effect")) + ": " + std::to_string(copied));
             }
             ImGui::EndDisabled();

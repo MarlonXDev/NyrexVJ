@@ -1129,6 +1129,109 @@ void testDocumentation() {
     }
 }
 
+void testCarriedFiles() {
+    namespace fs = std::filesystem;
+    const fs::path root = fs::temp_directory_path() / "nvj_node_carry_test";
+    std::error_code ec;
+    fs::remove_all(root, ec);
+    const fs::path mine = root / "mine" / "nodes";
+    const fs::path luts = root / "mine" / "luts";
+    const fs::path pictures = root / "pictures";
+    const fs::path other = root / "other" / "nodes";
+    const fs::path otherLuts = root / "other" / "luts";
+    for (const fs::path& folder : {mine, luts, pictures / "a", pictures / "b", other, otherLuts}) {
+        fs::create_directories(folder, ec);
+    }
+    const auto write = [](const fs::path& file, const std::string& text) { std::ofstream(file, std::ios::binary) << text; };
+    const auto read = [](const fs::path& file) {
+        std::ifstream in(file, std::ios::binary);
+        return std::string((std::istreambuf_iterator<char>(in)), std::istreambuf_iterator<char>());
+    };
+    const auto text = [](const fs::path& path) {
+        const std::u8string name = path.u8string();
+        return std::string(name.begin(), name.end());
+    };
+    const auto place = [](const std::string& name) { return fs::path(std::u8string(name.begin(), name.end())); };
+    write(pictures / "a" / "logo.png", "first");
+    write(pictures / "b" / "logo.png", "second");
+    write(pictures / "a" / "notes.txt", "private");
+    write(luts / "warm.cube", "lut");
+
+    GraphDocument graph = newGraph("Sign");
+    const auto add = [&graph](const char* type, const std::string& code) {
+        const int id = graph.addNode(type, 0.0f, 0.0f);
+        graph.find(id)->code = code;
+        return id;
+    };
+    const int first = add("image", text(pictures / "a" / "logo.png"));
+    const int second = add("image", text(pictures / "b" / "logo.png"));
+    const int again = add("image", text(pictures / "a" / "logo.png"));
+    const int gone = add("image", "/nowhere/at/all.png");
+    const int notes = add("image", text(pictures / "a" / "notes.txt"));
+    add("lut", "warm.cube");
+    std::string error;
+    CHECK(saveGraph(mine, "Sign", graph, error));
+
+    const fs::path parcel = root / "parcel";
+    CHECK(exportGraph(mine, "Sign", parcel / "Sign.nyxfx", error, luts));
+    GraphDocument sent;
+    CHECK(readGraphFile(parcel / "Sign.nyxfx", sent, error));
+    CHECK(sent.find(first)->code == "Sign files/logo.png");
+    CHECK(sent.find(second)->code == "Sign files/logo 2.png");
+    CHECK(sent.find(again)->code == sent.find(first)->code);
+    CHECK(sent.find(gone)->code == "/nowhere/at/all.png");
+    CHECK(sent.find(notes)->code == text(pictures / "a" / "notes.txt"));
+    CHECK(read(parcel / "Sign files" / "logo.png") == "first");
+    CHECK(read(parcel / "Sign files" / "logo 2.png") == "second");
+    CHECK(read(parcel / "Sign files" / "warm.cube") == "lut");
+    CHECK(!fs::exists(parcel / "Sign files" / "notes.txt"));
+    CHECK(exportGraph(mine, "Sign", parcel / "Sign.nyxfx", error, luts));
+    CHECK(!fs::exists(parcel / "Sign files" / "logo 3.png"));
+
+    std::string name;
+    CHECK(importGraph(other, parcel / "Sign.nyxfx", name, error, otherLuts));
+    CHECK(name == "Sign");
+    GraphDocument got;
+    CHECK(readGraphFile(findGraphPath(other, name), got, error));
+    CHECK(place(got.find(first)->code) == other / "Sign files" / "logo.png");
+    CHECK(place(got.find(second)->code) == other / "Sign files" / "logo 2.png");
+    CHECK(got.find(again)->code == got.find(first)->code);
+    CHECK(read(place(got.find(first)->code)) == "first");
+    CHECK(read(place(got.find(second)->code)) == "second");
+    CHECK(read(otherLuts / "warm.cube") == "lut");
+
+    write(otherLuts / "warm.cube", "own");
+    CHECK(importGraph(other, parcel / "Sign.nyxfx", name, error, otherLuts));
+    CHECK(name == "Sign 2");
+    CHECK(read(other / "Sign 2 files" / "logo.png") == "first");
+    CHECK(read(otherLuts / "warm.cube") == "own");
+
+    CHECK(importGraph(other, mine / "Sign.nyxfx", name, error));
+    CHECK(readGraphFile(findGraphPath(other, name), got, error));
+    CHECK(got.find(first)->code == graph.find(first)->code);
+
+    GraphDocument kept = graph;
+    CHECK(keepGraphFiles(kept, mine, "Sign", luts) == 3);
+    CHECK(place(kept.find(first)->code) == mine / "Sign files" / "logo.png");
+    CHECK(place(kept.find(second)->code) == mine / "Sign files" / "logo 2.png");
+    CHECK(read(mine / "Sign files" / "warm.cube") == "lut");
+    const GraphDocument before = kept;
+    keepGraphFiles(kept, mine, "Sign", {});
+    CHECK(kept == before);
+
+    const fs::path folder = "x";
+    CHECK(pictureBeside(folder, "C:\\Users\\me\\Sign files\\logo.png") == folder / "Sign files" / "logo.png");
+    CHECK(pictureBeside(folder, "/home/me/Sign files/logo.png") == folder / "Sign files" / "logo.png");
+    CHECK(pictureBeside(folder, "Sign files/logo.png") == folder / "Sign files" / "logo.png");
+    CHECK(pictureBeside(folder, "logo.png").empty());
+    CHECK(pictureBeside(folder, "/logo.png").empty());
+    CHECK(pictureBeside(folder, "../logo.png").empty());
+    CHECK(pictureBeside(folder, "files/..").empty());
+    CHECK(pictureBeside(folder, "C:\\logo.png").empty());
+    CHECK(pictureBeside(folder, "").empty());
+    fs::remove_all(root, ec);
+}
+
 int main() {
     testControlLookAndAbout();
     testPassesAndSources();
@@ -1156,6 +1259,7 @@ int main() {
     testNames();
     testArrange();
     testFiles();
+    testCarriedFiles();
     testDocumentation();
     return testing::finish();
 }

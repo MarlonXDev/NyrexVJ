@@ -9648,7 +9648,7 @@ The [geometry graph](#creator/geometry-graphs) of the Clip Creator has three exa
 | Overview | A small map of the graph. Click or drag in it to move the view |
 | Flow | Dots that run along the wires and show which way the picture goes |
 | Values | The present numbers on the sockets and wires, see [Live numbers and the monitor](#nodes/nodes-live) |
-| Export, Import | Copy the graph to the path in the field File path, or read one from there. You can also drop a `.nyxfx` file on the window |
+| Export, Import | Copy the graph with its pictures and LUTs to the path in the field File path, or read one from there. You can also drop a `.nyxfx` file on the window |
 | Create examples, Open folder | Writes all examples into the nodes folder, or shows the folder |
 
 The panel at the side has:
@@ -10173,8 +10173,8 @@ A control without a label does not show on the effect. Sliders can follow the mu
 
 An effect is a `.nyxfx` file in the folder `nodes` of the [data folder](#files/data-where), a transition a `.nyxtr`, a source a `.nyxsrc` and a mixer a `.nyxmix` file. They are small text files.
 
-- **Send it:** use Export or send the file itself. The other person drops it on the NyrexVJ window. A name that exists gets a number.
-- **Pictures and LUTs:** About this effect lists the files the effect needs. Copy the files next to the effect puts them into a folder beside it.
+- **Send it:** use Export. When the effect uses pictures or LUTs, a folder with them appears beside the file, for example `Logo files` beside `Logo.nyxfx`. Send both together, best as a ZIP. The other person unpacks it and drops the file on the NyrexVJ window, and the pictures and LUTs come along by themselves. A name that exists gets a number.
+- **Pictures and LUTs:** About this effect lists the files the effect needs, missing ones in red. Copy the files next to the effect puts copies into the nodes folder, so it does no harm when you move the originals. Videos belong to the Library and do not come along.
 - **Your name:** About this effect has fields for the author, credits and a licence, and an option that asks others to check with you before they change it.
 - **Presets** remember a node effect by its name. When the file is missing on another computer, that slot stays empty and a warning names the effect. Send the `.nyxfx` file along with a preset.
 

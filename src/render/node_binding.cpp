@@ -1,6 +1,7 @@
 #include "render/node_binding.hpp"
 
 #include "core/log.hpp"
+#include "core/node_files.hpp"
 #include "render/generators.hpp"
 #include "scene3d/image_decode.hpp"
 
@@ -72,9 +73,16 @@ constexpr size_t kNodeImageBytes = 256u * 1024u * 1024u;
 constexpr std::uintmax_t kNodeImageFileBytes = 64u * 1024u * 1024u;
 
 void loadNodeImage(NodeImageJob& job) {
-    const std::filesystem::path file(std::u8string(job.path.begin(), job.path.end()));
+    std::filesystem::path file(std::u8string(job.path.begin(), job.path.end()));
     std::error_code ec;
-    const auto time = std::filesystem::last_write_time(file, ec);
+    auto time = std::filesystem::last_write_time(file, ec);
+    if (ec) {
+        const std::filesystem::path beside = pictureBeside(graphsFolder(), job.path);
+        if (!beside.empty()) {
+            file = beside;
+            time = std::filesystem::last_write_time(file, ec);
+        }
+    }
     job.stamp = ec ? -1 : static_cast<long long>(time.time_since_epoch().count());
     if (job.knownStamp != 0 && job.stamp == job.knownStamp) {
         job.unchanged = true;

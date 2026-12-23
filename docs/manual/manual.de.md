@@ -9648,7 +9648,7 @@ Der [Geometrie-Graph](#creator/geometry-graphs) des Clip Creators hat drei eigen
 | Übersicht | Eine kleine Karte des Graphen. Klicken oder Ziehen darin verschiebt die Ansicht |
 | Fluss | Punkte, die über die Verbindungen laufen und zeigen, wohin das Bild fließt |
 | Werte | Die aktuellen Zahlen an Anschlüssen und Verbindungen, siehe [Live-Zahlen und der Monitor](#nodes/nodes-live) |
-| Exportieren, Importieren | Kopiert den Graphen an den Pfad im Feld Dateipfad oder liest einen von dort. Du kannst auch eine `.nyxfx`-Datei auf das Fenster ziehen |
+| Exportieren, Importieren | Kopiert den Graphen mit seinen Bildern und LUTs an den Pfad im Feld Dateipfad oder liest einen von dort. Du kannst auch eine `.nyxfx`-Datei auf das Fenster ziehen |
 | Beispiele erstellen, Ordner öffnen | Schreibt alle Beispiele in den Ordner nodes oder zeigt den Ordner |
 
 Im Feld an der Seite findest du:
@@ -10173,8 +10173,8 @@ Ein Regler ohne Beschriftung erscheint nicht am Effekt. Die Regler können der M
 
 Ein Effekt ist eine `.nyxfx`-Datei im Ordner `nodes` des [Datenordners](#files/data-where), ein Übergang eine `.nyxtr`-, eine Quelle eine `.nyxsrc`- und ein Mixer eine `.nyxmix`-Datei. Es sind kleine Textdateien.
 
-- **Verschicken:** Nimm Exportieren oder verschick die Datei selbst. Der andere zieht sie auf das NyrexVJ-Fenster. Ein Name, den es schon gibt, bekommt eine Nummer.
-- **Bilder und LUTs:** Über diesen Effekt listet die Dateien, die der Effekt braucht. Die Dateien neben den Effekt kopieren legt sie in einen Ordner daneben.
+- **Verschicken:** Nimm Exportieren. Benutzt der Effekt Bilder oder LUTs, entsteht neben der Datei ein Ordner damit, zum Beispiel `Logo files` neben `Logo.nyxfx`. Schick beides zusammen, am besten als ZIP. Der andere packt es aus und zieht die Datei auf das NyrexVJ-Fenster, Bilder und LUTs kommen dann von selbst mit. Ein Name, den es schon gibt, bekommt eine Nummer.
+- **Bilder und LUTs:** Über diesen Effekt listet die Dateien, die der Effekt braucht, fehlende in Rot. Die Dateien neben den Effekt kopieren legt Kopien in den Ordner nodes, dann schadet es nicht, wenn du die Originale verschiebst. Videos gehören zur Bibliothek und kommen nicht mit.
 - **Dein Name:** Über diesen Effekt hat Felder für Autor, Credits und eine Lizenz und eine Option, die andere bittet, dich vor einer Änderung zu fragen.
 - **Presets** merken sich einen Knoten-Effekt über seinen Namen. Fehlt die Datei auf einem anderen Rechner, bleibt der Slot leer, und eine Warnung nennt den Effekt. Schick die `.nyxfx`-Datei also mit dem Preset mit.
 

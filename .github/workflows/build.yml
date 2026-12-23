@@ -764,7 +764,13 @@ jobs:
           export NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-data"
           mkdir -p "$RUNNER_TEMP/macos-shots"
           system_profiler SPDisplaysDataType || true
-          build/NyrexVJ --check-shaders
+          status=0
+          build/NyrexVJ --check-shaders || status=$?
+          if [ "$status" = 2 ]; then
+            echo "::warning::Every shader compiles, but a transition does not start or end exactly with the software renderer of Apple, see the log"
+          elif [ "$status" != 0 ]; then
+            exit "$status"
+          fi
           NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-api" build/NyrexVJ --fresh --no-update-check --no-welcome --api-selftest
           build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-example
           build/NyrexVJ --plugin-selftest build/plugins/nyrexvj-example --plugin-isolated

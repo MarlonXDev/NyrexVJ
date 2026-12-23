@@ -40,10 +40,22 @@ vec4 strip(float x, float v) {
   return getFromColor(vec2(x, fold(v)));
 }
 
+float arcsine(float x) {
+  return abs(x) < 0.1 ? x * (1.0 + x * x * (0.16666667 + 0.075 * x * x)) : asin(x);
+}
+
+float arctangent(float x) {
+  return abs(x) < 0.1 ? x * (1.0 - x * x * (0.33333333 - 0.2 * x * x)) : atan(x);
+}
+
+vec2 sineCosine(float x) {
+  return x < 0.1 ? vec2(x * (1.0 - x * x * 0.16666667), 1.0 - x * x * 0.5) : vec2(sin(x), cos(x));
+}
+
 // angle on the drum seen at the projected height c (the drum has a radius of 1)
 float angleAt(float c) {
   c = clamp(c, -0.98 / sqrt(DIST * DIST - 1.0), 0.98 / sqrt(DIST * DIST - 1.0));
-  return asin(c * DIST / sqrt(1.0 + c * c)) - atan(c);
+  return arcsine(c * DIST / sqrt(1.0 + c * c)) - arctangent(c);
 }
 
 vec4 transition(vec2 uv) {
@@ -55,9 +67,10 @@ vec4 transition(vec2 uv) {
   float peak = h3 * h3;
 
   float bend = curvature * (p < 0.5 ? h * (2.0 - h) : h * h * (3.0 - 2.0 * h));
-  float phi = MAX_ANGLE * bend + 1e-4;
+  float phi = MAX_ANGLE * bend + 1e-3;
+  vec2 rim = sineCosine(phi);
   float arcK = ARC * bend;
-  float edgeY = sin(phi) / (DIST - cos(phi));
+  float edgeY = rim.x / (DIST - rim.y);
 
   vec2 n = 2.0 * uv - 1.0;
   float xr = n.x * ratio;

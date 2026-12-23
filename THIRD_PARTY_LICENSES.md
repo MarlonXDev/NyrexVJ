@@ -260,7 +260,7 @@ The C++ version of the QR Code generator library by Project Nayuki (<https://git
 
 ## GL Transitions
 
-Shader files of the [gl-transitions](https://github.com/gl-transitions/gl-transitions) project in `third_party/gl-transitions/`, packed into the program. 215 files of the repository, unchanged, each with a licence line of its own. 213 are under the MIT licence of the project:
+Shader files of the [gl-transitions](https://github.com/gl-transitions/gl-transitions) project in `third_party/gl-transitions/`, packed into the program. 215 files of the repository, each with a licence line of its own. Three are changed, the others are as in the repository: `AccretionDisk.glsl`, `Blossom.glsl` and `CylinderRoll.glsl` compute small angles with formulas of their own, so they start with the old and end with the new picture on every graphics driver. 213 are under the MIT licence of the project:
 
 ```text
 Copyright (c) 2017-present gl-transitions contributors

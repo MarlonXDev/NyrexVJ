@@ -1012,12 +1012,12 @@ int main(int argc, char** argv) {
 
     if (options.checkShaders || options.frames > 0) {
         std::string report;
-        int failed = app.engine().prepareAll(report);
-        if (options.checkShaders) {
-            failed += nvj::reportTransitions(app.engine(), report);
-        }
+        const int failed = app.engine().prepareAll(report);
+        const int offTransitions = options.checkShaders ? nvj::reportTransitions(app.engine(), report) : 0;
         if (failed > 0) {
             nvj::logLine("Shader failures: " + std::to_string(failed) + "\n" + report);
+        } else if (offTransitions > 0) {
+            nvj::logLine("Transitions that do not start or end exactly: " + std::to_string(offTransitions) + "\n" + report);
         } else if (options.checkShaders) {
             nvj::logLine("All shaders compiled");
         }
@@ -1028,7 +1028,7 @@ int main(int argc, char** argv) {
             ImGui::DestroyContext();
             glfwDestroyWindow(window);
             glfwTerminate();
-            return failed > 0 ? 1 : 0;
+            return failed > 0 ? 1 : (offTransitions > 0 ? 2 : 0);
         }
     }
 

@@ -15,6 +15,8 @@ uniform vec4 hole; // = vec4(0.0, 0.0, 0.0, 1.0)
 
 const int STEPS = 40;
 const float H = 0.17;
+const float COS_H = 0.98558477;
+const float SIN_H = 0.16918235;
 const float DIST = 1.6;
 
 float heating() {
@@ -86,8 +88,9 @@ vec4 transition(vec2 uv) {
   float rs = holeSize * min(1.0, 0.35 + 0.65 * ratio) * smoothstep(0.02, 0.4, p) * (1.0 - smoothstep(0.62, 1.0, p));
   float hot = heating();
   float rOut = max(1e-3, 2.3 * pow(1.0 - smoothstep(0.12, 0.92, p), 1.1) - 0.12 * smoothstep(0.6, 0.95, p) + 6.0 * (1.0 - smoothstep(0.0, 0.16, p)));
-  float ct = cos(lean);
-  float st = sin(lean);
+  vec2 swing = normalize(vec2(cos(lean), sin(lean)));
+  float ct = swing.x;
+  float st = swing.y;
   float roll = 0.22 * smoothstep(0.1, 0.5, p) * (1.0 - smoothstep(0.65, 1.0, p));
   vec2 s = turn((uv - 0.5) * asp, roll);
   // the disk lies in z = 0 and the camera swings down towards its plane
@@ -108,18 +111,16 @@ vec4 transition(vec2 uv) {
   vec3 hitA = vec3(0.0);
   vec3 hitB = vec3(0.0);
   vec3 dir = -ez;
-  float cH = cos(H);
-  float sH = sin(H);
+  vec2 f = vec2(1.0, 0.0);
   for (int i = 0; i < STEPS; i++) {
-    vec2 f = vec2(cos(float(i) * H), sin(float(i) * H));
     // u = 1 / r follows u'' = -u + 1.5 rs u^2: the first part is an exact rotation
     v += 0.75 * H * rs * u * u;
-    float un = u * cH + v * sH;
-    float vn = v * cH - u * sH;
+    float un = u * COS_H + v * SIN_H;
+    float vn = v * COS_H - u * SIN_H;
     vec2 g = vec2(f.x * cr.x + f.y * cr.y, f.x * cr.y - f.y * cr.x);
     if (g.x < 0.0) g = -g;
     float uc = u * g.x + v * g.y;
-    if (g.y > 0.0 && g.y <= sH && uc > 0.0) {
+    if (g.y > 0.0 && g.y <= SIN_H && uc > 0.0) {
       vec2 at = vec2(f.x * g.x - f.y * g.y, f.y * g.x + f.x * g.y) / uc;
       vec3 hit = vec3(ez.x * at.x + et.x * at.y, ez.y * at.x + et.y * at.y, 1.0);
       if (hitA.z < 0.5) hitA = hit;
@@ -134,6 +135,7 @@ vec4 transition(vec2 uv) {
     u = un;
     v = vn + 0.75 * H * rs * u * u;
     if (u * rs > 1.0) break;
+    f = vec2(f.x * COS_H - f.y * SIN_H, f.y * COS_H + f.x * SIN_H);
   }
 
   vec3 cd = vec3(dot(dir, ex), dot(dir, ey), -dot(dir, ez));

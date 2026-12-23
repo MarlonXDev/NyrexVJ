@@ -24,12 +24,20 @@ float ease(float x) {
 
 vec2 mirrorUv(vec2 v) { return 1.0 - abs(1.0 - mod(v, 2.0)); }
 
+float arcsine(float x) {
+  return abs(x) < 0.1 ? x * (1.0 + x * x * (0.16666667 + 0.075 * x * x)) : asin(x);
+}
+
+float sine(float x) {
+  return x < 0.1 ? x * (1.0 - x * x * 0.16666667) : sin(x);
+}
+
 // w = (h, k, sin h, opening) of the whorl; returns x: coverage, y: unfolded radius, z: unfolded angle, w: surface tilt
 vec4 petal(float r, float ang, float j, vec4 w, float da, float tw, float R, float soft) {
   float off = ang - tw - j * da;
   off -= 2.0 * PI * floor(off / (2.0 * PI) + 0.5);
   float arg = w.z + w.y * (R - r);
-  float a = asin(min(arg, 1.0));
+  float a = arcsine(min(arg, 1.0));
   float m = R - (a - w.x) / w.y;
   float psi = off * r / max(m, 1e-4);
   float u = clamp(m / R, 0.0, 1.0);
@@ -45,7 +53,7 @@ vec4 petal(float r, float ang, float j, vec4 w, float da, float tw, float R, flo
 vec4 whorl(float f) {
   float h = 0.5 * PI * f * f;
   // k must stay > 0 for the unbend; tiny so the closed bud is exact
-  return vec4(h, max(curl * f * (2.0 - f), 1e-3), sin(h), f);
+  return vec4(h, max(curl * f * (2.0 - f), 1e-3), sine(h), f);
 }
 
 vec4 shade(vec4 pe, float axis) {

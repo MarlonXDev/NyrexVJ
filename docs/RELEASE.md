@@ -87,7 +87,7 @@ No baseline run is stored in the repository. A baseline of v0.102.0 cannot be re
 
 `scripts/smoke_run.py` starts the program the way a person does and judges what comes back, so that a build that compiles but does not come up is caught. It needs only Python 3 and runs on Linux and Windows. Each stage runs in its own scratch data folder, with a hard time limit, and the whole process tree is killed when the limit is reached:
 
-1. `--check-shaders`: exit code 0 and the log line "All shaders compiled".
+1. `--check-shaders`: exit code 0 and the log line "All shaders compiled". Exit code 1 means that a shader does not compile, 2 that all of them compile but a transition does not begin with the old picture or does not end with the new one. The Mac jobs only warn about 2, because the software renderer of Apple computes `asin`, `sin` and `cos` less exactly than a graphics card.
 2. `--soak 10 --bench-out`: exit code 0, and the report judged by the `smoke` profile of the gate.
 3. `--frames 30 --screenshot`: exit code 0, and the PNG is read back. A picture with a mean brightness below 2 of 255 and fewer than 0.1 percent lit pixels is black and fails, unless `--allow-black` is given.
 

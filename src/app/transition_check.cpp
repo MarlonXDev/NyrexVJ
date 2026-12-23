@@ -15,6 +15,7 @@
 #include <cstring>
 #include <filesystem>
 #include <fstream>
+#include <iterator>
 
 namespace nvj {
 
@@ -26,6 +27,8 @@ constexpr int kCellWidth = 128;
 constexpr int kCellHeight = 72;
 constexpr int kColumns = 16;
 constexpr int kStillQuality = 88;
+constexpr int kMomentRows = 12;
+constexpr float kMoments[] = {0.05f, 0.25f, 0.5f, 0.75f, 0.95f};
 constexpr float kLargestOff = 0.012f;
 constexpr float kNearEnd = 0.004f;
 
@@ -41,7 +44,8 @@ struct Subject {
 std::vector<Subject> subjects(bool own) {
     std::vector<Subject> list;
     for (int t = 0; t < TransitionTypeCount; ++t) {
-        list.push_back({std::string(kTransitionPrefix) + "builtin/" + transitionName(t), std::string(), t, 0.5f});
+        const bool bright = t == TransitionFlash || t == TransitionToWhite;
+        list.push_back({std::string(kTransitionPrefix) + "builtin/" + transitionName(t), std::string(), t, bright ? 0.3f : 0.5f});
     }
     for (const TransitionDef& def : transitionLibrary()) {
         if (!def.video && (own || def.origin == TransitionOrigin::Collection)) {
@@ -76,6 +80,54 @@ Pixels drawn(Engine& engine, const Subject& subject, float progress, const Rende
         return {};
     }
     return pixelsOf(target);
+}
+
+class Sheet {
+public:
+    Sheet(int columns, int rows, int cellWidth, int cellHeight) : columns_(static_cast<size_t>(columns)), wide_(static_cast<size_t>(cellWidth)), high_(static_cast<size_t>(cellHeight)), rows_(static_cast<size_t>(rows)), pixels_(columns_ * wide_ * rows_ * high_ * 3u, 0) {}
+
+    void place(const Pixels& cell, size_t column, size_t row) {
+        for (size_t y = 0; y < high_; ++y) {
+            for (size_t x = 0; x < wide_; ++x) {
+                const size_t from = ((high_ - 1u - y) * wide_ + x) * 4u;
+                std::memcpy(&pixels_[((row * high_ + y) * columns_ * wide_ + column * wide_ + x) * 3u], &cell[from], 3u);
+            }
+        }
+    }
+
+    bool write(const std::filesystem::path& file) const {
+        return stbi_write_jpg(utf::fromPath(file).c_str(), static_cast<int>(columns_ * wide_), static_cast<int>(rows_ * high_), 3, pixels_.data(), kStillQuality) != 0;
+    }
+
+private:
+    size_t columns_;
+    size_t wide_;
+    size_t high_;
+    size_t rows_;
+    Pixels pixels_;
+};
+
+bool writeMoments(Engine& engine, const std::vector<Subject>& list, const std::filesystem::path& folder) {
+    RenderTarget target;
+    if (!target.create(kWidth, kHeight)) {
+        return false;
+    }
+    bool written = true;
+    for (size_t first = 0; first < list.size(); first += static_cast<size_t>(kMomentRows)) {
+        Sheet sheet(static_cast<int>(std::size(kMoments)), kMomentRows, kWidth, kHeight);
+        for (size_t row = 0; row < static_cast<size_t>(kMomentRows) && first + row < list.size(); ++row) {
+            for (size_t m = 0; m < std::size(kMoments); ++m) {
+                std::string error;
+                const Pixels cell = drawn(engine, list[first + row], kMoments[m], target, error);
+                if (!cell.empty()) {
+                    sheet.place(cell, m, row);
+                }
+            }
+        }
+        written = sheet.write(folder / ("moments_" + std::to_string(first / static_cast<size_t>(kMomentRows) + 1u) + ".jpg")) && written;
+    }
+    target.destroy();
+    return written;
 }
 
 std::string percent(float value) {
@@ -149,10 +201,7 @@ int reportTransitions(Engine& engine, std::string& report) {
 
 bool writeTransitionStills(Engine& engine, const std::string& folder) {
     const std::vector<Subject> list = subjects(false);
-    const int rows = (static_cast<int>(list.size()) + kColumns - 1) / kColumns;
-    const int width = kColumns * kCellWidth;
-    const int height = rows * kCellHeight;
-    Pixels sheet(static_cast<size_t>(width) * static_cast<size_t>(height) * 3u, 0);
+    Sheet sheet(kColumns, (static_cast<int>(list.size()) + kColumns - 1) / kColumns, kCellWidth, kCellHeight);
     std::string names;
     RenderTarget target;
     if (!target.create(kCellWidth, kCellHeight)) {
@@ -165,14 +214,7 @@ bool writeTransitionStills(Engine& engine, const std::string& folder) {
             logLine("No picture of " + list[i].name + ": " + error);
             continue;
         }
-        const size_t left = i % kColumns * kCellWidth;
-        const size_t top = i / kColumns * kCellHeight;
-        for (size_t y = 0; y < static_cast<size_t>(kCellHeight); ++y) {
-            for (size_t x = 0; x < static_cast<size_t>(kCellWidth); ++x) {
-                const size_t from = ((static_cast<size_t>(kCellHeight) - 1u - y) * kCellWidth + x) * 4u;
-                std::memcpy(&sheet[((top + y) * static_cast<size_t>(width) + left + x) * 3u], &cell[from], 3u);
-            }
-        }
+        sheet.place(cell, i % kColumns, i / kColumns);
     }
     for (const Subject& subject : list) {
         names += subject.name + "\n";
@@ -180,11 +222,11 @@ bool writeTransitionStills(Engine& engine, const std::string& folder) {
     target.destroy();
     const std::filesystem::path path = utf::toPath(folder);
     std::error_code ec;
-    std::filesystem::create_directories(path, ec);
+    std::filesystem::create_directories(path / "moments", ec);
     std::ofstream text(path / "stills.txt", std::ios::binary);
     text << names;
     text.close();
-    return text && stbi_write_jpg(utf::fromPath(path / "stills.jpg").c_str(), width, height, 3, sheet.data(), kStillQuality) != 0;
+    return text && sheet.write(path / "stills.jpg") && writeMoments(engine, list, path / "moments");
 }
 
 }

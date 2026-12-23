@@ -144,33 +144,17 @@ float distanceToSegmentSquared(const Vec2f& p, const Vec2f& a, const Vec2f& b) {
 
 void colorControls(OutputColor& color, const char* id) {
     ImGui::PushID(id);
-    ImGui::TextUnformatted(tr("Red"));
-    ImGui::SameLine(110.0f);
-    percentSlider("##cr", color.red, 0.0f, 1.5f);
-    ImGui::TextUnformatted(tr("Green"));
-    ImGui::SameLine(110.0f);
-    percentSlider("##cg", color.green, 0.0f, 1.5f);
-    ImGui::TextUnformatted(tr("Blue"));
-    ImGui::SameLine(110.0f);
-    percentSlider("##cb", color.blue, 0.0f, 1.5f);
-    ImGui::TextUnformatted(tr("Saturation"));
-    ImGui::SameLine(110.0f);
-    percentSlider("##cs", color.saturation, 0.0f, 2.0f);
-    ImGui::TextUnformatted(tr("Contrast"));
-    ImGui::SameLine(110.0f);
-    percentSlider("##cc", color.contrast, 0.25f, 2.0f);
-    ImGui::TextUnformatted(tr("Gamma"));
-    ImGui::SameLine(110.0f);
+    percentSlider(trId("Red", "cr"), color.red, 0.0f, 1.5f);
+    percentSlider(trId("Green", "cg"), color.green, 0.0f, 1.5f);
+    percentSlider(trId("Blue", "cb"), color.blue, 0.0f, 1.5f);
+    percentSlider(trId("Saturation", "cs"), color.saturation, 0.0f, 2.0f);
+    percentSlider(trId("Contrast", "cc"), color.contrast, 0.25f, 2.0f);
     ImGui::SetNextItemWidth(-FLT_MIN);
-    ui::sliderFloat("##cgm", &color.gamma, 0.4f, 2.5f, "%.2f");
-    ImGui::TextUnformatted(tr("Black lift"));
-    ImGui::SameLine(110.0f);
-    percentSlider("##ck", color.black, 0.0f, 0.3f);
+    ui::sliderFloat(trId("Gamma", "cgm"), &color.gamma, 0.4f, 2.5f, "%.2f");
+    percentSlider(trId("Black lift", "ck"), color.black, 0.0f, 0.3f);
     ImGui::SetItemTooltip("%s", tr("Raises black to match a projector that cannot show a deep black"));
     if (std::string(id) == "outputColor") {
-        ImGui::TextUnformatted(tr("Brightness limit"));
-        ImGui::SameLine(110.0f);
-        percentSlider("##cl", color.limit, 0.2f, 1.0f);
+        percentSlider(trId("Brightness limit", "cl"), color.limit, 0.2f, 1.0f);
         ImGui::SetItemTooltip("%s", tr("No colour channel of this output goes above this value, for LED walls that are too bright or rooms where people are close to the screen"));
     }
     ImGui::BeginDisabled(isDefaultColor(color));
@@ -1386,9 +1370,7 @@ void App::drawSliceMask(OutputMapping& map) {
         }
         ImGui::EndDisabled();
     }
-    ImGui::TextUnformatted(tr("Soft edge"));
-    ImGui::SameLine(90.0f);
-    percentSlider("##maskFeather", mask.feather, 0.0f, kMaxMaskFeather);
+    percentSlider(trId("Soft edge", "maskFeather"), mask.feather, 0.0f, kMaxMaskFeather);
     ImGui::SetItemTooltip("%s", tr("Softens the edge of the mask, in percent of the picture height"));
     drawMaskImage(mask);
     normalizeMask(mask);
@@ -1680,22 +1662,12 @@ void App::drawOutputMapping(int index) {
             }
         }
         ImGui::PushID("slice");
-        ImGui::TextUnformatted(tr("Left"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##sx", map.slice[0], 0.0f, 1.0f - kMinSliceSide);
-        ImGui::TextUnformatted(tr("Top"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##sy", map.slice[1], 0.0f, 1.0f - kMinSliceSide);
-        ImGui::TextUnformatted(tr("Width"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##sw", map.slice[2], kMinSliceSide, 1.0f);
-        ImGui::TextUnformatted(tr("Height"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##sh", map.slice[3], kMinSliceSide, 1.0f);
-        ImGui::TextUnformatted(tr("Rotation"));
-        ImGui::SameLine(90.0f);
+        percentSlider(trId("Left", "sx"), map.slice[0], 0.0f, 1.0f - kMinSliceSide);
+        percentSlider(trId("Top", "sy"), map.slice[1], 0.0f, 1.0f - kMinSliceSide);
+        percentSlider(trId("Width", "sw"), map.slice[2], kMinSliceSide, 1.0f);
+        percentSlider(trId("Height", "sh"), map.slice[3], kMinSliceSide, 1.0f);
         ImGui::SetNextItemWidth(-FLT_MIN);
-        ui::sliderFloat("##sr", &map.inputRotation, -180.0f, 180.0f, tr("%.1f deg"));
+        ui::sliderFloat(trId("Rotation", "sr"), &map.inputRotation, -180.0f, 180.0f, tr("%.1f deg"));
         ImGui::SetItemTooltip("%s", tr("Turns the input area around its middle, for screens that hang at an angle in the stage design. You can type calculations like 90/4 in every field here."));
         ImGui::PopID();
         if (selectedSlice_ == 0) {
@@ -1823,33 +1795,17 @@ void App::drawOutputMapping(int index) {
         ImGui::TextDisabled("%s", tr("Fades the edge where two projectors overlap, in percent of this output. Set the same overlap on both neighbours."));
         ImGui::PopTextWrapPos();
         ImGui::PushID("blend");
-        ImGui::TextUnformatted(tr("Soft edge"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##feather", map.feather, 0.0f, 0.25f);
+        percentSlider(trId("Soft edge", "feather"), map.feather, 0.0f, 0.25f);
         ImGui::SetItemTooltip("%s", tr("Fades the picture towards the outline of this slice, whatever its shape."));
-        ImGui::TextUnformatted(tr("Left"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##bl", map.blend.left, 0.0f, 0.5f);
-        ImGui::TextUnformatted(tr("Right"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##br", map.blend.right, 0.0f, 0.5f);
-        ImGui::TextUnformatted(tr("Top"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##bt", map.blend.top, 0.0f, 0.5f);
-        ImGui::TextUnformatted(tr("Bottom"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##bb", map.blend.bottom, 0.0f, 0.5f);
-        ImGui::TextUnformatted(tr("Curve"));
-        ImGui::SameLine(90.0f);
+        percentSlider(trId("Left", "bl"), map.blend.left, 0.0f, 0.5f);
+        percentSlider(trId("Right", "br"), map.blend.right, 0.0f, 0.5f);
+        percentSlider(trId("Top", "bt"), map.blend.top, 0.0f, 0.5f);
+        percentSlider(trId("Bottom", "bb"), map.blend.bottom, 0.0f, 0.5f);
         ImGui::SetNextItemWidth(-FLT_MIN);
-        ui::sliderFloat("##bp", &map.blend.power, 1.0f, 4.0f, "%.2f");
-        ImGui::TextUnformatted(tr("Gamma"));
-        ImGui::SameLine(90.0f);
+        ui::sliderFloat(trId("Curve", "bp"), &map.blend.power, 1.0f, 4.0f, "%.2f");
         ImGui::SetNextItemWidth(-FLT_MIN);
-        ui::sliderFloat("##bg", &map.blend.gamma, 1.0f, 3.0f, "%.2f");
-        ImGui::TextUnformatted(tr("Luminance"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##blum", map.blend.luminance, 0.05f, 0.95f);
+        ui::sliderFloat(trId("Gamma", "bg"), &map.blend.gamma, 1.0f, 3.0f, "%.2f");
+        percentSlider(trId("Luminance", "blum"), map.blend.luminance, 0.05f, 0.95f);
         ImGui::SetItemTooltip("%s", tr("Brightness in the middle of the overlap. Neutral at 50%. Raise it if the middle of the overlap looks too dark."));
         ImGui::TextUnformatted(tr("Gamma R/G/B"));
         ImGui::SameLine(90.0f);
@@ -1866,9 +1822,7 @@ void App::drawOutputMapping(int index) {
             }
             ImGui::SetItemTooltip("%s", tr("Fine gamma for red, green and blue in the overlap, multiplied with Gamma. Use it when the overlap shows a colour tint. Right click sets all three to 1."));
         }
-        ImGui::TextUnformatted(tr("Black level"));
-        ImGui::SameLine(90.0f);
-        percentSlider("##bk", map.blend.blackLevel, 0.0f, 0.3f);
+        percentSlider(trId("Black level", "bk"), map.blend.blackLevel, 0.0f, 0.3f);
         ImGui::SetItemTooltip("%s", tr("Projectors never show a true black, so the overlap looks brighter. This lifts the rest of the slice to the same level. It only works together with edge blending."));
         ImGui::PopID();
     }

@@ -53,6 +53,23 @@ void nextInRow(const char* label) {
     }
 }
 
+std::string inBrackets(const std::string& text) {
+    const std::pair<std::string, std::string> brackets[] = {{"(", ")"}, {"\xEF\xBC\x88", "\xEF\xBC\x89"}};
+    for (const auto& [left, right] : brackets) {
+        const size_t begin = text.find(left);
+        const size_t end = begin == std::string::npos ? begin : text.find(right, begin);
+        if (end == std::string::npos) {
+            continue;
+        }
+        std::string inner = text.substr(begin + left.size(), end - begin - left.size());
+        if (!inner.empty() && inner[0] >= 'a' && inner[0] <= 'z') {
+            inner[0] = static_cast<char>(inner[0] - 'a' + 'A');
+        }
+        return inner;
+    }
+    return text;
+}
+
 std::string bareClipName(const std::string& name) {
     const size_t colon = name.find(": ");
     return colon == std::string::npos ? name : name.substr(colon + 2);
@@ -410,6 +427,7 @@ void TransitionWindow::drawGrid() {
         return;
     }
     ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(gap, gap));
+    bool onTile = false;
     ImGuiListClipper clipper;
     clipper.Begin((static_cast<int>(shown.size()) + columns - 1) / columns, height);
     while (clipper.Step()) {
@@ -428,10 +446,15 @@ void TransitionWindow::drawGrid() {
                     previewed = entry.name;
                     previewStart = ImGui::GetTime();
                 }
+                onTile = ImGui::IsItemHovered() || onTile;
             }
         }
     }
     ImGui::PopStyleVar();
+    if (!onTile && previewed != selected) {
+        previewed = selected;
+        previewStart = ImGui::GetTime();
+    }
 }
 
 void TransitionWindow::drawFilters() {
@@ -657,7 +680,7 @@ void TransitionWindow::drawVideo(const Entry& entry) {
     const char* kinds[] = {tr("Runs over the change (stinger)"), tr("Its brightness reveals the new picture (luma matte)")};
     ui::fieldLabel(tr("Type"));
     ImGui::SetNextItemWidth(-FLT_MIN);
-    if (ui::beginCombo("##videoKind", kinds[kind])) {
+    if (ui::beginCombo("##videoKind", inBrackets(kinds[kind]).c_str())) {
         for (int k = 0; k < 2; ++k) {
             if (ImGui::Selectable(kinds[k], k == kind)) {
                 doc.kind = static_cast<videotrans::Kind>(k);
@@ -738,7 +761,7 @@ void TransitionWindow::drawDetails(const Entry& entry) {
     } else {
         ImGui::Dummy(size);
     }
-    ImGui::TextUnformatted(entry.title.c_str());
+    ImGui::TextUnformatted(running->title.c_str());
     ImGui::PushID(entry.name.c_str());
     drawUse(entry);
     drawAbout(entry);

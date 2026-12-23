@@ -18,7 +18,7 @@ Own transitions worked for decks only, 32 at most, and only in the two formats o
 5. **A look stores values, never clips.** The values are the list of fields that automation may change without an undo step. They are tied to the number of a layer, not to its row, and to the name of an effect, not to its slot. A plan is made at the moment of the recall; what has no place any more is left out and named.
 6. **A recall by hand is one undo step, one by the timeline or a rule is none.** The target is written first, then the start, and the fade runs inside the automation bracket. A value that somebody moves during the fade stays with that person.
 7. **The picture size stays one number.** Presets keep 0 to 4, every other size is packed into the same integer. Old shows load unchanged and every place that asked for the size goes on working.
-8. **The flash limit counts flashes in the last running second.** A limit on the rate alone lets bursts and random flashes through.
+8. **The flash limit counts flashes in the last running second, and all Strobes share it.** A limit on the rate alone lets bursts and random flashes through, and two Strobes on two layers would add up. Every Strobe effect and Strobe clip that reaches the output takes its flash from one list of the last flashes. Flashes at the same moment count once. With different limits the highest one holds for the sum. Previews and hidden layers do not take part. Other things that flash (videos, shaders, other effects, transitions, lights) are not counted.
 
 ## Alternatives considered
 

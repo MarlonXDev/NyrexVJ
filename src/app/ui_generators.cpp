@@ -194,13 +194,11 @@ void drawTextColors(text::TextDoc& doc) {
     }
     ui::sliderFloat(tr("Outline"), &doc.outline, 0.0f, 1.0f, "%.2f");
     if (doc.outline > 0.0f) {
-        ImGui::SameLine();
-        colortools::edit3("##textOutline", doc.outlineColor.data());
+        colortools::edit3(trId("Colour", "textOutline"), doc.outlineColor.data());
     }
     ui::sliderFloat(trId("Glow", "textGlow"), &doc.glow, 0.0f, 1.0f, "%.2f");
     if (doc.glow > 0.0f) {
-        ImGui::SameLine();
-        colortools::edit3("##textGlowColor", doc.glowColor.data());
+        colortools::edit3(trId("Colour", "textGlowColor"), doc.glowColor.data());
     }
     ui::sliderFloat(tr("Shadow"), &doc.shadow, 0.0f, 1.0f, "%.2f");
 }

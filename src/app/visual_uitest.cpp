@@ -9,6 +9,7 @@
 #include "core/utf.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
+#include "render/recorder.hpp"
 #include "render/strobe_look.hpp"
 #include "render/transition_library.hpp"
 
@@ -120,6 +121,32 @@ int brightPixels(const std::vector<unsigned char>& pixels, int width, int height
     return count;
 }
 
+struct FrameTimes {
+    double last = 0.0;
+    std::vector<double> before;
+    std::vector<double> preparing;
+    std::vector<double> running;
+};
+
+void noteFrame(FrameTimes& times, std::vector<double>& list) {
+    const double now = steadyNowSeconds();
+    if (times.last > 0.0) {
+        list.push_back((now - times.last) * 1000.0);
+    }
+    times.last = now;
+}
+
+std::string frameTimesText(std::vector<double> list) {
+    if (list.empty()) {
+        return "none";
+    }
+    const double longest = *std::max_element(list.begin(), list.end());
+    std::nth_element(list.begin(), list.begin() + static_cast<std::ptrdiff_t>(list.size() / 2), list.end());
+    char text[80];
+    std::snprintf(text, sizeof(text), "%.0f ms, longest %.0f ms in %zu", list[list.size() / 2], longest, list.size());
+    return text;
+}
+
 std::string number(float value) {
     char text[32];
     std::snprintf(text, sizeof(text), "%.4f", static_cast<double>(value));
@@ -189,6 +216,11 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         add([]() { ImGui::GetIO().AddMouseButtonEvent(0, false); }, 4);
     };
 
+    const auto toEnd = [](const char* name) {
+        if (ImGuiWindow* window = activeWindow(name)) {
+            ImGui::SetScrollY(window, window->ScrollMax.y);
+        }
+    };
     add([this, state]() {
         state->saved = std::make_unique<Composition>(engine_.comp);
         state->specs = outputs_.specs();
@@ -243,6 +275,29 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
     add(nullptr, 300, [this]() { return !engine_.transitioning(); });
     add([this]() { engine_.requestSwitchDeck(0); }, 300, [this]() { return engine_.comp.activeDeck == 0 && !engine_.transitioning(); });
 
+    for (const char* name : {"Transition: gl/Directional", "Transition: gl/AccretionDisk", "Transition: gl/PuzzleCube"}) {
+        const auto times = std::make_shared<FrameTimes>();
+        add([times]() { times->last = 0.0; }, 30, [times]() {
+            noteFrame(*times, times->before);
+            return times->before.size() >= 24;
+        });
+        add([this, name]() { useTransition(name, -1, -1); }, 900, [this, times, name]() {
+            noteFrame(*times, times->preparing);
+            return engine_.transitionReady(name);
+        });
+        const auto way = std::make_shared<int>(0);
+        add([this, way]() {
+            *way = engine_.comp.activeDeck;
+            engine_.requestSwitchDeck(1 - *way);
+        }, 600, [this, times, way]() {
+            noteFrame(*times, times->running);
+            return engine_.comp.activeDeck != *way && !engine_.transitioning();
+        }, [record, times, name]() {
+            record(std::string("frame times with ") + name, times->running.size() > 1, "before " + frameTimesText(times->before) + "; while it compiles " + frameTimesText(times->preparing) + "; while it runs " + frameTimesText(times->running));
+        });
+    }
+    add([this]() { engine_.requestSwitchDeck(0); }, 300, [this]() { return engine_.comp.activeDeck == 0 && !engine_.transitioning(); });
+
     add([this, state]() {
         transitionWindow_->search[0] = '\0';
         transitionWindow_->filter = TransitionWindow::Filter::Own;
@@ -291,17 +346,25 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
     });
     add(nullptr, 60);
     shot("visual-transition-stinger");
-    add([this]() { engine_.requestSwitchDeck(1); }, 6, nullptr, [this, record]() {
+    const auto covered = std::make_shared<bool>(false);
+    add([this]() {
+        engine_.comp.deckSettings.seconds = 6.0f;
+        engine_.requestSwitchDeck(1);
+    }, 90, [this, covered]() {
         int width = 0;
         int height = 0;
         const std::vector<unsigned char> pixels = texturePixels(engine_.outputTexture(), width, height);
         const size_t middle = (static_cast<size_t>(height / 2) * static_cast<size_t>(width) + static_cast<size_t>(width / 2)) * 4u;
         const bool logo = pixels.size() > middle && pixels[middle] > 240 && std::abs(static_cast<int>(pixels[middle + 1]) - 140) < 12 && pixels[middle + 2] < 40;
-        record("the stinger covers the picture while the decks change", engine_.transitioning() && logo, engine_.activeCustomTransition());
+        *covered = engine_.transitioning() && logo;
+        return *covered;
+    }, [this, record, covered]() {
+        record("the stinger covers the picture while the decks change", *covered, engine_.activeCustomTransition());
         savePicture(engine_.outputTexture(), "visual-stinger-picture");
     });
-    add(nullptr, 300, [this]() { return !engine_.transitioning(); });
+    add(nullptr, 900, [this]() { return !engine_.transitioning(); });
     add([this]() {
+        engine_.comp.deckSettings.seconds = 0.3f;
         engine_.requestSwitchDeck(0);
         transitionWindow_->open = false;
     }, 300, [this]() { return engine_.comp.activeDeck == 0 && !engine_.transitioning(); });
@@ -328,7 +391,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         const LookBook& book = engine_.comp.looks;
         record("two clicks on New look store two looks", book.list.size() == 2 && book.list[0].name != book.list[1].name, std::to_string(book.list.size()) + " looks");
         if (book.list.size() == 2) {
-            engine_.comp.looks.list[0].time = 4.0f;
+            engine_.comp.looks.list[0].time = 20.0f;
             engine_.comp.looks.list[1].color = 4;
             engine_.comp.looks.from = book.list[0].id;
             engine_.comp.looks.to = book.list[1].id;
@@ -342,7 +405,7 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         record("a click on a look goes there softly", looks_.running() && opacity > 0.2f && opacity < 1.0f, "opacity " + number(opacity));
     });
     shot("visual-looks-running");
-    add(nullptr, 900, [this]() { return !looks_.running(); }, [this, record]() {
+    add([this]() { settleLooks(); }, 2, nullptr, [this, record]() {
         record("the look is reached", engine_.comp.layers[0].opacity == 1.0f && engine_.comp.layers[1].opacity == 0.0f, "opacity " + number(engine_.comp.layers[0].opacity) + " and " + number(engine_.comp.layers[1].opacity));
         history_.undo(engine_.comp, static_cast<int>(clipLibrary().size()));
         record("undo takes the whole change back", engine_.comp.layers[0].opacity == 0.2f && engine_.comp.layers[1].opacity == 0.6f, "opacity " + number(engine_.comp.layers[0].opacity) + " and " + number(engine_.comp.layers[1].opacity));
@@ -363,7 +426,10 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         }
         record("every target for MIDI, OSC and keys has a name", unnamed == 0, std::to_string(unnamed) + " without a name " + first);
     });
-    add([this]() { lookWindow_->selected = engine_.comp.looks.list.empty() ? 0 : engine_.comp.looks.list[0].id; }, 100, [this]() { return !looks_.running(); });
+    add([this]() {
+        settleLooks();
+        lookWindow_->selected = engine_.comp.looks.list.empty() ? 0 : engine_.comp.looks.list[0].id;
+    }, 6);
     shot("visual-looks-missing-effect");
     add([this]() {
         lookWindow_->open = false;
@@ -371,13 +437,16 @@ void App::buildVisualTest(const std::function<void(const std::string&)>& shot) {
         engine_.comp.layers[1].opacity = 1.0f;
         selectedLayer_ = 0;
         selectedColumn_ = 0;
-    }, 20);
+        ImGui::SetWindowFocus("###layer");
+    }, 10);
+    add([toEnd]() { toEnd("###layer"); }, 10);
     shot("visual-strobe-effect");
     add([this]() {
         selectedLayer_ = 1;
         engine_.trigger(1, 0);
         ImGui::SetWindowFocus("###clip");
-    }, 20);
+    }, 10);
+    add([toEnd]() { toEnd("###clip"); }, 10);
     shot("visual-strobe-clip");
     add([this]() {
         engine_.comp.layers[1].opacity = 0.0f;

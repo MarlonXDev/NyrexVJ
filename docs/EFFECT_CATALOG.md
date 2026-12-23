@@ -27,6 +27,8 @@ The test enforces these for the built-in effects:
 
 User-made ISF filters and node graph effects follow their own limits (see [SHADERS.md](SHADERS.md) and [NODES.md](NODES.md)).
 
+**Flashing light.** `Most flashes per second` of the Strobe effect and of the Strobe clip counts for all Strobes that reach the output together, in any running second (`src/core/strobe_budget.hpp`). It is 3 for a new Strobe, 0 switches it off, and an effect saved before 0.137.0 loads with 0. It does not cover other effects that flash (`Beat Flash`, `Flicker`, `Kick Pulse`), the Gate of the audio reaction, videos, shaders, transitions and lights. `nvj_strobe_tests` checks the count, `NYREXVJ_SHADER_ONLY=strobe NyrexVJ --shader-selftest` measures it in the picture of the real engine.
+
 ## GPU cost
 
 Measured on the build server (Linux, 2 cores, Mesa llvmpipe, a software renderer, no graphics card), so the numbers show the size of the change and not what a graphics card does. Every figure is from one or two runs, and the run to run spread of this machine is about 1.5 ms for a single effect and 5 ms for a whole frame at 960 x 540.

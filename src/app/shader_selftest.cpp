@@ -12,6 +12,7 @@
 #include "core/render_policy.hpp"
 #include "render/effect_library.hpp"
 #include "core/node_compile.hpp"
+#include "render/strobe_look.hpp"
 #include "render/transition_library.hpp"
 
 #include <glad/gl.h>
@@ -1040,6 +1041,87 @@ void testLayerTransitionAlpha(Runner& run) {
     run.record("a single cell can have its own GL transition", run.near(low, 255, 0, 0, 8) != run.near(high, 255, 0, 0, 8), "low (" + std::to_string(low.r) + "," + std::to_string(low.g) + "," + std::to_string(low.b) + ") high (" + std::to_string(high.r) + "," + std::to_string(high.g) + "," + std::to_string(high.b) + ")");
     run.step(60);
     run.expect("a single cell with its own GL transition: ends on its clip", run.centre(), 255, 0, 0, 3);
+}
+
+struct FlashCount {
+    int flashes = 0;
+    int mostInSecond = 0;
+};
+
+FlashCount watchFlashes(Runner& run, int frames) {
+    constexpr int kSwing = 230;
+    std::vector<double> starts;
+    int low = 765;
+    int high = 0;
+    bool bright = false;
+    for (int f = 0; f < frames; ++f) {
+        run.step(1);
+        const Pixel pixel = run.centre();
+        const int light = pixel.r + pixel.g + pixel.b;
+        if (bright) {
+            high = std::max(high, light);
+            bright = light >= high - kSwing;
+            low = light;
+        } else {
+            low = std::min(low, light);
+            if (light > low + kSwing) {
+                starts.push_back(static_cast<double>(f) / 60.0);
+                bright = true;
+                high = light;
+            }
+        }
+    }
+    FlashCount count;
+    count.flashes = static_cast<int>(starts.size());
+    for (size_t i = 0; i < starts.size(); ++i) {
+        const auto after = std::find_if(starts.begin(), starts.end(), [&](double at) { return at >= starts[i] + 0.97; });
+        count.mostInSecond = std::max(count.mostInSecond, static_cast<int>(after - starts.begin()) - static_cast<int>(i));
+    }
+    return count;
+}
+
+void testStrobeLimit(Runner& run) {
+    run.clearAll();
+    run.engine().setResolutionIndex(resolutionFor(64, 36));
+    Composition& comp = run.engine().comp;
+    comp.bpm = 128.0f;
+    const int dark = run.add("st_dark", "void mainImage(out vec4 c, in vec2 p) { c = vec4(0.0, 0.0, 0.0, 1.0); }\n");
+    run.step(60);
+    const int clip = clipIndexByName(kStrobeName);
+    const int effect = effectIndexByName(kStrobeName);
+    comp.layers[0].playback[0].values[0] = 6.0f;
+    comp.layers[0].colorA = {1.0f, 1.0f, 1.0f};
+    run.place(0, clip);
+    run.step(30);
+    const auto detail = [](const FlashCount& count) { return std::to_string(count.flashes) + " flashes, at most " + std::to_string(count.mostInSecond) + " in a second"; };
+    const FlashCount alone = watchFlashes(run, 600);
+    run.record("a Strobe clip at its fastest rate keeps the limit", alone.flashes >= 15 && alone.mostInSecond <= 3, detail(alone));
+
+    Layer& above = comp.layers[1];
+    above.blend = BlendAdd;
+    setEffect(above.fx[0], effect);
+    above.fx[0].params[0] = 0.75f;
+    above.fx[0].params[6] = 1.0f;
+    comp.layers[0].playback[0].values[0] = 1.0f;
+    run.place(1, dark);
+    run.step(90);
+    const FlashCount both = watchFlashes(run, 900);
+    run.record("two Strobes on two layers share the limit", both.flashes >= 25 && both.mostInSecond <= 3, detail(both));
+
+    setEffect(comp.master.fx[0], effect);
+    comp.master.fx[0].params[0] = 1.0f;
+    comp.master.fx[0].params[10] = 1.0f;
+    run.step(90);
+    const FlashCount three = watchFlashes(run, 900);
+    run.record("a third Strobe on the kick shares it too", three.flashes >= 25 && three.mostInSecond <= 3, detail(three));
+
+    comp.layers[0].playback[0].values[7] = 0.0f;
+    above.fx[0].params[kStrobeLimitParam] = 0.0f;
+    comp.master.fx[0].params[kStrobeLimitParam] = 0.0f;
+    run.step(90);
+    const FlashCount open = watchFlashes(run, 600);
+    run.record("without a limit the same Strobes flash more often", open.mostInSecond > 3, detail(open));
+    run.clearAll();
 }
 
 void writePicture(const fs::path& path, const std::function<std::array<unsigned char, 4>(int, int)>& pixelAt) {
@@ -5308,6 +5390,15 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
         logLine("Shader self test result:\n" + report.dump(2));
         return run.failed() == 0 ? 0 : 1;
     }
+    if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "strobe") {
+        testStrobeLimit(run);
+        report["checks"] = run.items();
+        report["failed"] = run.failed();
+        report["passed"] = run.failed() == 0;
+        run.finish();
+        logLine("Shader self test result:\n" + report.dump(2));
+        return run.failed() == 0 ? 0 : 1;
+    }
     if (const char* only = std::getenv("NYREXVJ_SHADER_ONLY"); only != nullptr && std::string(only) == "transitions") {
         testTransitionTypes(run);
         testTransition(run);
@@ -5393,6 +5484,7 @@ int runShaderSelfTest(Engine& engine, int benchFrames, const std::string& output
     testLayerTransitionAlpha(run);
     testVideoTransitions(run);
     testShippedTransitions(run);
+    testStrobeLimit(run);
     testNodeTransition(run);
     testEveryNode(run);
     runNodeSelfTest(engine, run.root(), [&run](const std::string& name, bool passed, const std::string& detail) { run.record(name, passed, detail); });

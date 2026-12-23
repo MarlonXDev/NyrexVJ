@@ -3,6 +3,7 @@
 #include "core/composition.hpp"
 #include "core/effect_json.hpp"
 #include "core/strobe.hpp"
+#include "core/strobe_budget.hpp"
 #include "render/clip_library.hpp"
 #include "render/effect_library.hpp"
 #include "render/strobe_look.hpp"
@@ -98,6 +99,78 @@ void testLimitAtEveryTempo() {
     }
 }
 
+struct Together {
+    int most = 0;
+    std::vector<int> flashes;
+};
+
+Together playTogether(const std::vector<strobe::Settings>& all, float bpm, double seconds, double frame) {
+    strobe::FlashBudget budget;
+    std::vector<strobe::State> states(all.size());
+    std::vector<std::uint64_t> before(all.size(), 0);
+    std::vector<double> starts;
+    for (int f = 0; static_cast<double>(f) * frame < seconds; ++f) {
+        const double now = static_cast<double>(f) * frame;
+        const float kick = f % 41 == 0 ? 1.0f : 0.0f;
+        bool fresh = false;
+        for (size_t i = 0; i < all.size(); ++i) {
+            strobe::step(states[i], budget, all[i], {now, now * static_cast<double>(bpm) / 60.0, bpm, kick, 0.0f});
+            fresh = fresh || states[i].flashes != before[i];
+            before[i] = states[i].flashes;
+        }
+        if (fresh && (starts.empty() || now - starts.back() > frame * 1.5)) {
+            starts.push_back(now);
+        }
+    }
+    Together result;
+    for (size_t i = 0; i < starts.size(); ++i) {
+        size_t k = i;
+        while (k < starts.size() && starts[k] < starts[i] + 0.99 - frame) {
+            ++k;
+        }
+        result.most = std::max(result.most, static_cast<int>(k - i));
+    }
+    for (const strobe::State& state : states) {
+        result.flashes.push_back(static_cast<int>(state.flashes));
+    }
+    return result;
+}
+
+void testSharedLimit() {
+    strobe::Settings steady;
+    steady.perBeat = 1.0f;
+    strobe::Settings loose;
+    loose.perBeat = 8.0f;
+    loose.random = 1.0f;
+    strobe::Settings kicked;
+    kicked.onKick = true;
+    kicked.burst = 4;
+    for (const double frame : {1.0 / 30.0, 1.0 / 60.0, 1.0 / 144.0}) {
+        for (const float bpm : {90.0f, 128.0f, 150.0f, 174.0f}) {
+            CHECK(playTogether({steady, loose}, bpm, 20.0, frame).most <= 3);
+            CHECK(playTogether({steady, loose, kicked}, bpm, 20.0, frame).most <= 3);
+        }
+    }
+    const Together twins = playTogether({steady, steady}, 128.0f, 20.0, 1.0 / 60.0);
+    CHECK(twins.flashes[0] == twins.flashes[1] && twins.flashes[0] == play(steady, 128.0f, 20.0).flashes);
+
+    strobe::Settings faster = loose;
+    faster.limitPerSecond = 8.0f;
+    const Together mixed = playTogether({steady, faster}, 128.0f, 20.0, 1.0 / 60.0);
+    CHECK(mixed.most <= 8 && mixed.most > 3 && mixed.flashes[0] > 20);
+    strobe::Settings open = loose;
+    open.limitPerSecond = 0.0f;
+    const Together beside = playTogether({steady, open}, 128.0f, 20.0, 1.0 / 60.0);
+    CHECK(beside.flashes[0] == play(steady, 128.0f, 20.0).flashes && beside.flashes[1] > 80);
+
+    strobe::FlashBudget budget;
+    budget.follow(100.0);
+    CHECK(budget.take(100.0, 3.0f) && budget.take(100.2, 3.0f) && budget.take(100.4, 3.0f) && !budget.take(100.6, 3.0f));
+    CHECK(budget.take(100.4, 3.0f) && budget.take(101.1, 3.0f));
+    budget.follow(0.0);
+    CHECK(budget.taken() == 0 && budget.take(0.1, 3.0f));
+}
+
 void testPattern() {
     strobe::Settings settings;
     settings.perBeat = 1.0f;
@@ -183,6 +256,7 @@ void testClip() {
 int main() {
     testLimit();
     testLimitAtEveryTempo();
+    testSharedLimit();
     testPattern();
     testHits();
     testEffect();

@@ -25,6 +25,7 @@ constexpr float kLowest = 140.0f;
 constexpr float kTallest = 420.0f;
 constexpr float kGripReach = 7.0f;
 constexpr float kSnapReach = 7.0f;
+constexpr float kPasteShift = 0.02f;
 
 ImGuiMouseCursor cursorFor(Grip grip) {
     switch (grip) {
@@ -176,6 +177,23 @@ void SliceView::copySlices(const OutputSpec& spec) {
 }
 
 void SliceView::pasteSlices(OutputSpec& spec) {
+    std::vector<Rect> places;
+    for (const OutputSlice& item : copied) {
+        places.push_back(item.map.slice);
+    }
+    const auto covers = [&]() {
+        for (size_t p = 0; p < copied.size(); ++p) {
+            for (int i = 0; i < sliceCount(spec); ++i) {
+                if (sliceMapping(spec, i).slice == places[p] && sliceMapping(spec, i).source == copied[p].map.source) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    };
+    for (int tries = 0; tries < kMaxSlices && covers(); ++tries) {
+        places = sliceedit::moved(places, kPasteShift, kPasteShift);
+    }
     std::vector<int> pasted;
     for (const OutputSlice& item : copied) {
         if (!addSlice(spec)) {
@@ -186,6 +204,7 @@ void SliceView::pasteSlices(OutputSpec& spec) {
         fresh.name = item.name;
         fresh.enabled = item.enabled;
         fresh.map = item.map;
+        fresh.map.slice = places[pasted.size()];
         pasted.push_back(sliceCount(spec) - 1);
     }
     if (!pasted.empty()) {
@@ -289,8 +308,12 @@ void SliceView::drawSlices(ImDrawList* draw, const OutputSpec& spec) const {
             draw->AddConcavePolyFilled(outline.data(), static_cast<int>(outline.size()), IM_COL32(255, 150, 40, 28));
         }
         draw->AddPolyline(outline.data(), static_cast<int>(outline.size()), color, ImDrawFlags_Closed, on ? 2.0f : 1.0f);
-        const ImVec2 label = toScreen(rect[0], rect[1]);
-        draw->AddText(ImVec2(label.x + ui::px(4.0f), label.y + ui::px(2.0f)), color, sliceName(spec, i).c_str());
+        const ImVec2 corner = toScreen(rect[0], rect[1]);
+        const ImVec2 label(corner.x + ui::px(4.0f), corner.y + ui::px(3.0f));
+        const std::string name = sliceName(spec, i);
+        const ImVec2 room = ImGui::CalcTextSize(name.c_str());
+        draw->AddRectFilled(ImVec2(label.x - ui::px(2.0f), label.y - ui::px(1.0f)), ImVec2(label.x + room.x + ui::px(2.0f), label.y + room.y + ui::px(1.0f)), IM_COL32(0, 0, 0, 170));
+        draw->AddText(label, color, name.c_str());
     }
     std::vector<Rect> picked;
     for (const int slice : selection) {

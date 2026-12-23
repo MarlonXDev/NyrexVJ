@@ -2284,14 +2284,21 @@
       "sources": [
         "src/core/strobe.cpp",
         "src/render/strobe_look.cpp",
-        "tests/test_strobe.cpp"
+        "tests/test_strobe.cpp",
+        "src/core/strobe_budget.hpp"
       ],
       "automated": [
         {
           "id": "A-ST-1",
           "kind": "ctest",
           "name": "nvj_strobe_tests",
-          "note": "the rate per beat, triplets, bursts and random flashes from 60 to 400 BPM at 30, 60 and 144 frames per second never go over the limit in any running second, the pattern without a limit, kick and snare, fade out, and old effects that load without a limit"
+          "note": "the rate per beat, triplets, bursts and random flashes from 60 to 400 BPM at 30, 60 and 144 frames per second never go over the limit in any running second, also with two and three Strobes together, Strobes on the same beat that both flash, different limits, a clock that starts again, the pattern without a limit, kick and snare, fade out, and old effects that load without a limit"
+        },
+        {
+          "id": "A-ST-2",
+          "kind": "cli",
+          "command": "NYREXVJ_SHADER_ONLY=strobe NyrexVJ --shader-selftest",
+          "note": "measures the brightness of the output of the real engine for ten to fifteen seconds of show time: one Strobe clip at its fastest rate, two Strobes on two layers and a third one on the kick in the master never flash more than three times in a second, and the same Strobes without a limit do"
         }
       ],
       "manual": [
@@ -2301,7 +2308,7 @@
           "needs": "A screen or projector, a phone that films with 120 or 240 pictures per second, music with a clear kick",
           "steps": [
             "Play the Strobe clip at 3 flashes per second and film the screen for ten seconds. Count the flashes in every second.",
-            "Repeat it with bursts, with Random and with Kick at 170 BPM.",
+            "Repeat it with bursts, with Random and with Kick at 170 BPM, and with two Strobes on two layers.",
             "Set the limit to 0 and check that the rate follows the beat again."
           ],
           "measure": "Flashes in any second of the film",

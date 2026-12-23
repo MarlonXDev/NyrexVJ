@@ -156,9 +156,11 @@ bool Engine::ensureCustomTransition(const std::string& name) {
     program.plan = def.plan;
     const RenderTarget* first = samplePicture(0);
     const RenderTarget* second = samplePicture(1);
-    if (first && second && transitionPreview_.fbo) {
-        customTransitionPass(program, *first, *second, 0.5f, resolveShaderValues(*program.plan, unsetShaderValues()), true, transitionPreview_);
+    RenderTarget warm;
+    if (first && second && makeTarget(warm, kPreviewWidth, kPreviewHeight)) {
+        customTransitionPass(program, *first, *second, 0.5f, resolveShaderValues(*program.plan, unsetShaderValues()), true, warm);
     }
+    warm.destroy();
     logLine("Transition '" + def.name + "' compiled in " + std::to_string(std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count()) + " ms");
     return true;
 }

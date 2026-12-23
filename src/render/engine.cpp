@@ -14,6 +14,7 @@
 #include "render/program_builder.hpp"
 #include "render/readback_ring.hpp"
 #include "render/strobe_look.hpp"
+#include "core/strobe_budget.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
 #include "core/picture_plan.hpp"
@@ -1026,6 +1027,8 @@ void applyBlend(int mode) {
 
 constexpr unsigned long long kHiddenPreviewInterval = 8;
 constexpr int kStrobeClipKey = 1000000;
+constexpr int kPreviewInstance = kLayerCount * 2;
+constexpr int kMonitorInstance = kLayerCount * 2 + 2;
 
 bool chainHasFeedback(const EffectChain& slots) {
     const std::vector<EffectDef>& library = effectLibrary();
@@ -7514,7 +7517,17 @@ float Engine::strobeLight(int key, const strobe::Settings& settings) {
     input.bpm = static_cast<float>(beatClock_.bpm());
     input.kick = audio_.kick;
     input.snare = audio_.snare;
-    return strobe::step(strobes_[key], settings, input);
+    const bool clip = key >= kStrobeClipKey;
+    const int instance = clip ? key - kStrobeClipKey : key / kMaxEffectSlots;
+    const int perSet = clip ? kLayerCount : kChainsPerSet;
+    const int place = instance % perSet;
+    const int row = !clip && place >= kClipChainBase ? place - kClipChainBase : place;
+    const bool preview = preparedPass_ || (clip ? instance == kPreviewInstance || instance == kMonitorInstance : key >= static_cast<int>(feedback_.size()));
+    const bool hidden = instance / perSet == feedbackSet_ && row < kLayerCount && !layerVisible(effective_[static_cast<size_t>(row)].opacity);
+    if (preview || hidden) {
+        return strobe::step(strobes_[key], settings, input);
+    }
+    return strobe::step(strobes_[key], strobe::sharedFlashBudget(), settings, input);
 }
 
 RenderTarget* Engine::runChain(const EffectChain& slots, FeedbackTarget* feedback, bool* feedbackUsed, RenderTarget* source, RenderTarget* scratch, int deck, int owner) {

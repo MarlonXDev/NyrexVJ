@@ -478,6 +478,34 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
         record("the line-up of this evening goes on in the new show", engine_.comp.lineup.entries.size() == 4 && playingDjName() == "Süße Bässe b2b Ærø", playingDjName());
     });
 
+    add([this, state]() {
+        auto passing = std::make_unique<Composition>();
+        passing->name = "Passing show";
+        auto last = std::make_unique<Composition>();
+        last->name = "Last show";
+        last->layers[0].setCell(0, state->clips[0]);
+        last->layers[0].activeColumn = 0;
+        loadComposition(*passing, "Passing show");
+        loadComposition(*last, "Last show");
+    }, 1);
+    add(nullptr, 400, [this]() { return !engine_.pictureCovered(); }, [this, record, air]() {
+        record("two shows in a row do not leave the held picture on the output", isColor(air(), kRed) && !engine_.stillPicture() && engine_.comp.name == "Last show", textOf(air()));
+    });
+    add([this, state]() {
+        auto other = std::make_unique<Composition>();
+        other->name = "Behind the still picture";
+        other->layers[0].setCell(0, state->clips[1]);
+        other->layers[0].activeColumn = 0;
+        loadComposition(*other, "Behind the still picture");
+        toggleStillPicture();
+    }, 60, nullptr, [this, record, air]() {
+        record("the still picture that is switched on while a show loads stays on", isColor(air(), kRed) && engine_.stillPicture() && !engine_.holdingForNewShow(), textOf(air()));
+        toggleStillPicture();
+    });
+    add(nullptr, 400, [this]() { return !engine_.pictureCovered(); }, [this, record, air]() {
+        record("and lets the loaded show through when it is switched off", isColor(air(), kGreen), textOf(air()));
+    });
+
     add([this]() { openSettingsAt(SettingsHit{SettingsOutput, "Still picture and emergency picture", "Emergency picture"}); }, 40);
     both("event-settings");
 

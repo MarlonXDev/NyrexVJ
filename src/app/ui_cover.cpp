@@ -48,7 +48,7 @@ float rawDecibels(const AudioFeatures& features, float autoGain) {
 }
 
 void App::toggleStillPicture() {
-    engine_.setStillPicture(!engine_.stillPicture());
+    engine_.setStillPicture(!engine_.stillPicture() || engine_.holdingForNewShow());
     showChange_.waiting = false;
 }
 

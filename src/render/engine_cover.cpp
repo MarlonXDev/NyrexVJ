@@ -54,6 +54,10 @@ void Engine::setCover(const CoverSettings& settings) {
 }
 
 void Engine::setStillPicture(bool on) {
+    if (on && holdingForNewShow()) {
+        cover_.newShow = false;
+        return;
+    }
     if (on == cover_.still) {
         return;
     }
@@ -82,6 +86,9 @@ GLuint Engine::stillTexture() const {
 }
 
 bool Engine::holdForNewShow() {
+    if (holdingForNewShow()) {
+        return true;
+    }
     if (offline_ || !out_.fbo || cover_.still) {
         return false;
     }

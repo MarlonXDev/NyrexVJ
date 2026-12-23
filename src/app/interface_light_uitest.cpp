@@ -108,20 +108,23 @@ private:
         }
     }
 
-    void answer(TcpConnection& client, std::uint8_t command, int playback) {
+    void answer(TcpConnection& client, std::uint8_t command, int playback, int buffered) {
         std::array<std::uint8_t, 22> out{};
         out[0] = 'a';
         out[1] = command;
         out[2] = 1;
         out[3] = emergency.load() ? static_cast<std::uint8_t>(kEtherDreamEmergencyStop) : std::uint8_t{0};
         out[4] = static_cast<std::uint8_t>(playback);
+        out[12] = static_cast<std::uint8_t>(buffered & 0xff);
+        out[13] = static_cast<std::uint8_t>(buffered >> 8);
         client.send(out.data(), static_cast<int>(out.size()));
     }
 
     void serve(TcpConnection& client) {
         int playback = 0;
+        int buffered = 0;
         std::vector<std::uint8_t> in;
-        answer(client, '?', playback);
+        answer(client, '?', playback, buffered);
         while (!stop_.load() && !drop.exchange(false)) {
             std::array<std::uint8_t, 8192> buffer{};
             const int got = client.receive(buffer.data(), static_cast<int>(buffer.size()));
@@ -140,8 +143,10 @@ private:
                     emergency = false;
                 }
                 playback = emergency.load() || command == 's' ? 0 : (command == 'p' ? 1 : (command == 'b' ? 2 : playback));
+                buffered += command == 'd' ? static_cast<int>((need - head) / 18u) : 0;
+                buffered = playback == 0 ? 0 : std::min(buffered, playback == 2 ? 900 : 1799);
                 in.erase(in.begin(), in.begin() + static_cast<std::ptrdiff_t>(need));
-                answer(client, command, playback);
+                answer(client, command, playback, buffered);
             }
             std::this_thread::sleep_for(std::chrono::milliseconds(5));
         }

@@ -217,6 +217,7 @@ public:
             checkContent();
             checkSound(path);
             checkLaterStart();
+            checkMovedVideo();
             checkLive();
             savePictures();
         }
@@ -492,6 +493,37 @@ private:
             worst = std::max(worst, differ(later.shots[i], offline_[from + i], Area{}).largest);
         }
         check_(complete && worst <= 1, "A render that starts in the middle shows the frames of the whole show", "largest difference " + std::to_string(worst));
+    }
+
+    void checkMovedVideo() {
+        const int clip = clipIndexByName(videoClipName(kVideoName));
+        MediaPlayer* player = engine_.mediaPlayer(clip);
+        if (player == nullptr) {
+            check_(false, "The video of the show test is in the library", "");
+            return;
+        }
+        constexpr double kStart = 2.0;
+        Composition comp = emptyDeck();
+        comp.layers[0].setCell(0, clip);
+        comp.layers[0].activeColumn = 0;
+        engine_.applyComposition(comp);
+        for (int i = 0; i < 400 && !player->ready(); ++i) {
+            app_.frame(kFrame, false);
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        player->scrubTo(4.5);
+        for (int i = 0; i < 3; ++i) {
+            app_.frame(kFrame, false);
+        }
+        offline::JobSpec spec = baseSpec("moved video", 0.5, comp);
+        spec.startSeconds = kStart;
+        Frames frames;
+        renderJob(spec, frames);
+        double worst = frames.shots.size() == static_cast<size_t>(kFps / 2) ? 0.0 : 99.0;
+        for (size_t i = 0; i < frames.shots.size(); ++i) {
+            worst = std::max(worst, clockDistance(shownSeconds(frames.shots[i], Area{}), kStart + static_cast<double>(i) * kFrame));
+        }
+        check_(worst <= 0.012, "A render does not depend on where a video stands in the live show", "at most " + number(worst, 3) + " s off in " + std::to_string(frames.shots.size()) + " frames");
     }
 
     Shot liveFrame() {

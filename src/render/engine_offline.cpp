@@ -107,6 +107,13 @@ void Engine::offlineCold(double startSeconds) {
     destroyFeedback();
     resetFeedback();
     restartShaders(false);
+    if (offline_) {
+        for (std::unique_ptr<MediaPlayer>& player : media_) {
+            if (player) {
+                player->jumpTo(startSeconds, beat_, beat_);
+            }
+        }
+    }
     for (std::unique_ptr<GeneratorPlayer>& generator : generators_) {
         if (ParticlePlayer* particles = dynamic_cast<ParticlePlayer*>(generator.get())) {
             particles->release();

@@ -976,6 +976,14 @@ void testLearnAndFiles() {
         std::vector<MidiMessage> flood;
         system.takeSyncMessages(flood);
         CHECK(flood.size() == 8192);
+        const unsigned long long beforeFlood = system.midiCount();
+        for (int i = 0; i < 40000; ++i) {
+            system.injectMidi({0xB0, 98, i % 128});
+        }
+        system.injectMidi({0xB0, 99, 5});
+        system.update(0.016);
+        CHECK(system.midiCount() > beforeFlood && system.midiCount() - beforeFlood <= 16384);
+        CHECK(system.lastMidi() == "CC 99  ch 1  5");
         system.markDirty();
         system.update(1.0);
     }

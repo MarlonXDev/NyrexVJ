@@ -53,6 +53,7 @@ public:
     const DmxUniverses& sentUniverses() const { return sent_; }
     const std::uint8_t* strip() const { return strip_.data(); }
     bool artnetSending() const { return artnetSocket_.isOpen(); }
+    int artnetLocalPort() const { return artnetSocket_.localPort(); }
     bool sacnSending() const { return sacnOpen_; }
     const std::string& sacnError() const { return sacnError_; }
     unsigned long long sacnPackets() const { return sacnPackets_; }
@@ -70,6 +71,9 @@ private:
         int lastBool = -1;
     };
 
+    void openArtnet();
+    void openSacn();
+    void reopenLost(double dt);
     void computeUniverses(double dt, const SourceFunction& source);
     void sendArtnet();
     void sendSacn();
@@ -99,6 +103,9 @@ private:
     std::array<bool, kDmxUniverses> artnetActive_{};
     std::array<bool, kDmxUniverses> sacnActive_{};
     bool sacnOpen_ = false;
+    bool artnetFailed_ = false;
+    bool sacnFailed_ = false;
+    double lostFor_ = 0.0;
     std::string sacnError_;
     unsigned long long sacnPackets_ = 0;
     double sacnAccumulator_ = 0.0;

@@ -9,6 +9,7 @@
 #include <winsock2.h>
 #include <ws2tcpip.h>
 
+#include <algorithm>
 #include <cstring>
 #include <mutex>
 
@@ -24,6 +25,7 @@ struct TcpListener::Impl {
 
 namespace {
 
+constexpr int kConnectSlice = 50;
 std::mutex winsockMutex;
 int winsockUsers = 0;
 
@@ -263,7 +265,7 @@ std::unique_ptr<TcpConnection> tcpConnectLoopback(int port, std::string& error) 
     return connection;
 }
 
-std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int timeoutMs, std::string& error) {
+std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int timeoutMs, std::string& error, const std::function<bool()>& stopped) {
     if (host.empty() || host.size() > 253 || port < 1 || port > 65535) {
         error = "The address is not valid";
         return nullptr;
@@ -299,7 +301,10 @@ std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int
         WSAPOLLFD item{};
         item.fd = handle;
         item.events = POLLWRNORM;
-        const int ready = WSAPoll(&item, 1, timeoutMs);
+        int ready = 0;
+        for (int waited = 0; waited < timeoutMs && ready == 0 && !(stopped && stopped()); waited += kConnectSlice) {
+            ready = WSAPoll(&item, 1, std::min(kConnectSlice, timeoutMs - waited));
+        }
         if (ready <= 0 || (item.revents & (POLLERR | POLLHUP | POLLNVAL)) != 0) {
             ::closesocket(handle);
             error = ready == 0 ? "The connection timed out" : "The host did not accept the connection";

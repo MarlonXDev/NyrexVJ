@@ -214,10 +214,13 @@ void App::drawSettingsPagePicker() {
 }
 
 void App::drawSettingsWindow() {
+    const bool controlPage = settingsOpen_ && settingsPage_ == SettingsControl;
+    if (controlPageShown_ && !controlPage) {
+        control_.stopLearning();
+        keyLearn_ = -1;
+    }
+    controlPageShown_ = controlPage;
     if (!settingsOpen_) {
-        if (control_.learning()) {
-            control_.cancelLearn();
-        }
         return;
     }
     const ImGuiViewport* viewport = ImGui::GetMainViewport();
@@ -335,9 +338,6 @@ void App::drawSettingsHeader(int page) {
 }
 
 void App::drawSettingsPage(int page) {
-    if (page != SettingsControl && control_.learning()) {
-        control_.cancelLearn();
-    }
     if (page != SettingsShortcuts) {
         shortcutCapture_ = -1;
     }

@@ -255,6 +255,20 @@ std::string itemName(const ControlTarget& target) {
         return tr("Clip by value (0 to 127)");
     case ControlItem::ColumnSelect:
         return tr("Column by value (0 to 127)");
+    case ControlItem::BlendSelect:
+        return tr("Blend mode");
+    case ControlItem::BlendNext:
+        return std::string(tr("Blend mode")) + " / " + tr("Next");
+    case ControlItem::BlendPrevious:
+        return std::string(tr("Blend mode")) + " / " + tr("Previous");
+    case ControlItem::BlendRandom:
+        return std::string(tr("Blend mode")) + " / " + tr("Random");
+    case ControlItem::LoopSelect:
+        return tr("Loop mode");
+    case ControlItem::LoopNext:
+        return std::string(tr("Loop mode")) + " / " + tr("Next");
+    case ControlItem::Reverse:
+        return tr("Play backwards");
     case ControlItem::ColumnStop:
         return tr("Stop the column");
     case ControlItem::ColumnNext:
@@ -370,6 +384,8 @@ std::string targetLabel(const ControlTarget& target) {
         std::string strip = tr("Master");
         if (target.index < kAudioFxMasterBus) {
             strip = std::string(tr("Group")) + " " + std::to_string(target.index + 1);
+        } else if (target.index >= kAudioFxLayerBusBase) {
+            strip = tr("Layer ") + std::to_string(target.index - kAudioFxLayerBusBase + 1);
         }
         return strip + " / " + itemName(target);
     }
@@ -1215,9 +1231,11 @@ void App::drawProfilesSection() {
     ImGui::SetNextItemWidth(ui::px(220.0f));
     ImGui::InputTextWithHint("##profileName", tr("Profile name"), profileName_, sizeof(profileName_));
     ImGui::SameLine();
+    bool saved = false;
     if (ImGui::Button(trId("Save profile", "profileSave"))) {
         std::string error;
         if (control_.saveProfile(profileName_, error)) {
+            saved = true;
             profileMessage_ = tr("Profile saved");
             profileMessageGood_ = true;
         } else {
@@ -1246,7 +1264,7 @@ void App::drawProfilesSection() {
     ImGui::TextDisabled("%s", tr("Your profiles"));
     static std::vector<std::string> profiles;
     static double profilesAt = -10.0;
-    if (ImGui::GetTime() - profilesAt > 2.0 || profileMessageGood_) {
+    if (ImGui::GetTime() - profilesAt > 2.0 || saved) {
         profiles = control_.listProfiles();
         profilesAt = ImGui::GetTime();
     }
@@ -1551,8 +1569,7 @@ void App::drawBindingsSection() {
         ImGui::EndTable();
     }
     if (removeIndex >= 0) {
-        bindings.erase(bindings.begin() + removeIndex);
-        control_.markDirty();
+        control_.removeBinding(static_cast<size_t>(removeIndex));
     }
 }
 

@@ -67,6 +67,7 @@ private:
     struct OpenInput {
         std::string name;
         int source = 0;
+        int twins = 1;
         std::shared_ptr<MidiInput> port;
     };
     struct Outgoing {

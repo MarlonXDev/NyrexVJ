@@ -438,6 +438,34 @@ void testEtherDreamClient() {
     CHECK(!output.status().connected);
 }
 
+void testStopWhileConnecting() {
+    LaserOutput output;
+    output.configure(LaserDacKind::EtherDream, "10.255.255.1", laser::kEtherDreamPort);
+    std::this_thread::sleep_for(std::chrono::milliseconds(200));
+    const auto begin = std::chrono::steady_clock::now();
+    output.stop();
+    CHECK(std::chrono::duration<double>(std::chrono::steady_clock::now() - begin).count() < 0.5);
+}
+
+void testHeliosFinder() {
+    HeliosFinder finder;
+    std::string error;
+    CHECK(finder.found(error).empty() && error.empty());
+    finder.look(false);
+    finder.stop();
+    finder.look(true);
+    std::string direct;
+    const std::vector<LaserDacInfo> listed = listHeliosDacs(direct);
+    std::vector<LaserDacInfo> found;
+    for (int i = 0; i < 200 && found.empty() && error.empty(); ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        found = finder.found(error);
+    }
+    CHECK(found.size() == listed.size() && error == direct);
+    finder.look(false);
+    finder.stop();
+}
+
 void testStream() {
     LaserPointStream stream;
     laser::Point buffer[10];
@@ -482,6 +510,8 @@ int main() {
     testHelios();
     testEtherDreamBytes();
     testStream();
+    testStopWhileConnecting();
+    testHeliosFinder();
     testEtherDreamClient();
     return testing::finish();
 }

@@ -173,6 +173,8 @@ void testPersistence() {
     CHECK(error.find("newer") != std::string::npos);
     CHECK(!newer.fromJson("{\"format\":\"other\",\"version\":1,\"clips\":{}}", error));
     CHECK(!newer.fromJson("{\"format\":\"nyrexvj-library\",\"version\":0,\"clips\":{}}", error));
+    CHECK(!newer.fromJson("{\"format\":3,\"version\":1,\"clips\":{}}", error) && error == "This is not a library file");
+    CHECK(!newer.fromJson("{\"format\":\"nyrexvj-library\",\"version\":\"1\",\"clips\":{}}", error) && error == "The library file has no valid version");
     CHECK(!newer.fromJson("{\"format\":\"nyrexvj-library\",\"version\":1}", error));
     CHECK(!newer.fromJson(std::string(kMaxMetaFileBytes + 1, ' '), error));
 

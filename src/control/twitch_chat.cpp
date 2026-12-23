@@ -167,7 +167,7 @@ void TwitchChat::run(std::string channel, std::string host, int port) {
     std::mt19937 random(static_cast<unsigned>(std::chrono::steady_clock::now().time_since_epoch().count()));
     while (running_.load()) {
         std::string error;
-        std::unique_ptr<TcpConnection> connection = tcpConnect(host, port, 5000, error);
+        std::unique_ptr<TcpConnection> connection = tcpConnect(host, port, 5000, error, [this]() { return !running_.load(); });
         if (!connection || !connection->isOpen()) {
             {
                 std::lock_guard<std::mutex> lock(mutex_);

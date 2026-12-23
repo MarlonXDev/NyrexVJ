@@ -127,6 +127,16 @@ void DmxReceiver::answerPoll(std::uint32_t address, std::uint16_t port) {
     }
 }
 
+bool DmxReceiver::sentHere(std::uint32_t address, std::uint16_t port) {
+    if (std::find(ownPorts_.begin(), ownPorts_.end(), static_cast<int>(port)) == ownPorts_.end()) {
+        return false;
+    }
+    if (address != ownAddress_ && UdpSocket::localAddressTowards(address) == address) {
+        ownAddress_ = address;
+    }
+    return address == ownAddress_;
+}
+
 void DmxReceiver::readArtnet(double now, const ArtHandler& handler) {
     unsigned char buffer[1024];
     std::uint32_t address = 0;
@@ -135,6 +145,9 @@ void DmxReceiver::readArtnet(double now, const ArtHandler& handler) {
         const int received = artSocket_.receiveFrom(buffer, static_cast<int>(sizeof(buffer)), address, port);
         if (received <= 0) {
             break;
+        }
+        if (sentHere(address, port)) {
+            continue;
         }
         ArtDmxFrame frame;
         if (parseArtDmx(buffer, static_cast<size_t>(received), frame)) {

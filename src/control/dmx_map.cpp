@@ -392,7 +392,8 @@ bool dmxBindingsFromJson(const std::string& text, std::vector<DmxBinding>& bindi
         return false;
     }
     const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
-    if (doc.is_discarded() || !doc.is_object() || doc.value("format", std::string()) != kDmxInFormat) {
+    const auto format = doc.is_object() ? doc.find("format") : doc.end();
+    if (!doc.is_object() || format == doc.end() || !format->is_string() || format->get<std::string>() != kDmxInFormat) {
         error = "This is not a DMX input file";
         return false;
     }

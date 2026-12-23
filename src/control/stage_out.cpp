@@ -11,6 +11,7 @@ namespace nvj {
 namespace {
 
 constexpr int kEndRepeats = 3;
+constexpr double kReopenSeconds = 2.0;
 const std::array<std::uint8_t, kDmxChannels> kZeros{};
 
 }
@@ -57,36 +58,14 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
         artnetSocket_.close();
         artnetError_.clear();
     } else if (artnetTargetChanged) {
-        artnetSocket_.close();
-        artnetError_.clear();
-        if (!validStageHost(dmx_.artnetHost)) {
-            artnetError_ = "The Art-Net address must be an IPv4 address or localhost";
-        } else {
-            std::string error;
-            if (!artnetSocket_.connectFrom(dmx_.artnetHost, dmx_.artnetPort, dmx_.artnetBind, error)) {
-                artnetError_ = error;
-            }
-        }
+        openArtnet();
         artnetAccumulator_ = 0.0;
     }
 
     if (!dmx_.sacnEnabled) {
         sacnError_.clear();
     } else if (sacnChanged) {
-        sacnError_.clear();
-        if (!dmx_.sacnMulticast && !validStageHost(dmx_.sacnHost)) {
-            sacnError_ = "The sACN address must be an IPv4 address or localhost";
-        } else {
-            for (int u = 0; u < kDmxUniverses; ++u) {
-                const std::string host = dmx_.sacnMulticast ? sacnMulticastHost(sacnUniverse(dmx_, u)) : dmx_.sacnHost;
-                std::string error;
-                if (sacnSockets_[static_cast<size_t>(u)].connectFrom(host, kSacnPort, dmx_.sacnBind, error)) {
-                    sacnOpen_ = true;
-                } else if (sacnError_.empty()) {
-                    sacnError_ = error;
-                }
-            }
-        }
+        openSacn();
         sacnAccumulator_ = 0.0;
     }
 
@@ -110,6 +89,55 @@ void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn
     if (paramsChanged || vrchatTargetChanged) {
         memory_.assign(vrchat_.params.size(), Memory{});
         vrchatRefresh_ = 0.0;
+    }
+}
+
+void StageOutput::openArtnet() {
+    artnetSocket_.close();
+    artnetError_.clear();
+    artnetFailed_ = false;
+    if (!validStageHost(dmx_.artnetHost)) {
+        artnetError_ = "The Art-Net address must be an IPv4 address or localhost";
+        return;
+    }
+    std::string error;
+    if (!artnetSocket_.connectFrom(dmx_.artnetHost, dmx_.artnetPort, dmx_.artnetBind, error)) {
+        artnetError_ = error;
+    }
+}
+
+void StageOutput::openSacn() {
+    sacnOpen_ = false;
+    sacnError_.clear();
+    sacnFailed_ = false;
+    if (!dmx_.sacnMulticast && !validStageHost(dmx_.sacnHost)) {
+        sacnError_ = "The sACN address must be an IPv4 address or localhost";
+        return;
+    }
+    for (int u = 0; u < kDmxUniverses; ++u) {
+        const std::string host = dmx_.sacnMulticast ? sacnMulticastHost(sacnUniverse(dmx_, u)) : dmx_.sacnHost;
+        std::string error;
+        if (sacnSockets_[static_cast<size_t>(u)].connectFrom(host, kSacnPort, dmx_.sacnBind, error)) {
+            sacnOpen_ = true;
+        } else if (sacnError_.empty()) {
+            sacnError_ = error;
+        }
+    }
+}
+
+void StageOutput::reopenLost(double dt) {
+    const bool artnetLost = dmx_.artnetEnabled && (!artnetSocket_.isOpen() || artnetFailed_);
+    const bool sacnLost = dmx_.sacnEnabled && (!sacnOpen_ || sacnFailed_);
+    lostFor_ = artnetLost || sacnLost ? lostFor_ + dt : 0.0;
+    if (lostFor_ < kReopenSeconds) {
+        return;
+    }
+    lostFor_ = 0.0;
+    if (artnetLost) {
+        openArtnet();
+    }
+    if (sacnLost) {
+        openSacn();
     }
 }
 
@@ -186,7 +214,8 @@ void StageOutput::computeUniverses(double dt, const SourceFunction& source) {
 void StageOutput::sendArtnetUniverse(size_t index, const std::uint8_t* data) {
     sequence_[index] = static_cast<std::uint8_t>(sequence_[index] == 255 ? 1 : sequence_[index] + 1);
     const std::vector<std::uint8_t> packet = artnetDmxPacket(artnetUniverse(dmx_, static_cast<int>(index)), sequence_[index], data, kDmxChannels);
-    if (artnetSocket_.send(packet.data(), static_cast<int>(packet.size()))) {
+    artnetFailed_ = !artnetSocket_.send(packet.data(), static_cast<int>(packet.size()));
+    if (!artnetFailed_) {
         ++artnetPackets_;
     }
 }
@@ -194,7 +223,8 @@ void StageOutput::sendArtnetUniverse(size_t index, const std::uint8_t* data) {
 void StageOutput::sendSacnUniverse(size_t index, const std::uint8_t* data, bool terminated) {
     sacnSequence_[index] = static_cast<std::uint8_t>(sacnSequence_[index] + 1);
     const std::vector<std::uint8_t> packet = sacnDataPacket(sacnUniverse(dmx_, static_cast<int>(index)), sacnSequence_[index], dmx_.sacnPriority, cid_.data(), "NyrexVJ", data, kDmxChannels, terminated);
-    if (sacnSockets_[index].send(packet.data(), static_cast<int>(packet.size()))) {
+    sacnFailed_ = !sacnSockets_[index].send(packet.data(), static_cast<int>(packet.size()));
+    if (!sacnFailed_) {
         ++sacnPackets_;
     }
 }
@@ -348,6 +378,7 @@ void StageOutput::update(double dt, const SourceFunction& source) {
     }
     dt = std::max(dt, 0.0);
     computeUniverses(dt, source);
+    reopenLost(dt);
 
     if (dmx_.artnetEnabled && artnetSocket_.isOpen()) {
         const double interval = 1.0 / static_cast<double>(dmx_.artnetRate);

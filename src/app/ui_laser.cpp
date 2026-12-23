@@ -63,6 +63,7 @@ void App::updateLaser(double now) {
 }
 
 void App::drawLaserWindow() {
+    laserHelios_.look(laserOpen_);
     if (!laserOpen_) {
         return;
     }
@@ -82,14 +83,10 @@ void App::drawLaserWindow() {
             laserMessage_ = error;
         }
     }
-    if (steadyNowSeconds() - laserHeliosAt_ > 3.0) {
-        std::string error;
-        laserHelios_ = listHeliosDacs(error);
-        laserHeliosError_ = error;
-        laserHeliosAt_ = steadyNowSeconds();
-    }
     std::vector<LaserDacInfo> dacs = laserFinder_.found();
-    dacs.insert(dacs.end(), laserHelios_.begin(), laserHelios_.end());
+    std::string heliosError;
+    const std::vector<LaserDacInfo> helios = laserHelios_.found(heliosError);
+    dacs.insert(dacs.end(), helios.begin(), helios.end());
     std::string current = tr("No DAC");
     if (!settings_.laserDac.empty() && !settings_.laserDacId.empty()) {
         current = std::string(laserDacKindFromName(settings_.laserDac) == LaserDacKind::Helios ? "Helios " : "Ether Dream ") + settings_.laserDacId;
@@ -127,8 +124,8 @@ void App::drawLaserWindow() {
         laserArmed_ = false;
     }
     ImGui::SetItemTooltip("%s", tr("Type the address when the Ether Dream is in another network and does not show up in the list."));
-    if (!laserHeliosError_.empty()) {
-        ImGui::TextDisabled("%s %s", tr("Helios:"), trMessage(laserHeliosError_).c_str());
+    if (!heliosError.empty()) {
+        ImGui::TextDisabled("%s %s", tr("Helios:"), trMessage(heliosError).c_str());
     }
 
     const LaserOutputStatus status = laserOut_.status();

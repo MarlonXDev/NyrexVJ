@@ -19,6 +19,25 @@ bool contains(const std::vector<std::string>& names, const std::string& name) {
     return std::find(names.begin(), names.end(), name) != names.end();
 }
 
+std::string baseName(const std::string& name) {
+    const bool bracket = !name.empty() && name.back() == ')';
+    const size_t end = name.size() - (bracket ? 1 : 0);
+    size_t digits = end;
+    while (digits > 0 && name[digits - 1] >= '0' && name[digits - 1] <= '9') {
+        --digits;
+    }
+    const std::string lead = bracket ? " (" : " #";
+    if (digits == end || digits <= lead.size() || name.compare(digits - lead.size(), lead.size(), lead) != 0) {
+        return name;
+    }
+    return name.substr(0, digits - lead.size());
+}
+
+int sameNamed(const std::vector<std::string>& names, const std::string& name) {
+    const std::string base = baseName(name);
+    return static_cast<int>(std::count_if(names.begin(), names.end(), [&base](const std::string& other) { return baseName(other) == base; }));
+}
+
 }
 
 bool MidiSourceGate::accept(const MidiMessage& message, double now) {
@@ -203,7 +222,7 @@ void MidiPorts::serviceInputs(const std::string& wanted, bool fresh) {
         std::lock_guard<std::mutex> lock(mutex_);
         before = inputError_;
         for (auto it = open_.begin(); it != open_.end();) {
-            if (contains(names, it->name) && contains(inputNames_, it->name) && it->port->running()) {
+            if (contains(names, it->name) && contains(inputNames_, it->name) && it->twins == sameNamed(inputNames_, it->name) && it->port->running()) {
                 ++it;
             } else {
                 closing.push_back(std::move(*it));
@@ -228,7 +247,7 @@ void MidiPorts::serviceInputs(const std::string& wanted, bool fresh) {
         std::string problem;
         if (port && port->start(name, problem)) {
             std::lock_guard<std::mutex> lock(mutex_);
-            open_.push_back({name, sourceFor(name), std::move(port)});
+            open_.push_back({name, sourceFor(name), sameNamed(inputNames_, name), std::move(port)});
         } else if (error.empty()) {
             error = problem;
         }

@@ -242,11 +242,13 @@ bool LibraryMeta::fromJson(const std::string& text, std::string& error) {
         return false;
     }
     const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
-    if (!doc.is_object() || doc.value("format", std::string()) != "nyrexvj-library") {
+    const auto format = doc.is_object() ? doc.find("format") : doc.end();
+    if (!doc.is_object() || format == doc.end() || !format->is_string() || format->get<std::string>() != "nyrexvj-library") {
         error = "This is not a library file";
         return false;
     }
-    const int version = doc.value("version", 0);
+    const auto versionField = doc.find("version");
+    const long long version = versionField != doc.end() && versionField->is_number_integer() ? versionField->get<long long>() : 0;
     if (version < 1) {
         error = "The library file has no valid version";
         return false;

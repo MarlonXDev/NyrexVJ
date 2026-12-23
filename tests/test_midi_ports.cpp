@@ -81,6 +81,38 @@ private:
     bool open_ = false;
 };
 
+struct Bench {
+    std::vector<int> plugged;
+    std::map<int, std::vector<MidiMessage>> incoming;
+};
+
+class BenchInput final : public MidiInput {
+public:
+    explicit BenchInput(Bench& bench) : bench_(bench) {}
+    std::vector<std::string> listDevices() override { return uniqueMidiNames(std::vector<std::string>(bench_.plugged.size(), "Pad")); }
+    bool start(const std::string& name, std::string& error) override {
+        const std::vector<std::string> names = listDevices();
+        const auto found = std::find(names.begin(), names.end(), name);
+        if (found == names.end()) {
+            error = "The MIDI device was not found";
+            return false;
+        }
+        unit_ = bench_.plugged[static_cast<size_t>(found - names.begin())];
+        return true;
+    }
+    void stop() override { unit_ = 0; }
+    bool running() const override { return unit_ != 0; }
+    void drain(std::vector<MidiMessage>& messages) override {
+        std::vector<MidiMessage>& waiting = bench_.incoming[unit_];
+        messages.insert(messages.end(), waiting.begin(), waiting.end());
+        waiting.clear();
+    }
+
+private:
+    Bench& bench_;
+    int unit_ = 0;
+};
+
 class LiveHost final : public ControlHost {
 public:
     void triggerClip(int layer, int column) override { started.push_back({layer, column}); }
@@ -197,6 +229,34 @@ void testReconnect() {
     ports.service();
     CHECK(ports.openInputs() == 1);
     CHECK(uniqueMidiNames({"A", "A", "", "A"}) == std::vector<std::string>({"A", "A (2)", "MIDI", "A (3)"}));
+}
+
+void testSameNames() {
+    Bench bench;
+    bench.plugged = {1, 2};
+    MidiPorts ports;
+    ports.useInputs([&bench]() { return std::make_unique<BenchInput>(bench); });
+    const auto heard = [&bench, &ports](int unit) {
+        bench.incoming[unit].push_back(cc(1, unit));
+        std::vector<MidiMessage> messages;
+        ports.drain(messages);
+        return messages.size() == 1 && messages[0].data2 == unit;
+    };
+    ports.configure(kAnyMidiInput, "");
+    CHECK(ports.openInputs() == 2 && heard(1) && heard(2));
+    bench.plugged = {2};
+    ports.service();
+    CHECK(ports.openInputs() == 1 && heard(2));
+    bench.plugged = {3, 2};
+    ports.service();
+    CHECK(ports.openInputs() == 2 && heard(2) && heard(3));
+    ports.service();
+    CHECK(ports.openInputs() == 2 && heard(2) && heard(3));
+    ports.configure("Pad", "");
+    CHECK(ports.openInputs() == 1 && heard(3));
+    bench.plugged = {2};
+    ports.service();
+    CHECK(ports.openInputs() == 1 && heard(2));
 }
 
 void testWorkerThread() {
@@ -435,6 +495,123 @@ void testDeviceSetup() {
     CHECK(desk.bytes.size() == 3 && desk.bytes.back()[7] == 0);
 }
 
+void testProfileChangeDarkens() {
+    Desk desk;
+    desk.outputs = {"Pads"};
+    Composition comp;
+    LiveHost host;
+    comp.layers[0].cells[0] = 1;
+    ControlSystem system(comp, host);
+    system.useMidiOutput(std::make_unique<DeskOutput>(desk));
+    MidiBinding pad = bind(MidiKind::Note, 100, "layer/1/clip/1");
+    pad.colorOff = 20;
+    system.bindings() = {pad};
+    ControlConfig config;
+    config.midiFeedback = true;
+    config.midiOutDevice = "Pads";
+    system.configure(config);
+    system.update(0.1);
+    const auto dark = [&desk](int number) {
+        const auto last = std::find_if(desk.sent.rbegin(), desk.sent.rend(), [number](const MidiMessage& message) { return message.data1 == number; });
+        return last != desk.sent.rend() && last->data2 == 0;
+    };
+    CHECK(desk.sent.size() == 1 && desk.sent[0].data1 == 100 && desk.sent[0].data2 == 20);
+    CHECK(system.useBuiltinProfile("Novation Launchpad X"));
+    system.update(0.1);
+    CHECK(dark(100));
+    CHECK(!dark(11));
+    std::string error;
+    system.bindings() = {pad};
+    system.markDirty();
+    CHECK(system.saveProfile("Pads", error));
+    CHECK(system.useBuiltinProfile("Korg nanoKONTROL2"));
+    CHECK(system.loadProfile("Pads", error));
+    system.update(0.1);
+    CHECK(!dark(100));
+    CHECK(dark(11));
+}
+
+void testRemoveMapping() {
+    Composition comp;
+    LiveHost host;
+    ControlSystem system(comp, host);
+    system.configure(ControlConfig());
+    const std::vector<MidiBinding> three = {bind(MidiKind::ControlChange, 1, "layer/1/opacity"), bind(MidiKind::ControlChange, 2, "layer/2/bypass", MidiMode::Toggle), bind(MidiKind::ControlChange, 3, "layer/3/opacity")};
+    system.bindings() = three;
+    system.injectMidi(cc(1, 127));
+    system.update(0.01);
+    system.removeBinding(0);
+    system.injectMidi(cc(2, 127));
+    system.update(0.01);
+    CHECK(system.bindings().size() == 2 && comp.layers[1].bypass);
+
+    system.bindings() = three;
+    system.startLearn(1, three[1].target);
+    system.removeBinding(0);
+    system.injectMidi(cc(50, 90));
+    system.update(0.01);
+    CHECK(system.bindings().size() == 2 && system.bindings()[0].target == three[1].target && system.bindings()[0].number == 50);
+    CHECK(system.bindings()[1].target == three[2].target && system.bindings()[1].number == 3);
+
+    system.bindings() = three;
+    system.startLearn(1, three[1].target);
+    system.removeBinding(1);
+    CHECK(!system.learning());
+    system.startLearn(1, three[2].target);
+    CHECK(system.useBuiltinProfile("Akai APC mini") && !system.learning());
+    system.removeBinding(100000);
+}
+
+void testLearnEnds() {
+    Composition comp;
+    LiveHost host;
+    ControlSystem system(comp, host);
+    system.configure(ControlConfig());
+    system.startLearn(-1, "layer/1/opacity", 1.0);
+    system.update(0.6);
+    CHECK(system.learning());
+    system.update(0.6);
+    CHECK(!system.learning());
+    system.startLearn(-1, "layer/1/opacity");
+    system.startDmxLearn(-1, "layer/1/opacity");
+    system.remoteInputs().startLearn(2);
+    system.update(60.0);
+    CHECK(system.learning() && system.dmxLearning() && system.remoteInputs().learnSlot() == 2);
+    system.stopLearning();
+    CHECK(!system.learning() && !system.dmxLearning() && system.remoteInputs().learnSlot() < 0);
+}
+
+void testProfileTypes() {
+    std::vector<MidiBinding> made;
+    std::string error;
+    CHECK(!profileFromJson(R"({"format":7,"version":1,"bindings":[]})", made, error) && error == "This is not a controller profile");
+    CHECK(!profileFromJson(R"({"format":"nyrexvj-midi-profile","version":"1","bindings":[]})", made, error) && error == "The profile has no valid version");
+    CHECK(!profileFromJson(R"({"format":"nyrexvj-midi-profile","version":2,"bindings":[]})", made, error) && error == "The profile was written by a newer version of NyrexVJ");
+    CHECK(!profileFromJson("[1]", made, error) && !profileFromJson("{", made, error) && !profileFromJson("null", made, error));
+    CHECK(profileFromJson(R"({"format":"nyrexvj-midi-profile","version":1,"bindings":[]})", made, error));
+}
+
+void testOscPortRetry() {
+    UdpSocket blocker;
+    std::string error;
+    CHECK(blocker.openExclusive(46831, false, error));
+    Composition comp;
+    LiveHost host;
+    ControlSystem system(comp, host);
+    ControlConfig config;
+    config.oscEnabled = true;
+    config.oscPort = 46831;
+    system.configure(config);
+    system.update(2.5);
+    CHECK(!system.oscListening() && !system.oscError().empty());
+    blocker.close();
+    system.configure(config);
+    system.update(0.1);
+    CHECK(!system.oscListening());
+    system.update(2.5);
+    CHECK(system.oscListening() && system.oscError().empty());
+}
+
 void testLiveTargets() {
     Composition comp;
     LiveHost host;
@@ -533,6 +710,7 @@ void testHold() {
 int main() {
     useScratchFolder();
     testReconnect();
+    testSameNames();
     testWorkerThread();
     testClockGate();
     testVelocity();
@@ -541,6 +719,11 @@ int main() {
     testPickup();
     testLights();
     testDeviceSetup();
+    testLearnEnds();
+    testProfileChangeDarkens();
+    testRemoveMapping();
+    testOscPortRetry();
+    testProfileTypes();
     testLiveTargets();
     testHold();
     return testing::finish();

@@ -86,6 +86,22 @@ private:
 std::vector<LaserDacInfo> listHeliosDacs(std::string& error);
 std::string libusbLoadError();
 
+class HeliosFinder {
+public:
+    ~HeliosFinder();
+    void look(bool wanted);
+    void stop();
+    std::vector<LaserDacInfo> found(std::string& error) const;
+
+private:
+    mutable std::mutex mutex_;
+    std::vector<LaserDacInfo> list_;
+    std::string error_;
+    std::thread thread_;
+    std::atomic<bool> stop_{false};
+    std::atomic<bool> wanted_{false};
+};
+
 class LaserOutput {
 public:
     LaserOutput();
@@ -108,6 +124,7 @@ private:
     void runEtherDream(std::string host, int port);
     void runHelios(std::string id);
     void setStatus(const LaserOutputStatus& status);
+    void rest(int ms);
 
     LaserDacKind kind_ = LaserDacKind::None;
     std::string id_;

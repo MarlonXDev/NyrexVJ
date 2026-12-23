@@ -26,6 +26,8 @@ constexpr int kMaxPingId = 16777215;
 constexpr int kMaxPacketsPerUpdate = 512;
 constexpr double kSaveDelay = 0.5;
 constexpr size_t kMaxSyncMessages = 8192;
+constexpr size_t kMaxInjected = 16384;
+constexpr double kSocketRetrySeconds = 2.0;
 constexpr double kFeedbackQuietSeconds = 0.3;
 constexpr double kBlinkSeconds = 0.25;
 constexpr double kEncoderWait = 0.8;
@@ -37,6 +39,17 @@ std::filesystem::path bindingsPath() {
 
 std::filesystem::path dmxPath() {
     return std::filesystem::path(userDataDir()) / "dmxinput.json";
+}
+
+template <class T>
+void dropEntry(std::map<size_t, T>& entries, size_t index) {
+    std::map<size_t, T> kept;
+    for (const auto& [at, entry] : entries) {
+        if (at != index) {
+            kept.emplace(at > index ? at - 1 : at, entry);
+        }
+    }
+    entries = std::move(kept);
 }
 
 }
@@ -60,11 +73,7 @@ void ControlSystem::controlWritten(int target, float value) {
 
 ControlSystem::~ControlSystem() {
     if (ports_.outputOpen()) {
-        std::vector<MidiMessage> dark;
-        feedback_.darken(dark);
-        for (const MidiMessage& message : dark) {
-            ports_.send(message);
-        }
+        darkenLights();
         runDeviceSetup(deviceSetup_.leave);
     }
     if (dirty_) {
@@ -95,10 +104,50 @@ void ControlSystem::runDeviceSetup(const std::string& text) {
     }
 }
 
+void ControlSystem::darkenLights() {
+    std::vector<MidiMessage> dark;
+    feedback_.darken(dark);
+    for (const MidiMessage& message : dark) {
+        ports_.send(message);
+    }
+}
+
+void ControlSystem::changeDeviceSetup(const MidiDeviceSetup& setup) {
+    darkenLights();
+    runDeviceSetup(deviceSetup_.leave);
+    deviceSetup_ = setup;
+    runDeviceSetup(deviceSetup_.enter);
+}
+
 void ControlSystem::markDirty() {
     dirty_ = true;
     dirtyFor_ = 0.0;
     midiState_.pickup.clear();
+}
+
+void ControlSystem::replaceBindings(std::vector<MidiBinding> bindings) {
+    bindings_ = std::move(bindings);
+    midiState_ = MidiState{};
+    encoderBinding_ = -1;
+    cancelLearn();
+    markDirty();
+}
+
+void ControlSystem::removeBinding(size_t index) {
+    if (index >= bindings_.size()) {
+        return;
+    }
+    bindings_.erase(bindings_.begin() + static_cast<std::ptrdiff_t>(index));
+    dropEntry(midiState_.raw, index);
+    dropEntry(midiState_.latched, index);
+    dropEntry(midiState_.cycle, index);
+    encoderBinding_ = -1;
+    if (learning_ && learnIndex_ == static_cast<int>(index)) {
+        cancelLearn();
+    } else if (learnIndex_ > static_cast<int>(index)) {
+        --learnIndex_;
+    }
+    markDirty();
 }
 
 bool ControlSystem::midiWaiting(size_t binding) const {
@@ -111,13 +160,8 @@ bool ControlSystem::useBuiltinProfile(const std::string& name) {
     if (!builtinControllerProfile(name, made)) {
         return false;
     }
-    bindings_ = std::move(made);
-    midiState_ = MidiState{};
-    runDeviceSetup(deviceSetup_.leave);
-    deviceSetup_ = builtinControllerSetup(name);
-    runDeviceSetup(deviceSetup_.enter);
-    feedback_.reset();
-    markDirty();
+    replaceBindings(std::move(made));
+    changeDeviceSetup(builtinControllerSetup(name));
     return true;
 }
 
@@ -167,6 +211,7 @@ void ControlSystem::configure(const ControlConfig& config) {
         if (socketWanted) {
             socket_.open(config.oscPort, config.oscAllowRemote, oscError_);
         }
+        socketRetryAt_ = clock_ + kSocketRetrySeconds;
         socketWantsOpen_ = socketWanted;
         socketPort_ = config.oscPort;
         socketRemote_ = config.oscAllowRemote;
@@ -174,11 +219,7 @@ void ControlSystem::configure(const ControlConfig& config) {
     const std::string wantedOut = config.midiFeedback ? config.midiOutDevice : std::string();
     const std::string previousOut = config_.midiFeedback ? config_.midiOutDevice : std::string();
     if (configured_ && wantedOut != previousOut && ports_.outputOpen()) {
-        std::vector<MidiMessage> dark;
-        feedback_.darken(dark);
-        for (const MidiMessage& message : dark) {
-            ports_.send(message);
-        }
+        darkenLights();
         runDeviceSetup(deviceSetup_.leave);
     }
     ports_.configure(config.midiDevice, wantedOut);
@@ -299,6 +340,9 @@ void ControlSystem::takePings(std::vector<std::int32_t>& out) {
 }
 
 void ControlSystem::injectMidi(const MidiMessage& message) {
+    if (injected_.size() >= kMaxInjected) {
+        injected_.erase(injected_.begin(), injected_.begin() + static_cast<std::ptrdiff_t>(kMaxInjected / 2));
+    }
     injected_.push_back(message);
 }
 
@@ -319,16 +363,24 @@ bool ControlSystem::fireTarget(const std::string& id, float value) {
     return router_.set(target, value, false, source_ != WriteSource::Hand);
 }
 
-void ControlSystem::startLearn(int bindingIndex, const std::string& target) {
+void ControlSystem::startLearn(int bindingIndex, const std::string& target, double seconds) {
     learning_ = true;
     learnIndex_ = bindingIndex;
     learnTarget_ = target;
+    learnUntil_ = seconds > 0.0 ? clock_ + seconds : 0.0;
 }
 
 void ControlSystem::cancelLearn() {
     learning_ = false;
     learnIndex_ = -1;
     learnTarget_.clear();
+    learnUntil_ = 0.0;
+}
+
+void ControlSystem::stopLearning() {
+    cancelLearn();
+    cancelDmxLearn();
+    remote_.cancelLearn();
 }
 
 void ControlSystem::finishLearn(const MidiEvent& event) {
@@ -449,6 +501,9 @@ void ControlSystem::update(double dt) {
     if (encoderBinding_ >= 0 && clock_ >= encoderUntil_) {
         encoderBinding_ = -1;
     }
+    if (learning_ && learnUntil_ > 0.0 && clock_ >= learnUntil_) {
+        cancelLearn();
+    }
     std::vector<MidiMessage>& messages = arrived_;
     messages.clear();
     messages.swap(injected_);
@@ -474,6 +529,11 @@ void ControlSystem::update(double dt) {
     }
     sendFeedback();
 
+    if (socketWantsOpen_ && !socket_.isOpen() && clock_ >= socketRetryAt_) {
+        socketRetryAt_ = clock_ + kSocketRetrySeconds;
+        oscError_.clear();
+        socket_.open(socketPort_, socketRemote_, oscError_);
+    }
     if (socket_.isOpen()) {
         static thread_local std::array<unsigned char, 65536> buffer;
         std::vector<OscMessage> parsed;
@@ -594,6 +654,11 @@ void ControlSystem::removeDmxBinding(size_t index) {
         return;
     }
     dmxBindings_.erase(dmxBindings_.begin() + static_cast<std::ptrdiff_t>(index));
+    if (dmxLearning_ && dmxLearnIndex_ == static_cast<int>(index)) {
+        cancelDmxLearn();
+    } else if (dmxLearnIndex_ > static_cast<int>(index)) {
+        --dmxLearnIndex_;
+    }
     markDmxDirty();
 }
 
@@ -761,16 +826,11 @@ bool ControlSystem::loadProfile(const std::string& name, std::string& error) {
     if (!profileFromJson(buffer.str(), parsed, error)) {
         return false;
     }
-    bindings_ = parsed;
-    midiState_ = MidiState{};
+    replaceBindings(std::move(parsed));
     const MidiDeviceSetup setup = deviceSetupFromJson(buffer.str());
     if (setup != deviceSetup_) {
-        runDeviceSetup(deviceSetup_.leave);
-        runDeviceSetup(setup.enter);
-        deviceSetup_ = setup;
-        feedback_.reset();
+        changeDeviceSetup(setup);
     }
-    markDirty();
     return true;
 }
 

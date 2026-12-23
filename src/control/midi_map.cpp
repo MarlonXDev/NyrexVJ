@@ -579,16 +579,17 @@ bool profileFromJson(const std::string& text, std::vector<MidiBinding>& bindings
         return false;
     }
     const nlohmann::json doc = nlohmann::json::parse(text, nullptr, false);
-    if (doc.is_discarded() || !doc.is_object() || doc.value("format", std::string()) != "nyrexvj-midi-profile") {
+    const auto format = doc.is_object() ? doc.find("format") : doc.end();
+    if (!doc.is_object() || format == doc.end() || !format->is_string() || format->get<std::string>() != "nyrexvj-midi-profile") {
         error = "This is not a controller profile";
         return false;
     }
-    const int version = doc.value("version", 0);
-    if (version < 1) {
+    const auto version = doc.find("version");
+    if (version == doc.end() || !version->is_number_integer() || version->get<long long>() < 1) {
         error = "The profile has no valid version";
         return false;
     }
-    if (version > 1) {
+    if (version->get<long long>() > 1) {
         error = "The profile was written by a newer version of NyrexVJ";
         return false;
     }

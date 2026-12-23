@@ -465,6 +465,7 @@ void testJson() {
     CHECK(!dmxBindingsFromJson("", loaded, skipped, error) && error == "This is not a DMX input file");
     CHECK(!dmxBindingsFromJson("[]", loaded, skipped, error));
     CHECK(!dmxBindingsFromJson("{\"format\":\"other\",\"version\":1,\"bindings\":[]}", loaded, skipped, error));
+    CHECK(!dmxBindingsFromJson("{\"format\":5,\"version\":1,\"bindings\":[]}", loaded, skipped, error) && error == "This is not a DMX input file");
     CHECK(!dmxBindingsFromJson("{\"format\":\"nyrexvj-dmx-input\",\"bindings\":[]}", loaded, skipped, error) && error == "The DMX input file has no valid version");
     CHECK(!dmxBindingsFromJson("{\"format\":\"nyrexvj-dmx-input\",\"version\":0,\"bindings\":[]}", loaded, skipped, error));
     CHECK(!dmxBindingsFromJson("{\"format\":\"nyrexvj-dmx-input\",\"version\":2,\"bindings\":[]}", loaded, skipped, error) && error == "The DMX input file was written by a newer version of NyrexVJ");
@@ -595,8 +596,22 @@ void testSystem() {
         system.cancelDmxLearn();
         CHECK(!system.dmxLearning() && system.dmxLearnTarget().empty());
 
-        system.removeDmxBinding(99);
+        system.startDmxLearn(1, "layer/2/opacity");
         system.removeDmxBinding(1);
+        CHECK(!system.dmxLearning());
+        CHECK(system.dmxBindings().size() == 2);
+        system.startDmxLearn(1, "layer/3/opacity");
+        system.injectDmx(frameOf(levels(64, 20, 0), 12));
+        const std::vector<DmxBinding> kept = system.dmxBindings();
+        system.dmxBindings().insert(system.dmxBindings().begin(), bind(1, 1, "layer/4/opacity"));
+        system.startDmxLearn(2, "layer/3/opacity");
+        system.removeDmxBinding(0);
+        system.injectDmx(frameOf(levels(64, 20, 90), 12));
+        CHECK(!system.dmxLearning() && system.dmxBindings().size() == 2);
+        CHECK(system.dmxBindings()[0] == kept[0] && system.dmxBindings()[1] == bind(12, 20, "layer/3/opacity"));
+        system.dmxBindings()[1] = kept[1];
+        system.markDmxDirty();
+        system.removeDmxBinding(99);
         CHECK(system.dmxBindings().size() == 2);
         CHECK(system.saveDmxBindings());
     }

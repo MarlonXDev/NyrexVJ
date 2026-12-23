@@ -6,6 +6,7 @@
 #include <cstdint>
 #include <functional>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace nvj {
@@ -43,6 +44,7 @@ public:
     const DmxInputTable& table() const { return table_; }
     DmxInputTable& table() { return table_; }
     void setOwnCid(const DmxCid& cid) { ownCid_ = cid; }
+    void setOwnPorts(std::vector<int> ports) { ownPorts_ = std::move(ports); }
 
 private:
     void openArtnet();
@@ -52,6 +54,7 @@ private:
     void readArtnet(double now, const ArtHandler& handler);
     void readSacn(double now);
     void answerPoll(std::uint32_t address, std::uint16_t port);
+    bool sentHere(std::uint32_t address, std::uint16_t port);
 
     DmxReceiverConfig config_;
     bool configured_ = false;
@@ -65,6 +68,8 @@ private:
     double sacnHeard_ = 0.0;
     DmxInputTable table_;
     DmxCid ownCid_{};
+    std::vector<int> ownPorts_;
+    std::uint32_t ownAddress_ = 0;
     unsigned long long artPackets_ = 0;
     unsigned long long sacnPackets_ = 0;
     unsigned long long rejected_ = 0;

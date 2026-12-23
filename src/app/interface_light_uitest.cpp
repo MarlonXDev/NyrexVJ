@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/ui_targets.hpp"
 #include "control/dmx_map.hpp"
 #include "control/udp_socket.hpp"
 
@@ -201,6 +202,28 @@ void App::buildLightInterfaceTest(const UiTestAdd& step, const UiTestRecord& rec
         ImGui::SetWindowFocus("###master");
     }, 8, nullptr, [this, record]() { record("the outputs run again", !engine_.stillPicture() && !engine_.paused, ""); });
     shot("light-master-panel");
+    add([]() {}, 1, nullptr, [record]() {
+        std::string nameless;
+        for (const ControlTarget& target : controlTargets()) {
+            const std::string label = targetLabel(target);
+            if (label.empty() || label.back() == ' ') {
+                nameless += target.id + " ";
+            }
+        }
+        record("every control has a name", nameless.empty(), nameless);
+    });
+    add([this]() { learnTarget("layer/2/opacity"); }, 4, nullptr, [this, record]() { record("learning from a layer goes on while the settings are closed", !settingsOpen_ && control_.learning(), ""); });
+    add([this]() { control_.injectMidi({0xB0, 55, 64}); }, 4, nullptr, [this, record]() {
+        const std::vector<MidiBinding>& made = control_.bindings();
+        const bool mapped = std::any_of(made.begin(), made.end(), [](const MidiBinding& binding) { return binding.number == 55 && binding.target == "layer/2/opacity"; });
+        record("the next knob is mapped to the layer", mapped && !control_.learning(), std::to_string(made.size()));
+    });
+    add([this]() { openSettings(SettingsControl); }, 4);
+    add([this]() {
+        control_.remoteInputs().startLearn(1);
+        keyLearn_ = 0;
+    }, 3, nullptr, [this, record]() { record("an OSC source learns while its page is open", control_.remoteInputs().learnSlot() == 1, ""); });
+    add([this]() { settingsOpen_ = false; }, 3, nullptr, [this, record]() { record("closing the settings ends the learning of an OSC source and of a key", control_.remoteInputs().learnSlot() < 0 && keyLearn_ < 0, ""); });
     add([this]() {
         stageToolOpen_ = true;
         stageTool_.requestTab = 0;

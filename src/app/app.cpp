@@ -689,6 +689,7 @@ void App::shutdown() {
     laserOut_.stop();
     streamDeck_.stop();
     laserFinder_.stop();
+    laserHelios_.stop();
     laserSampler_.release();
     sdi_.stop();
     webcam_.stop();
@@ -1145,6 +1146,7 @@ void App::frame(double dt, bool drawUi) {
     control.dmxAllowRemote = settings_.dmxInAllowRemote;
     control.dmxSenders.push_back({"Art-Net output in Settings, Stage", settings_.dmx.artnetEnabled, settings_.dmx.artnetHost, settings_.dmx.artnetPort});
     control.dmxSenders.push_back({"LED pixel mapping", pixelModeFromName(settings_.pixelMapMode) == PixelMode::Live, pixels_.config().host, pixels_.config().port});
+    control_.dmxReceiver().setOwnPorts({stage_.artnetLocalPort(), pixels_.output().localPort()});
     control_.configure(control);
     if (!offlineBusy) {
         control_.setSelectedLayer(prepareUi_.airLayer);

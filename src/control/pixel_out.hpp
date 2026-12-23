@@ -55,6 +55,7 @@ public:
     const PixelStats& stats() const { return stats_; }
     const std::string& error() const { return error_; }
     bool socketOpen() const { return socket_.isOpen(); }
+    int localPort() const { return socket_.localPort(); }
     bool sending() const { return mode_ == PixelMode::Live && socket_.isOpen(); }
     int effectiveRate() const { return stats_.effectiveRate; }
 

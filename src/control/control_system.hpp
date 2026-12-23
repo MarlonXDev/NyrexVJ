@@ -120,12 +120,14 @@ public:
     std::vector<MidiBinding>& bindings() { return bindings_; }
     const std::vector<MidiBinding>& bindings() const { return bindings_; }
     void markDirty();
+    void removeBinding(size_t index);
     bool useBuiltinProfile(const std::string& name);
     bool loadBindings();
     bool saveBindings();
 
-    void startLearn(int bindingIndex, const std::string& target);
+    void startLearn(int bindingIndex, const std::string& target, double seconds = 0.0);
     void cancelLearn();
+    void stopLearning();
     bool learning() const { return learning_; }
     const std::string& learnTarget() const { return learnTarget_; }
 
@@ -169,6 +171,9 @@ private:
     void sendFeedback();
     void configureDmx(const ControlConfig& config);
     void runDeviceSetup(const std::string& bytes);
+    void changeDeviceSetup(const MidiDeviceSetup& setup);
+    void replaceBindings(std::vector<MidiBinding> bindings);
+    void darkenLights();
     void finishDmxLearn(int universe, int channel);
 
     ControlHost& host_;
@@ -206,6 +211,7 @@ private:
     std::string lastMidi_;
     std::string learnTarget_;
     int learnIndex_ = -1;
+    double learnUntil_ = 0.0;
     bool learning_ = false;
     bool configured_ = false;
     bool dirty_ = false;
@@ -218,6 +224,7 @@ private:
     bool socketWantsOpen_ = false;
     int socketPort_ = 0;
     bool socketRemote_ = false;
+    double socketRetryAt_ = 0.0;
     DmxReceiver receiver_;
     bool dmxMapping_ = false;
     DmxBank dmxBank_;

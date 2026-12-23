@@ -41,6 +41,7 @@ std::string layerDisplayName(const Layer& layer, int row) {
 
 namespace {
 
+constexpr double kLearnSeconds = 20.0;
 const ImVec4 kBusA(0.20f, 0.68f, 0.88f, 1.0f);
 const ImVec4 kBusB(0.88f, 0.32f, 0.68f, 1.0f);
 const ImVec4 kMasterTint(0.62f, 0.64f, 0.68f, 1.0f);
@@ -190,7 +191,7 @@ void App::learnTarget(const std::string& id) {
     if (controlTargetIndex(id) < 0) {
         return;
     }
-    control_.startLearn(-1, id);
+    control_.startLearn(-1, id, kLearnSeconds);
     toast(std::string(tr("Waiting for a MIDI control. Move it now: ")) + targetLabelById(id));
 }
 

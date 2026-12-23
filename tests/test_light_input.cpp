@@ -1,5 +1,6 @@
 #include "check.hpp"
 
+#include "control/body_motion.hpp"
 #include "control/dmx_map.hpp"
 #include "control/dmx_receiver.hpp"
 #include "control/stage_out.hpp"
@@ -10,10 +11,20 @@
 #include <algorithm>
 #include <array>
 #include <chrono>
+#include <cmath>
 #include <cstdint>
+#include <cstring>
+#include <numeric>
+#include <random>
 #include <string>
 #include <thread>
 #include <vector>
+
+#ifndef _WIN32
+#include <sys/mman.h>
+#include <sys/resource.h>
+#include <unistd.h>
+#endif
 
 using namespace nvj;
 
@@ -251,6 +262,162 @@ void testReceiverSacn() {
     CHECK(receiver.sacnOpen() && receiver.sacnError() == before);
 }
 
+void testOwnPackets() {
+    DmxReceiver receiver;
+    DmxReceiverConfig config;
+    config.artnet = true;
+    config.artnetPort = 46814;
+    receiver.configure(config);
+    DmxConfig dmx;
+    dmx.artnetEnabled = true;
+    dmx.artnetPort = 46814;
+    dmx.input.kind = DmxInputKind::ArtNet;
+    dmx.input.toOutputs = true;
+    DmxLane lamp;
+    lamp.channel = 1;
+    lamp.binding.fixed = 1.0f;
+    dmx.lanes = {lamp};
+    StageOutput output;
+    StageLight light;
+    light.input = &receiver.table();
+    double now = 0.0;
+    const auto run = [&](int frames) {
+        for (int i = 0; i < frames; ++i) {
+            now += 0.05;
+            receiver.setOwnPorts({output.artnetLocalPort()});
+            receiver.update(now, nullptr);
+            light.now = now;
+            output.setLight(light);
+            output.configure(dmx, VrchatConfig{});
+            output.update(0.05, nullptr);
+            std::this_thread::sleep_for(std::chrono::milliseconds(2));
+        }
+    };
+    run(10);
+    CHECK(output.artnetLocalPort() > 0 && output.artnetPackets() >= 8);
+    CHECK(output.universes()[0][0] == 255 && receiver.artPackets() == 0 && receiver.table().universes().empty());
+    dmx.lanes[0].binding.fixed = 0.0f;
+    run(5);
+    CHECK(output.universes()[0][0] == 0 && output.sentUniverses()[0][0] == 0);
+    std::array<std::uint8_t, 512> data{};
+    data[7] = 66;
+    const std::vector<std::uint8_t> desk = artnetDmxPacket(0, 1, data.data(), 512);
+    CHECK(UdpSocket::sendLoopback(46814, desk.data(), static_cast<int>(desk.size())));
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    run(2);
+    CHECK(receiver.artPackets() == 1 && output.sentUniverses()[0][7] == 66);
+}
+
+#ifndef _WIN32
+class EdgeBuffer {
+public:
+    EdgeBuffer() : page_(static_cast<size_t>(::sysconf(_SC_PAGESIZE))) {
+        base_ = static_cast<std::uint8_t*>(::mmap(nullptr, page_ * 2, PROT_READ | PROT_WRITE, MAP_PRIVATE | MAP_ANONYMOUS, -1, 0));
+        ::mprotect(base_ + page_, page_, PROT_NONE);
+    }
+    ~EdgeBuffer() { ::munmap(base_, page_ * 2); }
+    const std::uint8_t* put(const std::vector<std::uint8_t>& bytes, size_t size) {
+        std::uint8_t* at = base_ + page_ - size;
+        std::copy(bytes.begin(), bytes.begin() + static_cast<std::ptrdiff_t>(size), at);
+        return at;
+    }
+
+private:
+    size_t page_;
+    std::uint8_t* base_ = nullptr;
+};
+
+void testCutPackets() {
+    EdgeBuffer edge;
+    std::array<std::uint8_t, 512> data{};
+    data.fill(200);
+    OscMessage bone;
+    bone.address = "/VMC/Ext/Bone/Pos";
+    bone.arguments = {OscArgument::fromText("Hips"), OscArgument::fromFloat(0.1f), OscArgument::fromFloat(1.0f), OscArgument::fromFloat(0.2f), OscArgument::fromFloat(0.0f), OscArgument::fromFloat(0.0f), OscArgument::fromFloat(0.0f), OscArgument::fromFloat(1.0f)};
+    const std::vector<std::vector<std::uint8_t>> good = {artnetDmxPacket(3, 1, data.data(), 512), artPollPacket(), buildArtPollReply(0x0a000001u, "Node", "Node", {1, 2}), sacnDataPacket(9, 1, 100, cidOf(2).data(), "Desk", data.data(), 512), encodeOscMessage(bone), encodeOscBundle({bone, bone})};
+    BodyMotion body;
+    double now = 0.0;
+    bool finite = true;
+    const auto feed = [&](const std::vector<std::uint8_t>& bytes, size_t size) {
+        const std::uint8_t* at = edge.put(bytes, size);
+        int understood = isArtPoll(at, size) ? 1 : 0;
+        ArtDmxFrame art;
+        if (parseArtDmx(at, size, art)) {
+            understood += std::accumulate(art.data, art.data + art.length, 1) > 0 ? 1 : 0;
+        }
+        SacnFrame sacn;
+        if (parseSacn(at, size, sacn)) {
+            understood += std::accumulate(sacn.data, sacn.data + sacn.length, 1) > 0 ? 1 : 0;
+        }
+        ArtNodeInfo node;
+        understood += parseArtPollReply(at, size, node) ? 1 : 0;
+        std::vector<OscMessage> messages;
+        understood += parseOscPacket(at, size, messages) ? 1 : 0;
+        now += 0.01;
+        for (const OscMessage& message : messages) {
+            body.take(message, now);
+        }
+        body.update(now);
+        for (const std::string& point : BodyMotion::bodyPoints()) {
+            float value = 0.0f;
+            finite = finite && (!body.value(point, BodyValue::Speed, value) || std::isfinite(value)) && (!body.value(point, BodyValue::Height, value) || std::isfinite(value));
+        }
+        return understood;
+    };
+    for (const std::vector<std::uint8_t>& bytes : good) {
+        CHECK(feed(bytes, bytes.size()) == 1);
+        for (size_t size = 0; size < bytes.size(); ++size) {
+            feed(bytes, size);
+        }
+    }
+    std::mt19937 random(7);
+    for (int i = 0; i < 120000; ++i) {
+        std::vector<std::uint8_t> bytes = good[static_cast<size_t>(i) % good.size()];
+        for (unsigned change = random() % 4 + 1; change > 0; --change) {
+            bytes[random() % bytes.size()] = static_cast<std::uint8_t>(random());
+        }
+        feed(bytes, i % 3 == 0 ? random() % (bytes.size() + 1) : bytes.size());
+    }
+    CHECK(finite);
+}
+
+void testReopen() {
+    UdpSocket artnet;
+    UdpSocket sacn;
+    std::string error;
+    CHECK(artnet.openExclusive(46815, false, error));
+    CHECK(sacn.openShared(kSacnPort, error));
+    DmxConfig dmx;
+    dmx.artnetEnabled = true;
+    dmx.artnetPort = 46815;
+    dmx.sacnEnabled = true;
+    dmx.sacnMulticast = false;
+    DmxLane lamp;
+    lamp.binding.fixed = 1.0f;
+    dmx.lanes = {lamp};
+    StageOutput output;
+    rlimit before{};
+    CHECK(::getrlimit(RLIMIT_NOFILE, &before) == 0);
+    rlimit none = before;
+    none.rlim_cur = 0;
+    CHECK(::setrlimit(RLIMIT_NOFILE, &none) == 0);
+    output.configure(dmx, VrchatConfig{});
+    output.update(2.5, nullptr);
+    CHECK(::setrlimit(RLIMIT_NOFILE, &before) == 0);
+    CHECK(!output.artnetSending() && !output.sacnSending() && !output.artnetError().empty() && !output.sacnError().empty());
+    output.configure(dmx, VrchatConfig{});
+    output.update(0.5, nullptr);
+    CHECK(!output.artnetSending());
+    output.update(2.0, nullptr);
+    CHECK(output.artnetSending() && output.sacnSending() && output.artnetError().empty() && output.sacnError().empty());
+    output.update(0.1, nullptr);
+    std::this_thread::sleep_for(std::chrono::milliseconds(20));
+    unsigned char buffer[2048];
+    CHECK(artnet.receive(buffer, sizeof(buffer)) == 530 && buffer[18] == 255);
+    CHECK(sacn.receive(buffer, sizeof(buffer)) > 0);
+}
+#endif
+
 std::vector<std::vector<std::uint8_t>> drainAll(UdpSocket& socket) {
     std::this_thread::sleep_for(std::chrono::milliseconds(30));
     std::vector<std::vector<std::uint8_t>> packets;
@@ -353,6 +520,11 @@ int main() {
     testMixer();
     testReceiverArtnet();
     testReceiverSacn();
+    testOwnPackets();
+#ifndef _WIN32
+    testCutPackets();
+    testReopen();
+#endif
     testOutputLight();
     return testing::finish();
 }

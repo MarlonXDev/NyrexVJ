@@ -1451,13 +1451,11 @@ private:
     OmtOutput omt_;
     LaserOutput laserOut_;
     EtherDreamFinder laserFinder_;
+    HeliosFinder laserHelios_;
     PixelSampler laserSampler_;
     laser::Frame laserPreview_;
     std::vector<laser::Frame> laserRecording_;
-    std::vector<LaserDacInfo> laserHelios_;
-    std::string laserHeliosError_;
     std::string laserMessage_;
-    double laserHeliosAt_ = -100.0;
     double laserFrameAt_ = 0.0;
     double laserRecordUntil_ = 0.0;
     bool laserOpen_ = false;
@@ -1913,6 +1911,7 @@ private:
     int settingsTargetFrames_ = 0;
     double settingsTargetUntil_ = 0.0;
     int settingsShownPage_ = -1;
+    bool controlPageShown_ = false;
     bool mixxxDevicesReady_ = false;
     std::unique_ptr<linkbridge::Setup> linkBridgeSetup_;
     linkbridge::Runner linkBridgeRunner_;

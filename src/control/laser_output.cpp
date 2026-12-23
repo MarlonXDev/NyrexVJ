@@ -158,6 +158,7 @@ constexpr unsigned char kHeliosBulkOut = 0x02;
 constexpr unsigned char kHeliosIntOut = 0x06;
 constexpr unsigned char kHeliosIntIn = 0x83;
 constexpr std::uint8_t kHeliosSingleMode = 1 << 1;
+constexpr double kHeliosScanSeconds = 3.0;
 
 }
 
@@ -359,6 +360,45 @@ std::vector<LaserDacInfo> listHeliosDacs(std::string& error) {
     return found;
 }
 
+HeliosFinder::~HeliosFinder() {
+    stop();
+}
+
+void HeliosFinder::look(bool wanted) {
+    wanted_ = wanted;
+    if (!wanted || thread_.joinable()) {
+        return;
+    }
+    stop_ = false;
+    thread_ = std::thread(guarded("Laser output", [this]() {
+        double next = 0.0;
+        while (!stop_.load()) {
+            if (wanted_.load() && nowSeconds() >= next) {
+                std::string error;
+                std::vector<LaserDacInfo> list = listHeliosDacs(error);
+                std::lock_guard<std::mutex> lock(mutex_);
+                list_ = std::move(list);
+                error_ = std::move(error);
+                next = nowSeconds() + kHeliosScanSeconds;
+            }
+            pause(50);
+        }
+    }));
+}
+
+void HeliosFinder::stop() {
+    stop_ = true;
+    if (thread_.joinable()) {
+        thread_.join();
+    }
+}
+
+std::vector<LaserDacInfo> HeliosFinder::found(std::string& error) const {
+    std::lock_guard<std::mutex> lock(mutex_);
+    error = error_;
+    return list_;
+}
+
 LaserOutput::LaserOutput() = default;
 
 LaserOutput::~LaserOutput() {
@@ -392,6 +432,12 @@ void LaserOutput::configure(LaserDacKind kind, const std::string& id, int port) 
     }
 }
 
+void LaserOutput::rest(int ms) {
+    for (int waited = 0; waited < ms && !stop_.load(); waited += 50) {
+        pause(50);
+    }
+}
+
 void LaserOutput::setStatus(const LaserOutputStatus& status) {
     std::lock_guard<std::mutex> lock(statusMutex_);
     status_ = status;
@@ -407,14 +453,12 @@ void LaserOutput::runEtherDream(std::string host, int port) {
     std::vector<laser::Point> scratch;
     while (!stop_.load()) {
         std::string error;
-        std::unique_ptr<TcpConnection> connection = tcpConnect(host, port, 2000, error);
+        std::unique_ptr<TcpConnection> connection = tcpConnect(host, port, 2000, error, [this]() { return stop_.load(); });
         if (!connection) {
             status = LaserOutputStatus{};
             status.error = "Ether Dream at " + host + ": " + (error.empty() ? std::string("no connection") : error);
             setStatus(status);
-            for (int i = 0; i < 40 && !stop_.load(); ++i) {
-                pause(50);
-            }
+            rest(2000);
             continue;
         }
         std::vector<std::uint8_t> incoming;
@@ -462,7 +506,7 @@ void LaserOutput::runEtherDream(std::string host, int port) {
             status = LaserOutputStatus{};
             status.error = "Ether Dream at " + host + " did not answer";
             setStatus(status);
-            pause(500);
+            rest(500);
             continue;
         }
         status = LaserOutputStatus{};
@@ -540,7 +584,7 @@ void LaserOutput::runEtherDream(std::string host, int port) {
             status.playing = false;
             status.error = "Lost the Ether Dream at " + host;
             setStatus(status);
-            pause(500);
+            rest(500);
         }
     }
 }
@@ -590,9 +634,7 @@ void LaserOutput::runHelios(std::string id) {
             status = LaserOutputStatus{};
             status.error = error;
             setStatus(status);
-            for (int i = 0; i < 40 && !stop_.load(); ++i) {
-                pause(50);
-            }
+            rest(2000);
             continue;
         }
         Usb& api = usb();
@@ -672,7 +714,7 @@ void LaserOutput::runHelios(std::string id) {
             status.playing = false;
             status.error = "Lost the Helios " + id;
             setStatus(status);
-            pause(500);
+            rest(500);
         }
     }
 }

@@ -1,5 +1,6 @@
 #include "control/tcp_socket.hpp"
 
+#include <algorithm>
 #include <arpa/inet.h>
 #include <cerrno>
 #include <cstring>
@@ -22,6 +23,8 @@ struct TcpListener::Impl {
 };
 
 namespace {
+
+constexpr int kConnectSlice = 50;
 
 void makeNonBlocking(int handle) {
     const int flags = ::fcntl(handle, F_GETFL, 0);
@@ -233,7 +236,7 @@ std::unique_ptr<TcpConnection> tcpConnectLoopback(int port, std::string& error) 
     return connection;
 }
 
-std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int timeoutMs, std::string& error) {
+std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int timeoutMs, std::string& error, const std::function<bool()>& stopped) {
     if (host.empty() || host.size() > 253 || port < 1 || port > 65535) {
         error = "The address is not valid";
         return nullptr;
@@ -268,9 +271,9 @@ std::unique_ptr<TcpConnection> tcpConnect(const std::string& host, int port, int
         pollfd item{};
         item.fd = handle;
         item.events = POLLOUT;
-        int ready = ::poll(&item, 1, timeoutMs);
-        if (ready < 0 && errno == EINTR) {
-            ready = ::poll(&item, 1, timeoutMs);
+        int ready = 0;
+        for (int waited = 0; waited < timeoutMs && (ready == 0 || (ready < 0 && errno == EINTR)) && !(stopped && stopped()); waited += kConnectSlice) {
+            ready = ::poll(&item, 1, std::min(kConnectSlice, timeoutMs - waited));
         }
         if (ready <= 0) {
             ::close(handle);

@@ -27,6 +27,12 @@ void releaseWinsock() {
     }
 }
 
+void keepReadingAfterRefusal(SOCKET handle) {
+    DWORD resetReported = 0;
+    DWORD returned = 0;
+    ::WSAIoctl(handle, _WSAIOW(IOC_VENDOR, 12), &resetReported, sizeof(resetReported), nullptr, 0, &returned, nullptr, nullptr);
+}
+
 }
 
 struct UdpSocket::Impl {
@@ -69,6 +75,7 @@ bool UdpSocket::open(int port, bool allowRemote, std::string& error) {
     }
     u_long nonBlocking = 1;
     ::ioctlsocket(handle, FIONBIO, &nonBlocking);
+    keepReadingAfterRefusal(handle);
     impl_->handle = handle;
     return true;
 }
@@ -104,6 +111,7 @@ bool UdpSocket::openShared(int port, std::string& error) {
     }
     u_long nonBlocking = 1;
     ::ioctlsocket(handle, FIONBIO, &nonBlocking);
+    keepReadingAfterRefusal(handle);
     impl_->handle = handle;
     return true;
 }
@@ -138,9 +146,7 @@ bool UdpSocket::openExclusive(int port, bool allowRemote, std::string& error) {
     }
     u_long nonBlocking = 1;
     ::ioctlsocket(handle, FIONBIO, &nonBlocking);
-    DWORD resetDisabled = 0;
-    DWORD returned = 0;
-    ::WSAIoctl(handle, _WSAIOW(IOC_VENDOR, 12), &resetDisabled, sizeof(resetDisabled), nullptr, 0, &returned, nullptr, nullptr);
+    keepReadingAfterRefusal(handle);
     impl_->handle = handle;
     return true;
 }

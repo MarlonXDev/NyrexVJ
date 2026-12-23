@@ -413,7 +413,29 @@ void LaserOutput::stop() {
     stop_ = false;
     kind_ = LaserDacKind::None;
     id_.clear();
+    armed_.store(false);
+    stoppedBy_.store(LaserStop::None);
     setStatus(LaserOutputStatus{});
+}
+
+void LaserOutput::setArmed(bool armed) {
+    if (armed == wanted_) {
+        return;
+    }
+    wanted_ = armed;
+    if (armed) {
+        stoppedBy_.store(LaserStop::None);
+    }
+    armed_.store(armed);
+}
+
+void LaserOutput::disarm(LaserStop reason) {
+    if (!armed_.load()) {
+        return;
+    }
+    stoppedBy_.store(reason);
+    armed_.store(false);
+    logLine(reason == LaserStop::EmergencyStop ? "Laser: disarmed after an emergency stop" : "Laser: disarmed, the connection was lost");
 }
 
 void LaserOutput::configure(LaserDacKind kind, const std::string& id, int port) {
@@ -451,14 +473,18 @@ LaserOutputStatus LaserOutput::status() const {
 void LaserOutput::runEtherDream(std::string host, int port) {
     LaserOutputStatus status;
     std::vector<laser::Point> scratch;
+    const auto offline = [&](const std::string& problem, int pauseMs) {
+        disarm(LaserStop::ConnectionLost);
+        status = LaserOutputStatus{};
+        status.error = "Ether Dream " + host + ": " + problem;
+        setStatus(status);
+        rest(pauseMs);
+    };
     while (!stop_.load()) {
         std::string error;
         std::unique_ptr<TcpConnection> connection = tcpConnect(host, port, 2000, error, [this]() { return stop_.load(); });
         if (!connection) {
-            status = LaserOutputStatus{};
-            status.error = "Ether Dream " + host + ": " + (error.empty() ? std::string("Could not connect to the host") : error);
-            setStatus(status);
-            rest(2000);
+            offline(error.empty() ? std::string("Could not connect to the host") : error, 2000);
             continue;
         }
         std::vector<std::uint8_t> incoming;
@@ -503,17 +529,16 @@ void LaserOutput::runEtherDream(std::string host, int port) {
         };
         const auto command = [&](const std::vector<std::uint8_t>& bytes) -> bool { return sendAll(bytes) && readResponse(2000); };
         if (!readResponse(2000)) {
-            status = LaserOutputStatus{};
-            status.error = "Ether Dream " + host + ": " + "the device does not answer";
-            setStatus(status);
-            rest(500);
+            offline("the device does not answer", 500);
             continue;
         }
+        disarm(LaserStop::ConnectionLost);
         status = LaserOutputStatus{};
         status.connected = true;
         status.bufferCapacity = 1799;
         int sentRate = 0;
         bool healthy = true;
+        bool stopKnown = false;
         double lastPing = nowSeconds();
         while (!stop_.load() && healthy) {
             status.bufferFullness = last.status.bufferFullness;
@@ -522,7 +547,9 @@ void LaserOutput::runEtherDream(std::string host, int port) {
             status.playing = last.status.playback == 2;
             status.error = last.response == 'a' ? std::string() : std::string("The DAC refused a command (") + last.response + ")";
             setStatus(status);
+            const bool emergency = last.status.lightEngine == kEtherDreamEmergencyStop;
             if (!armed_.load()) {
+                stopKnown = emergency;
                 if (last.status.playback != 0) {
                     healthy = command({'s'});
                 } else if (nowSeconds() - lastPing > 0.5) {
@@ -534,7 +561,12 @@ void LaserOutput::runEtherDream(std::string host, int port) {
                 sentRate = 0;
                 continue;
             }
-            if (last.status.lightEngine == 3) {
+            if (emergency && !stopKnown) {
+                disarm(LaserStop::EmergencyStop);
+                continue;
+            }
+            stopKnown = false;
+            if (emergency) {
                 healthy = command({'c'});
                 continue;
             }
@@ -580,17 +612,20 @@ void LaserOutput::runEtherDream(std::string host, int port) {
             connection->close();
         }
         if (!stop_.load()) {
-            status.connected = false;
-            status.playing = false;
-            status.error = "Ether Dream " + host + ": " + "Connection lost, trying again";
-            setStatus(status);
-            rest(500);
+            offline("Connection lost, trying again", 500);
         }
     }
 }
 
 void LaserOutput::runHelios(std::string id) {
     LaserOutputStatus status;
+    const auto offline = [&](const std::string& problem, int pauseMs) {
+        disarm(LaserStop::ConnectionLost);
+        status = LaserOutputStatus{};
+        status.error = problem;
+        setStatus(status);
+        rest(pauseMs);
+    };
     while (!stop_.load()) {
         void* handle = nullptr;
         std::string error;
@@ -631,12 +666,10 @@ void LaserOutput::runHelios(std::string id) {
             }
         }
         if (handle == nullptr) {
-            status = LaserOutputStatus{};
-            status.error = error;
-            setStatus(status);
-            rest(2000);
+            offline(error, 2000);
             continue;
         }
+        disarm(LaserStop::ConnectionLost);
         Usb& api = usb();
         const auto control = [&](std::vector<std::uint8_t> bytes) {
             int done = 0;
@@ -710,11 +743,7 @@ void LaserOutput::runHelios(std::string id) {
             api.close(handle);
         }
         if (!stop_.load()) {
-            status.connected = false;
-            status.playing = false;
-            status.error = "Helios " + id + ": " + "Connection lost, trying again";
-            setStatus(status);
-            rest(500);
+            offline("Helios " + id + ": " + "Connection lost, trying again", 500);
         }
     }
 }

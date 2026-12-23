@@ -511,6 +511,81 @@ void testOutputLight() {
     CHECK(terminated == 3);
 }
 
+void testQuietStandby() {
+    UdpSocket artnet;
+    UdpSocket sacn;
+    std::string error;
+    CHECK(artnet.openExclusive(46817, false, error));
+    CHECK(sacn.openShared(kSacnPort, error));
+    DmxConfig dmx;
+    dmx.artnetEnabled = true;
+    dmx.artnetPort = 46817;
+    dmx.artSync = true;
+    dmx.sacnEnabled = true;
+    dmx.sacnMulticast = false;
+    dmx.sacnHost = "127.0.0.1";
+    DmxLane lamp;
+    lamp.binding.fixed = 1.0f;
+    dmx.lanes = {lamp};
+    DmxCid cid{};
+    const auto streams = [&]() {
+        std::vector<std::vector<std::uint8_t>> packets = drainAll(sacn);
+        std::erase_if(packets, [&](const std::vector<std::uint8_t>& packet) {
+            SacnFrame frame;
+            return !parseSacn(packet.data(), packet.size(), frame) || frame.cid != cid;
+        });
+        return packets;
+    };
+    const auto silent = [&]() {
+        const bool noArtnet = drainAll(artnet).empty();
+        return streams().empty() && noArtnet;
+    };
+    {
+        StageOutput output;
+        cid = output.cid();
+        output.setQuiet(true);
+        output.configure(dmx, VrchatConfig{});
+        for (int i = 0; i < 20; ++i) {
+            output.update(0.05, nullptr);
+        }
+        CHECK(silent());
+        CHECK(output.quiet() && !output.artnetSending() && !output.sacnSending() && output.artnetPackets() == 0 && output.sacnPackets() == 0);
+        CHECK(output.universes()[0][0] == 255);
+
+        output.setQuiet(false);
+        output.configure(dmx, VrchatConfig{});
+        output.update(0.001, nullptr);
+        const std::vector<std::vector<std::uint8_t>> art = drainAll(artnet);
+        CHECK(art.size() == 2 && art[0].size() == 530 && art[0][18] == 255);
+        const std::vector<std::vector<std::uint8_t>> stream = streams();
+        SacnFrame frame;
+        CHECK(stream.size() == 1 && parseSacn(stream[0].data(), stream[0].size(), frame) && frame.data[0] == 255 && !frame.terminated);
+
+        output.setQuiet(true);
+        output.update(0.05, nullptr);
+        dmx.artnetFirstUniverse = 4;
+        dmx.sacnFirstUniverse = 9;
+        output.configure(dmx, VrchatConfig{});
+        output.setTest(StageTest::Full);
+        output.update(0.05, nullptr);
+        output.setTest(StageTest::Off);
+        dmx.lanes.clear();
+        output.configure(dmx, VrchatConfig{});
+        output.update(0.05, nullptr);
+        dmx.artnetEnabled = false;
+        dmx.sacnEnabled = false;
+        output.configure(dmx, VrchatConfig{});
+        output.update(0.05, nullptr);
+        dmx.artnetEnabled = true;
+        dmx.sacnEnabled = true;
+        dmx.lanes = {lamp};
+        output.configure(dmx, VrchatConfig{});
+        output.update(0.05, nullptr);
+        CHECK(silent());
+    }
+    CHECK(silent());
+}
+
 }
 
 int main() {
@@ -526,5 +601,6 @@ int main() {
     testReopen();
 #endif
     testOutputLight();
+    testQuietStandby();
     return testing::finish();
 }

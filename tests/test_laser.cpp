@@ -258,22 +258,76 @@ struct FakeDac {
     TcpListener listener;
     std::thread thread;
     std::atomic<bool> stop{false};
+    std::atomic<bool> drop{false};
     std::mutex mutex;
+    int lightEngine = 0;
+    bool stopHeld = false;
+    int clients = 0;
+    int clears = 0;
     int playback = 0;
     int fullness = 0;
     int prepares = 0;
     int begins = 0;
     int stops = 0;
     int rateCommands = 0;
+    int refused = 0;
     long long points = 0;
     std::vector<std::uint8_t> firstData;
     std::uint32_t rate = 0;
 
-    std::vector<std::uint8_t> response(char command) {
+    ~FakeDac() {
+        stop = true;
+        if (thread.joinable()) {
+            thread.join();
+        }
+    }
+
+    int open(int first, int last) {
+        std::string error;
+        for (int candidate = first; candidate < last; ++candidate) {
+            if (listener.open(candidate, false, error)) {
+                return candidate;
+            }
+        }
+        return 0;
+    }
+
+    void start() {
+        thread = std::thread([this]() { run(); });
+    }
+
+    void emergencyStop(bool held) {
+        std::lock_guard<std::mutex> lock(mutex);
+        lightEngine = kEtherDreamEmergencyStop;
+        stopHeld = held;
+        playback = 0;
+        fullness = 0;
+    }
+
+    int count(int FakeDac::*value) {
+        std::lock_guard<std::mutex> lock(mutex);
+        return this->*value;
+    }
+
+    long long sent() {
+        std::lock_guard<std::mutex> lock(mutex);
+        return points;
+    }
+
+    char answerTo(char command) const {
+        const bool stopped = lightEngine == kEtherDreamEmergencyStop;
+        if (command == 'c') {
+            return !stopped ? 'I' : (stopHeld ? '!' : 'a');
+        }
+        return stopped && command != 's' && command != '?' ? 'I' : 'a';
+    }
+
+    std::vector<std::uint8_t> response(char command, char answer = 'a') {
         std::vector<std::uint8_t> out(22, 0);
-        out[0] = 'a';
+        out[0] = static_cast<std::uint8_t>(answer);
         out[1] = static_cast<std::uint8_t>(command);
         out[2] = 1;
+        out[3] = static_cast<std::uint8_t>(lightEngine);
         out[4] = static_cast<std::uint8_t>(playback);
         out[12] = static_cast<std::uint8_t>(fullness & 0xff);
         out[13] = static_cast<std::uint8_t>(fullness >> 8);
@@ -281,15 +335,22 @@ struct FakeDac {
     }
 
     void run() {
-        std::unique_ptr<TcpConnection> client;
-        while (!stop.load() && !client) {
-            client = listener.accept();
-            if (!client) {
+        while (!stop.load()) {
+            std::unique_ptr<TcpConnection> client = listener.accept();
+            if (client) {
+                serve(client);
+            } else {
                 std::this_thread::sleep_for(std::chrono::milliseconds(5));
             }
         }
-        if (!client) {
-            return;
+    }
+
+    void serve(std::unique_ptr<TcpConnection>& client) {
+        {
+            std::lock_guard<std::mutex> lock(mutex);
+            ++clients;
+            playback = 0;
+            fullness = 0;
         }
         const auto sendAll = [&](const std::vector<std::uint8_t>& bytes) {
             size_t sent = 0;
@@ -305,6 +366,10 @@ struct FakeDac {
         std::vector<std::uint8_t> in;
         auto last = std::chrono::steady_clock::now();
         while (!stop.load()) {
+            if (drop.exchange(false)) {
+                client->close();
+                return;
+            }
             std::uint8_t buffer[8192];
             const int got = client->receive(buffer, sizeof(buffer));
             if (got < 0) {
@@ -338,7 +403,13 @@ struct FakeDac {
                 if (in.size() < need) {
                     break;
                 }
-                if (c == 'p') {
+                const char answer = answerTo(c);
+                if (c == 'c') {
+                    ++clears;
+                    lightEngine = answer == 'a' ? 0 : lightEngine;
+                } else if (answer != 'a') {
+                    ++refused;
+                } else if (c == 'p') {
                     playback = 1;
                     ++prepares;
                 } else if (c == 'd') {
@@ -360,27 +431,170 @@ struct FakeDac {
                     ++stops;
                 }
                 in.erase(in.begin(), in.begin() + static_cast<std::ptrdiff_t>(need));
-                sendAll(response(c));
+                sendAll(response(c, answer));
             }
         }
     }
 };
 
-void testEtherDreamClient() {
+struct ArmedShow {
     FakeDac dac;
-    std::string error;
+    LaserOutput output;
+    laser::Frame frame;
     int port = 0;
-    for (int candidate = 47765; candidate < 47800; ++candidate) {
-        if (dac.listener.open(candidate, false, error)) {
-            port = candidate;
-            break;
+    bool armed = false;
+
+    ArmedShow() {
+        laser::Settings s;
+        frame = laser::place(laser::scan(laser::shapePaths(laser::Shape::Circle, 0.0, s), s), s, false);
+        output.setPointRate(20000);
+        port = dac.open(47800, 47860);
+        CHECK(port != 0);
+    }
+
+    void tick() {
+        output.submit(frame);
+        output.setArmed(armed);
+        std::this_thread::sleep_for(std::chrono::milliseconds(5));
+    }
+
+    void play(double seconds) {
+        const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+        while (std::chrono::steady_clock::now() < end) {
+            tick();
         }
     }
+
+    template <typename Condition>
+    bool playUntil(Condition condition, double seconds = 6.0) {
+        const auto end = std::chrono::steady_clock::now() + std::chrono::duration<double>(seconds);
+        while (std::chrono::steady_clock::now() < end) {
+            tick();
+            if (condition()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    bool connect() {
+        output.configure(LaserDacKind::EtherDream, "127.0.0.1", port);
+        return playUntil([this]() { return output.status().connected; });
+    }
+
+    bool playMore() {
+        const long long before = dac.sent();
+        return playUntil([this, before]() { return dac.sent() > before + 2000 && output.status().playing; });
+    }
+
+    void armAgain() {
+        armed = false;
+        tick();
+        armed = true;
+        tick();
+    }
+};
+
+void testEmergencyStop() {
+    ArmedShow show;
+    show.dac.start();
+    CHECK(show.connect());
+    show.armed = true;
+    CHECK(show.playMore());
+    CHECK(show.output.armed() && show.output.stoppedBy() == LaserStop::None);
+
+    show.dac.emergencyStop(false);
+    CHECK(show.playUntil([&]() { return !show.output.armed(); }));
+    CHECK(show.output.stoppedBy() == LaserStop::EmergencyStop);
+    const int prepares = show.dac.count(&FakeDac::prepares);
+    const long long points = show.dac.sent();
+    show.play(1.5);
+    CHECK(!show.output.armed() && show.output.status().connected && !show.output.status().playing);
+    CHECK(show.output.status().lightEngine == kEtherDreamEmergencyStop);
+    CHECK(show.dac.count(&FakeDac::clears) == 0 && show.dac.count(&FakeDac::prepares) == prepares && show.dac.sent() == points);
+
+    show.armAgain();
+    CHECK(show.output.stoppedBy() == LaserStop::None);
+    CHECK(show.playMore());
+    CHECK(show.dac.count(&FakeDac::clears) == 1 && show.dac.count(&FakeDac::prepares) == prepares + 1);
+
+    show.dac.emergencyStop(true);
+    CHECK(show.playUntil([&]() { return !show.output.armed(); }));
+    show.play(1.0);
+    const long long stopped = show.dac.sent();
+    show.armAgain();
+    CHECK(show.playUntil([&]() { return !show.output.armed(); }));
+    CHECK(show.output.stoppedBy() == LaserStop::EmergencyStop);
+    show.play(1.0);
+    CHECK(show.dac.count(&FakeDac::clears) == 2 && show.dac.sent() == stopped);
+}
+
+void testLostConnection() {
+    ArmedShow show;
+    show.dac.start();
+    CHECK(show.connect());
+    show.armed = true;
+    CHECK(show.playMore());
+    show.dac.drop = true;
+    CHECK(show.playUntil([&]() { return !show.output.armed(); }));
+    CHECK(show.output.stoppedBy() == LaserStop::ConnectionLost);
+    CHECK(show.playUntil([&]() { return show.dac.count(&FakeDac::clients) == 2 && show.output.status().connected; }));
+    const int prepares = show.dac.count(&FakeDac::prepares);
+    const long long points = show.dac.sent();
+    show.play(1.5);
+    CHECK(!show.output.armed() && show.output.stoppedBy() == LaserStop::ConnectionLost && !show.output.status().playing);
+    CHECK(show.dac.count(&FakeDac::prepares) == prepares && show.dac.sent() == points);
+    show.armAgain();
+    CHECK(show.playMore());
+    CHECK(show.output.armed() && show.output.stoppedBy() == LaserStop::None);
+}
+
+void testArmingNeedsConnection() {
+    ArmedShow show;
+    show.armed = true;
+    show.output.configure(LaserDacKind::EtherDream, "127.0.0.1", show.port);
+    show.play(0.3);
+    show.dac.start();
+    CHECK(show.playUntil([&]() { return show.output.status().connected; }));
+    show.play(1.0);
+    CHECK(!show.output.armed() && show.output.stoppedBy() == LaserStop::ConnectionLost);
+    CHECK(show.dac.count(&FakeDac::prepares) == 0 && show.dac.sent() == 0);
+    show.armAgain();
+    CHECK(show.playMore());
+
+    FakeDac other;
+    const int port = other.open(47861, 47900);
+    CHECK(port != 0);
+    other.start();
+    show.output.configure(LaserDacKind::EtherDream, "127.0.0.1", port);
+    CHECK(show.playUntil([&]() { return show.output.status().connected; }));
+    show.play(0.5);
+    CHECK(!show.output.armed() && show.output.stoppedBy() == LaserStop::None);
+    CHECK(other.count(&FakeDac::prepares) == 0 && other.sent() == 0);
+    show.output.stop();
+}
+
+void testHeliosGone() {
+    LaserOutput output;
+    output.configure(LaserDacKind::Helios, "250-250");
+    output.setArmed(true);
+    bool armed = true;
+    for (int i = 0; i < 300 && armed; ++i) {
+        std::this_thread::sleep_for(std::chrono::milliseconds(10));
+        output.setArmed(true);
+        armed = output.armed();
+    }
+    CHECK(!armed && output.stoppedBy() == LaserStop::ConnectionLost && !output.status().error.empty());
+}
+
+void testEtherDreamClient() {
+    FakeDac dac;
+    const int port = dac.open(47765, 47800);
     CHECK(port != 0);
     if (port == 0) {
         return;
     }
-    dac.thread = std::thread([&dac]() { dac.run(); });
+    dac.start();
     LaserOutput output;
     laser::Settings s;
     const laser::Frame frame = laser::place(laser::scan(laser::shapePaths(laser::Shape::Circle, 0.0, s), s), s, false);
@@ -515,5 +729,9 @@ int main() {
     testStopWhileConnecting();
     testHeliosFinder();
     testEtherDreamClient();
+    testEmergencyStop();
+    testLostConnection();
+    testArmingNeedsConnection();
+    testHeliosGone();
     return testing::finish();
 }

@@ -280,6 +280,8 @@ void App::drawStageToolOverview() {
             valueRow(tr("Art-Net"), tr("Off, nothing is sent"));
         } else if (!stage_.artnetError().empty()) {
             valueRow(tr("Art-Net"), trMessage(stage_.artnetError()), &kBad);
+        } else if (stage_.quiet()) {
+            valueRow(tr("Art-Net"), tr("Standby (follower)"));
         } else {
             valueRow(tr("Art-Net"), std::string(tr("Sending to ")) + dmx.artnetHost + ":" + std::to_string(dmx.artnetPort) + ", " + fixed(tool.artnetRate, 1) + " " + tr("packets per second") + ", " + std::to_string(stage_.artnetPackets()) + " " + tr("packets"), &kGood);
         }

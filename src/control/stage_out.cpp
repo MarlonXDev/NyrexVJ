@@ -12,6 +12,7 @@ namespace {
 
 constexpr int kEndRepeats = 3;
 constexpr double kReopenSeconds = 2.0;
+constexpr double kSendAtOnce = 1.0e9;
 const std::array<std::uint8_t, kDmxChannels> kZeros{};
 
 }
@@ -27,6 +28,17 @@ StageOutput::StageOutput() {
 
 StageOutput::~StageOutput() {
     stop();
+}
+
+void StageOutput::setQuiet(bool quiet) {
+    if (quiet == quiet_) {
+        return;
+    }
+    quiet_ = quiet;
+    artnetActive_.fill(false);
+    sacnActive_.fill(false);
+    artnetAccumulator_ = kSendAtOnce;
+    sacnAccumulator_ = kSendAtOnce;
 }
 
 void StageOutput::configure(const DmxConfig& dmxIn, const VrchatConfig& vrchatIn) {
@@ -380,7 +392,7 @@ void StageOutput::update(double dt, const SourceFunction& source) {
     computeUniverses(dt, source);
     reopenLost(dt);
 
-    if (dmx_.artnetEnabled && artnetSocket_.isOpen()) {
+    if (dmx_.artnetEnabled && artnetSending()) {
         const double interval = 1.0 / static_cast<double>(dmx_.artnetRate);
         artnetAccumulator_ += dt;
         if (artnetAccumulator_ >= interval) {
@@ -392,7 +404,7 @@ void StageOutput::update(double dt, const SourceFunction& source) {
         }
     }
 
-    if (dmx_.sacnEnabled && sacnOpen_) {
+    if (dmx_.sacnEnabled && sacnSending()) {
         const double interval = 1.0 / static_cast<double>(dmx_.artnetRate);
         sacnAccumulator_ += dt;
         if (sacnAccumulator_ >= interval) {

@@ -162,6 +162,8 @@ void App::drawStagePage() {
         ImGui::EndDisabled();
         if (!dmx.artnetEnabled) {
             ImGui::TextDisabled("%s", tr("Art-Net is off"));
+        } else if (stage_.quiet()) {
+            ImGui::TextDisabled("%s", tr("Standby (follower)"));
         } else if (stage_.artnetSending()) {
             ImGui::TextColored(kGood, "%s%s:%d", tr("Sending to "), dmx.artnetHost.c_str(), dmx.artnetPort);
             ImGui::SameLine();
@@ -221,6 +223,8 @@ void App::drawStagePage() {
         ImGui::EndDisabled();
         if (!dmx.sacnEnabled) {
             ImGui::TextDisabled("%s", tr("sACN is off"));
+        } else if (stage_.quiet()) {
+            ImGui::TextDisabled("%s", tr("Standby (follower)"));
         } else if (stage_.sacnSending()) {
             ImGui::TextColored(kGood, "%s%s", tr("Sending to "), dmx.sacnMulticast ? sacnMulticastHost(sacnUniverse(dmx, 0)).c_str() : dmx.sacnHost.c_str());
             ImGui::SameLine();

@@ -13,6 +13,21 @@
 
 namespace nvj {
 
+namespace {
+
+const char* laserStopText(LaserStop reason) {
+    switch (reason) {
+    case LaserStop::EmergencyStop:
+        return tr("Emergency stop. The laser stays off until you arm it again.");
+    case LaserStop::ConnectionLost:
+        return tr("Connection lost. The laser stays off until you arm it again.");
+    default:
+        return "";
+    }
+}
+
+}
+
 void App::updateLaser(double now) {
     const LaserDacKind kind = laserDacKindFromName(settings_.laserDac);
     laserOut_.configure(kind, kind == LaserDacKind::None ? std::string() : settings_.laserDacId);
@@ -20,6 +35,11 @@ void App::updateLaser(double now) {
         laserArmed_ = false;
     }
     laserOut_.setArmed(laserArmed_);
+    if (laserArmed_ && !laserOut_.armed()) {
+        laserArmed_ = false;
+        laserOut_.setArmed(false);
+        warn(laserStopText(laserOut_.stoppedBy()), "laser");
+    }
     laserOut_.setDark(engine_.blackout || engine_.holdOutput);
     const bool recording = laserRecordUntil_ > 0.0;
     const bool needed = laserOpen_ || laserArmed_ || recording;
@@ -130,10 +150,13 @@ void App::drawLaserWindow() {
 
     const LaserOutputStatus status = laserOut_.status();
     const bool haveDac = !settings_.laserDac.empty() && !settings_.laserDacId.empty();
-    ImGui::BeginDisabled(!haveDac);
+    ImGui::BeginDisabled(!haveDac || (!laserArmed_ && !status.connected));
     if (!laserArmed_) {
         if (ImGui::Button(tr("Arm the laser"))) {
             laserArmed_ = true;
+            if (warningTopic_ == "laser") {
+                warningText_.clear();
+            }
         }
     } else {
         ImGui::PushStyleColor(ImGuiCol_Button, ImVec4(0.75f, 0.12f, 0.1f, 1.0f));
@@ -146,6 +169,12 @@ void App::drawLaserWindow() {
     ImGui::SameLine();
     ImGui::TextDisabled("%s", tr("The laser is never armed when NyrexVJ starts."));
     if (haveDac) {
+        const LaserStop stopped = status.lightEngine == kEtherDreamEmergencyStop ? LaserStop::EmergencyStop : laserOut_.stoppedBy();
+        if (!laserArmed_ && stopped != LaserStop::None) {
+            ImGui::PushTextWrapPos(0.0f);
+            ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", laserStopText(stopped));
+            ImGui::PopTextWrapPos();
+        }
         if (!status.error.empty()) {
             ImGui::PushTextWrapPos(0.0f);
             ImGui::TextColored(ImVec4(1.0f, 0.45f, 0.35f, 1.0f), "%s", trParts(status.error).c_str());

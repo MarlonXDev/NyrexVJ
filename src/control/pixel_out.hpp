@@ -37,6 +37,8 @@ class PixelOutput {
 public:
     void setMode(PixelMode mode);
     PixelMode mode() const { return mode_; }
+    void setQuiet(bool quiet);
+    bool quiet() const { return quiet_; }
     void setConfig(const PixelMapConfig& config);
     const PixelMapConfig& config() const { return config_; }
     void setAspect(float aspect);
@@ -56,7 +58,7 @@ public:
     const std::string& error() const { return error_; }
     bool socketOpen() const { return socket_.isOpen(); }
     int localPort() const { return socket_.localPort(); }
-    bool sending() const { return mode_ == PixelMode::Live && socket_.isOpen(); }
+    bool sending() const { return mode_ == PixelMode::Live && socket_.isOpen() && !quiet_; }
     int effectiveRate() const { return stats_.effectiveRate; }
 
 private:
@@ -69,6 +71,8 @@ private:
     int nextSequence(int universe);
 
     PixelMode mode_ = PixelMode::Off;
+    bool quiet_ = false;
+    bool waitForPicture_ = false;
     PixelMapConfig config_;
     float aspect_ = 16.0f / 9.0f;
     PixelTest test_ = PixelTest::Off;

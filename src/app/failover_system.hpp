@@ -55,6 +55,7 @@ public:
 
     bool enabled() const { return settings_.enabled; }
     bool standby() const;
+    bool holding() const { return holding_; }
     bool primary() const;
     failover::State state() const { return machine_.state(); }
     const failover::Report& report() const { return report_; }
@@ -76,6 +77,7 @@ public:
     nlohmann::json json(double now) const;
 
 private:
+    void hold(bool on);
     void refreshLocal(double now, const FailoverEnv& env);
     void updateStandby(double now, const FailoverEnv& env);
     void updatePrimary(double now);
@@ -86,6 +88,7 @@ private:
     Engine& engine_;
     NetSyncSystem& net_;
     FailoverSettings settings_;
+    bool holding_ = false;
     failover::Machine machine_;
     failover::Report report_;
     failover::State lastState_ = failover::State::Idle;

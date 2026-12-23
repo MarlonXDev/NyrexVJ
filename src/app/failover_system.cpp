@@ -64,8 +64,13 @@ void FailoverSystem::log(double now, const std::string& kind, const std::string&
     }
 }
 
+void FailoverSystem::hold(bool on) {
+    holding_ = on;
+    engine_.holdOutput = on;
+}
+
 void FailoverSystem::shutdown() {
-    engine_.holdOutput = false;
+    hold(false);
     net_.setFailoverReport(0, 0, 0);
 }
 
@@ -147,9 +152,7 @@ void FailoverSystem::refreshLocal(double now, const FailoverEnv& env) {
 void FailoverSystem::update(double now, double dt, const FailoverEnv& env) {
     frameSeconds_ = dt;
     if (!settings_.enabled) {
-        if (engine_.holdOutput) {
-            engine_.holdOutput = false;
-        }
+        hold(false);
         net_.setFailoverReport(0, 0, 0);
         failover::Inputs idle;
         machine_.update(now, idle);
@@ -167,7 +170,8 @@ void FailoverSystem::update(double now, double dt, const FailoverEnv& env) {
         machine_.update(now, in);
         net_.setFailoverReport(0, localHealth_, showHash_);
     }
-    engine_.holdOutput = settings_.holdOutputs && role == netsync::Role::Follower && machine_.state() != failover::State::Leader;
+    const bool follows = role == netsync::Role::Follower || (net_.effective().role == netsync::Role::Follower && net_.error().empty());
+    hold(settings_.holdOutputs && follows && machine_.state() != failover::State::Leader);
     if (machine_.state() != lastState_) {
         log(now, "state", failover::stateId(machine_.state()));
         lastState_ = machine_.state();
@@ -248,7 +252,7 @@ void FailoverSystem::executeTakeover(double now, const failover::Decision& decis
     const int leaderPort = settings_.leaderPort >= 1024 && settings_.leaderPort <= 65535 ? settings_.leaderPort : eff.port;
     net_.becomeLeader(epoch, leaderPort);
     machine_.tookOver(now);
-    engine_.holdOutput = false;
+    hold(false);
     servingPending_ = true;
     confirmedAt_ = now;
     switchSeconds_ = 0.0;
@@ -304,7 +308,7 @@ void FailoverSystem::executeStepDown(double now, const netsync::TakeoverNotice& 
     announceActive_ = false;
     servingPending_ = false;
     haveLevel_ = false;
-    engine_.holdOutput = settings_.holdOutputs;
+    hold(settings_.holdOutputs);
     log(now, "stepped-down", notice.name + " at " + host + " took over with epoch " + std::to_string(notice.epoch));
 }
 

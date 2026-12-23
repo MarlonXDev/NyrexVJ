@@ -2,16 +2,20 @@
 
 #include "app/ui_targets.hpp"
 #include "control/dmx_map.hpp"
+#include "control/tcp_socket.hpp"
 #include "control/udp_socket.hpp"
 
 #include <imgui_internal.h>
 
 #include <algorithm>
 #include <array>
+#include <atomic>
+#include <chrono>
 #include <cmath>
 #include <cstring>
 #include <memory>
 #include <string>
+#include <thread>
 #include <vector>
 
 namespace nvj {
@@ -40,6 +44,85 @@ std::array<int, 3> pixelAt(const std::vector<unsigned char>& rgba, int width, in
     }
     return {rgba[at], rgba[at + 1], rgba[at + 2]};
 }
+
+class UiFakeDac {
+public:
+    std::atomic<bool> emergency{false};
+    std::atomic<bool> drop{false};
+
+    ~UiFakeDac() { close(); }
+
+    bool open(std::string& error) {
+        if (!listener_.open(laser::kEtherDreamPort, false, error)) {
+            return false;
+        }
+        thread_ = std::thread([this]() { run(); });
+        return true;
+    }
+
+    void close() {
+        stop_ = true;
+        if (thread_.joinable()) {
+            thread_.join();
+        }
+        listener_.close();
+    }
+
+private:
+    void run() {
+        while (!stop_.load()) {
+            const std::unique_ptr<TcpConnection> client = listener_.accept();
+            if (client) {
+                serve(*client);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+    }
+
+    void answer(TcpConnection& client, std::uint8_t command, int playback) {
+        std::array<std::uint8_t, 22> out{};
+        out[0] = 'a';
+        out[1] = command;
+        out[2] = 1;
+        out[3] = emergency.load() ? static_cast<std::uint8_t>(kEtherDreamEmergencyStop) : std::uint8_t{0};
+        out[4] = static_cast<std::uint8_t>(playback);
+        client.send(out.data(), static_cast<int>(out.size()));
+    }
+
+    void serve(TcpConnection& client) {
+        int playback = 0;
+        std::vector<std::uint8_t> in;
+        answer(client, '?', playback);
+        while (!stop_.load() && !drop.exchange(false)) {
+            std::array<std::uint8_t, 8192> buffer{};
+            const int got = client.receive(buffer.data(), static_cast<int>(buffer.size()));
+            if (got < 0) {
+                break;
+            }
+            in.insert(in.end(), buffer.begin(), buffer.begin() + got);
+            while (!in.empty()) {
+                const std::uint8_t command = in[0];
+                const size_t head = command == 'b' ? 7u : (command == 'q' ? 5u : (command == 'd' ? 3u : 1u));
+                const size_t need = command == 'd' && in.size() >= head ? head + 18u * (static_cast<size_t>(in[1]) + 256u * static_cast<size_t>(in[2])) : head;
+                if (in.size() < need) {
+                    break;
+                }
+                if (command == 'c') {
+                    emergency = false;
+                }
+                playback = emergency.load() || command == 's' ? 0 : (command == 'p' ? 1 : (command == 'b' ? 2 : playback));
+                in.erase(in.begin(), in.begin() + static_cast<std::ptrdiff_t>(need));
+                answer(client, command, playback);
+            }
+            std::this_thread::sleep_for(std::chrono::milliseconds(5));
+        }
+        client.close();
+    }
+
+    TcpListener listener_;
+    std::thread thread_;
+    std::atomic<bool> stop_{false};
+};
 
 OscMessage boneMessage(const char* name, float height) {
     OscMessage message;
@@ -254,10 +337,37 @@ void App::buildLightInterfaceTest(const UiTestAdd& step, const UiTestRecord& rec
         stage_.setTest(StageTest::Off);
         stageToolOpen_ = false;
     }, 4, nullptr, [this, record]() { record("closing the toolkit releases it", !stageTool_.active, ""); });
+    const auto dac = std::make_shared<UiFakeDac>();
+    const auto stoppedBy = [this, record](const char* name, LaserStop reason, const char* text) { record(name, !laserArmed_ && laserOut_.stoppedBy() == reason && warningText_ == tr(text), warningText_); };
+    const auto arm = [this, add, record](const char* name) {
+        add([this]() { laserArmed_ = true; }, 600, [this]() { return laserOut_.status().playing; }, [this, record, name]() { record(name, laserArmed_ && laserOut_.status().playing && laserOut_.stoppedBy() == LaserStop::None, laserOut_.status().error); });
+    };
+    add([this, dac, record]() {
+        std::string error;
+        record("the stand-in for a laser DAC opens its port", dac->open(error), error);
+        settings_.laser = laser::Settings{};
+        settings_.laser.source = laser::Source::Shape;
+        settings_.laserDac = laserDacKindName(LaserDacKind::EtherDream);
+        settings_.laserDacId = "127.0.0.1";
+        laserOpen_ = true;
+    }, 600, [this]() { return laserOut_.status().connected; }, [this, record]() { record("the laser connects to its DAC and is not armed", laserOut_.status().connected && !laserArmed_, laserOut_.status().error); });
+    arm("the armed laser plays");
+    add([dac]() { dac->emergency = true; }, 600, [this]() { return !laserArmed_; }, [stoppedBy]() { stoppedBy("an emergency stop disarms the laser and says why", LaserStop::EmergencyStop, "Emergency stop. The laser stays off until you arm it again."); });
+    add(nullptr, 60, nullptr, [this, dac, record]() { record("the emergency stop stays until somebody arms the laser again", dac->emergency.load() && !laserArmed_ && !laserOut_.armed(), ""); });
+    shot("light-laser-stopped");
+    arm("the laser plays after it was armed again");
+    add([dac]() { dac->drop = true; }, 600, [this]() { return !laserArmed_; }, [stoppedBy]() { stoppedBy("a lost connection disarms the laser and says why", LaserStop::ConnectionLost, "Connection lost. The laser stays off until you arm it again."); });
+    add(nullptr, 600, [this]() { return laserOut_.status().connected; }, [this, record]() { record("the connection comes back without the beam", laserOut_.status().connected && !laserArmed_ && !laserOut_.status().playing, laserOut_.status().error); });
+    shot("light-laser-lost");
+    add([this, dac]() {
+        laserOpen_ = false;
+        dac->close();
+    }, 2);
     add([this, keep]() {
         control_.bindings().clear();
         control_.markDirty();
         engine_.comp.layers[0].opacity = 1.0f;
+        warningText_.clear();
         settings_ = *keep;
     }, 6);
 }

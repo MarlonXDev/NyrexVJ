@@ -1047,6 +1047,70 @@ void testOutputBlackoutOnShrink() {
     }
 }
 
+void testOutputQuiet() {
+    UdpSocket receiver;
+    std::string error;
+    CHECK(receiver.open(46577, false, error));
+    PixelOutput output;
+    PixelMapConfig config = configOf({stripAt(200, 3, 1)});
+    config.port = 46577;
+    output.setConfig(config);
+    output.setQuiet(true);
+    output.setMode(PixelMode::Live);
+    CHECK(output.quiet() && !output.sending() && !output.wantsSource());
+    double now = 10.0;
+    const auto step = [&](double dt) {
+        now += dt;
+        output.update(dt, now);
+    };
+    for (int i = 0; i < 10; ++i) {
+        step(0.05);
+    }
+    output.setTest(PixelTest::White);
+    step(0.05);
+    output.setTest(PixelTest::Off);
+    std::vector<std::vector<unsigned char>> packets;
+    CHECK(drain(receiver, packets) == 0);
+
+    output.setQuiet(false);
+    CHECK(output.sending() && output.wantsSource());
+    step(0.05);
+    step(0.05);
+    CHECK(drain(receiver, packets) == 0);
+    const Picture picture = flat(0, 0, 200);
+    output.setSource(picture.source(), now);
+    step(0.001);
+    CHECK(drain(receiver, packets) == 2);
+    for (const std::vector<unsigned char>& p : packets) {
+        CHECK(p.size() == 18u + 512u && p[18] == 0 && p[20] == 200);
+    }
+
+    packets.clear();
+    output.setQuiet(true);
+    step(0.05);
+    config.fixtures[0] = stripAt(100, 3, 1);
+    output.setConfig(config);
+    step(0.05);
+    config.port = 46578;
+    output.setConfig(config);
+    config.port = 46577;
+    output.setConfig(config);
+    output.setMode(PixelMode::Offline);
+    CHECK(output.wantsSource());
+    output.setMode(PixelMode::Live);
+    step(0.05);
+    CHECK(drain(receiver, packets) == 0);
+
+    output.setTest(PixelTest::White);
+    output.setQuiet(false);
+    step(0.001);
+    CHECK(drain(receiver, packets) == 1 && packets[0][18] == 255);
+    packets.clear();
+    output.setQuiet(true);
+    output.setMode(PixelMode::Off);
+    CHECK(drain(receiver, packets) == 0 && output.stats().blackouts == 0);
+}
+
 void testOutputClockClamp() {
     PixelOutput output;
     PixelMapConfig config = configOf({stripAt(10, 0, 1)});
@@ -1297,6 +1361,7 @@ int main(int argc, char** argv) {
     testOutputOffline();
     testOutputLive();
     testOutputBlackoutOnShrink();
+    testOutputQuiet();
     testOutputClockClamp();
     testOutputFailedSends();
     testOutputSequence();

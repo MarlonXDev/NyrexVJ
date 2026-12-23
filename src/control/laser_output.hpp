@@ -14,6 +14,10 @@ namespace nvj {
 
 enum class LaserDacKind { None = 0, EtherDream = 1, Helios = 2 };
 
+enum class LaserStop { None = 0, EmergencyStop = 1, ConnectionLost = 2 };
+
+constexpr int kEtherDreamEmergencyStop = 3;
+
 const char* laserDacKindName(LaserDacKind kind);
 LaserDacKind laserDacKindFromName(const std::string& name);
 
@@ -110,8 +114,9 @@ public:
     LaserOutput& operator=(const LaserOutput&) = delete;
 
     void configure(LaserDacKind kind, const std::string& id, int port = laser::kEtherDreamPort);
-    void setArmed(bool armed) { armed_.store(armed); }
+    void setArmed(bool armed);
     bool armed() const { return armed_.load(); }
+    LaserStop stoppedBy() const { return stoppedBy_.load(); }
     void setPointRate(int pps) { pps_.store(pps); }
     void submit(const laser::Frame& frame) { stream_.submit(frame); }
     void setDark(bool dark) { stream_.setDark(dark); }
@@ -123,6 +128,7 @@ public:
 private:
     void runEtherDream(std::string host, int port);
     void runHelios(std::string id);
+    void disarm(LaserStop reason);
     void setStatus(const LaserOutputStatus& status);
     void rest(int ms);
 
@@ -132,7 +138,9 @@ private:
     LaserPointStream stream_;
     std::thread thread_;
     std::atomic<bool> stop_{false};
+    bool wanted_ = false;
     std::atomic<bool> armed_{false};
+    std::atomic<LaserStop> stoppedBy_{LaserStop::None};
     std::atomic<int> pps_{30000};
     mutable std::mutex statusMutex_;
     LaserOutputStatus status_;

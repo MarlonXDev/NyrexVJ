@@ -100,6 +100,7 @@ void App::updateStage(double dt) {
     light.now = control_.clock();
     light.input = &control_.dmxReceiver().table();
     stage_.setLight(light);
+    stage_.setQuiet(failover_.holding());
     stage_.configure(settings_.dmx, settings_.vrchat);
     stage_.update(dt, [this](int id) { return engine_.sourceValue(id); });
     if (stageTool_.active) {

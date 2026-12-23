@@ -44,6 +44,18 @@ void PixelOutput::setMode(PixelMode mode) {
     ensureSocket();
 }
 
+void PixelOutput::setQuiet(bool quiet) {
+    if (quiet == quiet_) {
+        return;
+    }
+    quiet_ = quiet;
+    waitForPicture_ = !quiet;
+    everSent_ = false;
+    std::fill(sentOnce_.begin(), sentOnce_.end(), false);
+    clearSource();
+    accumulator_ = 1e9;
+}
+
 void PixelOutput::setConfig(const PixelMapConfig& input) {
     PixelMapConfig config = input;
     normalizePixelMap(config);
@@ -83,6 +95,10 @@ void PixelOutput::setSource(const PixelSource& source, double capturedAt) {
     source_ = source;
     haveSource_ = source.rgba != nullptr && source.width > 0 && source.height > 0;
     sourceTime_ = capturedAt;
+    if (waitForPicture_ && haveSource_) {
+        waitForPicture_ = false;
+        accumulator_ = 1e9;
+    }
 }
 
 void PixelOutput::clearSource() {
@@ -91,7 +107,8 @@ void PixelOutput::clearSource() {
 }
 
 bool PixelOutput::wantsSource() const {
-    return mode_ != PixelMode::Off && !plan_.pixels.empty() && test_ == PixelTest::Off;
+    const bool waiting = quiet_ && mode_ == PixelMode::Live;
+    return mode_ != PixelMode::Off && !waiting && !plan_.pixels.empty() && test_ == PixelTest::Off;
 }
 
 void PixelOutput::resetStats() {
@@ -110,7 +127,7 @@ void PixelOutput::rebuild() {
     stats_.pixels = static_cast<int>(plan_.pixels.size());
     stats_.channels = plan_.channelCount;
     stats_.effectiveRate = pixelEffectiveRate(config_, stats_.universes);
-    if (mode_ == PixelMode::Live && socket_.isOpen()) {
+    if (sending()) {
         std::vector<int> removed;
         std::set_difference(before.begin(), before.end(), plan_.universes.begin(), plan_.universes.end(), std::back_inserter(removed));
         if (!removed.empty()) {
@@ -255,7 +272,8 @@ void PixelOutput::update(double dt, double now) {
     }
     compose();
     if (mode_ == PixelMode::Live) {
-        if (socket_.isOpen()) {
+        const bool picture = test_ != PixelTest::Off || !waitForPicture_;
+        if (sending() && picture) {
             sendFrame(now);
         }
     } else {

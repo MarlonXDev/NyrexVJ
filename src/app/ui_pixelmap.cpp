@@ -202,8 +202,9 @@ std::string fixtureTitle(const PixelFixture& fixture, size_t index) {
 
 void App::updatePixelMap(double dt) {
     const PixelMode mode = pixelModeFromName(settings_.pixelMapMode);
-    pixels_.configure(mode);
     PixelOutput& output = pixels_.output();
+    output.setQuiet(failover_.holding());
+    pixels_.configure(mode);
     const double now = steadyNowSeconds();
     if (mode == PixelMode::Off) {
         pixelSampler_.release();
@@ -1169,6 +1170,8 @@ void App::drawPixelMapWindow() {
             if (!output.error().empty()) {
                 stateText = tr(output.error().c_str());
                 stateColor = &kBad;
+            } else if (output.quiet()) {
+                stateText = tr("Standby (follower)");
             } else if (output.sending()) {
                 stateColor = &kGood;
             } else {

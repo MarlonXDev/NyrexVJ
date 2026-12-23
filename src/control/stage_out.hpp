@@ -38,6 +38,8 @@ public:
     StageOutput& operator=(const StageOutput&) = delete;
 
     void setLight(const StageLight& light) { light_ = light; }
+    void setQuiet(bool quiet);
+    bool quiet() const { return quiet_; }
     bool dark() const { return light_.lightDark || (light_.pictureDark && dmx_.blackoutLight); }
     const DmxCid& cid() const { return cid_; }
     const DmxInputMixer& input() const { return mixer_; }
@@ -52,9 +54,9 @@ public:
     const DmxUniverses& universes() const { return universes_; }
     const DmxUniverses& sentUniverses() const { return sent_; }
     const std::uint8_t* strip() const { return strip_.data(); }
-    bool artnetSending() const { return artnetSocket_.isOpen(); }
+    bool artnetSending() const { return artnetSocket_.isOpen() && !quiet_; }
     int artnetLocalPort() const { return artnetSocket_.localPort(); }
-    bool sacnSending() const { return sacnOpen_; }
+    bool sacnSending() const { return sacnOpen_ && !quiet_; }
     const std::string& sacnError() const { return sacnError_; }
     unsigned long long sacnPackets() const { return sacnPackets_; }
     bool vrchatSending() const { return vrchatSocket_.isOpen(); }
@@ -89,6 +91,7 @@ private:
     DmxConfig dmx_;
     VrchatConfig vrchat_;
     bool configured_ = false;
+    bool quiet_ = false;
     StageTest test_ = StageTest::Off;
     StageTestParams testParams_;
     StageLight light_;

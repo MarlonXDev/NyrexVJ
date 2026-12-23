@@ -394,6 +394,8 @@ int runFailoverSelfTest(App& app, const std::string& outputPath) {
     rig.run(0.5, [&](double now) { primary.step(now); }, [] { return false; });
     rig.sys.configure(followerSettings(primary.transport.localPort()));
     rig.fo.configure(standbySettings(true, leaderPort));
+    rig.fo.update(monotonicNow(), 0.0, rig.env);
+    report.check(rig.sys.role() == Role::Off && rig.fo.holding(), "a standby holds its outputs from the first frame, before the network sync runs");
     rig.run(0.3, [&](double now) { primary.step(now); }, [&] { return rig.fo.showHash() != 0; });
     primary.showHash = rig.fo.showHash();
     auto stepPrimary = [&](double now) {
@@ -410,6 +412,7 @@ int runFailoverSelfTest(App& app, const std::string& outputPath) {
         report.check(level(rig.fo.report(), id, failover::Level::Ok), std::string("readiness check ") + id + " is ok");
     }
     report.check(rig.engine.holdOutput, "the output of the standby is held");
+    report.check(rig.fo.holding(), "the light and LED outputs of the standby are held back");
     rig.run(0.5, stepPrimary, [] { return false; });
     const double heldBrightness = brightness(rig.engine);
     report.check(heldBrightness < 0.5, "the held output is really black", std::to_string(heldBrightness));
@@ -444,6 +447,7 @@ int runFailoverSelfTest(App& app, const std::string& outputPath) {
     out["automaticTakeover"] = {{"silentToLeaderSeconds", leaderAfter}, {"detectionSeconds", measure.detectionSeconds}, {"decisionSeconds", measure.decisionSeconds}, {"stateAgeSeconds", measure.stateAgeAtTakeover}, {"servingAfterDecisionSeconds", rig.fo.switchSeconds()}};
     report.check(rig.sys.epoch() == 2, "the leader epoch is one higher than the old one", std::to_string(rig.sys.epoch()));
     report.check(!rig.engine.holdOutput, "the leader releases its output");
+    report.check(!rig.fo.holding(), "the leader releases its light and LED outputs");
     rig.run(1.0, [](double) {}, [] { return false; });
     const double liveBrightness = brightness(rig.engine);
     report.check(liveBrightness > 2.0, "the output of the leader shows the picture", std::to_string(liveBrightness));

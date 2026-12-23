@@ -284,6 +284,11 @@ void App::drawAudioInputChoices(int index) {
             ImGui::PopID();
         }
     }
+    float widest = 0.0f;
+    for (const char* heading : {tr("One program, for example the browser"), tr("System audio (what your PC plays)"), tr("Inputs (microphone, line-in)")}) {
+        widest = std::max(widest, ImGui::CalcTextSize(heading).x);
+    }
+    ImGui::Dummy(ImVec2(widest + ui::px(30.0f), 0.0f));
 }
 
 void App::drawAudioInputState(int index) {
@@ -516,7 +521,7 @@ void App::drawAudioTab() {
     ImGui::Spacing();
     drawAudioSource();
     ImGui::Spacing();
-    if (!features.active) {
+    if (!features.active && audioHub_.input(0).selected().empty()) {
         ImGui::TextWrapped("%s", tr("Audio is off. Clips and effects follow the BPM clock instead."));
     }
 

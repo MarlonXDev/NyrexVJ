@@ -6,6 +6,7 @@
 #include "core/stream_secrets.hpp"
 #include "media/ffmpeg_log.hpp"
 #include "media/tls_trust.hpp"
+#include "media/ffmpeg_error.hpp"
 
 #include <algorithm>
 #include <cerrno>
@@ -34,7 +35,7 @@ double steadyNow() {
 
 std::string errorText(const FfmpegApi& api, int code) {
     char text[256] = {0};
-    if (api.av_strerror(code, text, sizeof(text)) < 0) {
+    if (api.av_strerror(portableNetworkError(code), text, sizeof(text)) < 0) {
         return "error " + std::to_string(code);
     }
     return text;
@@ -42,17 +43,14 @@ std::string errorText(const FfmpegApi& api, int code) {
 
 constexpr const char* kUnreachableText = "The server cannot be reached. Check the address and the network";
 
-constexpr int kWinsockAborted = 10053;
-constexpr int kWinsockReset = 10054;
-constexpr int kWinsockNoNetwork = 10051;
-constexpr int kWinsockNoHost = 10065;
-
 bool closedByPeer(int code) {
-    return code == AVERROR_EOF || code == AVERROR(EPIPE) || code == AVERROR(ECONNRESET) || code == AVERROR(ECONNABORTED) || code == -kWinsockReset || code == -kWinsockAborted;
+    const int known = portableNetworkError(code);
+    return known == AVERROR_EOF || known == AVERROR(EPIPE) || known == AVERROR(ECONNRESET) || known == AVERROR(ECONNABORTED);
 }
 
 bool unreachable(int code) {
-    return code == AVERROR(EIO) || code == AVERROR_EXIT || code == AVERROR(ETIMEDOUT) || code == AVERROR(ECONNREFUSED) || code == AVERROR(EHOSTUNREACH) || code == AVERROR(ENETUNREACH) || code == -kWinsockNoNetwork || code == -kWinsockNoHost;
+    const int known = portableNetworkError(code);
+    return known == AVERROR(EIO) || known == AVERROR_EXIT || known == AVERROR(ETIMEDOUT) || known == AVERROR(ECONNREFUSED) || known == AVERROR(EHOSTUNREACH) || known == AVERROR(ENETUNREACH);
 }
 
 bool refusedByServer(streamout::Role role, int code) {

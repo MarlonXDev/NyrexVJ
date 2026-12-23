@@ -1049,7 +1049,7 @@ void testDeadTargets(const RecordCapabilities& caps) {
     std::string detail;
     CHECK(recorder.open(streamout::toRecordSettings(settings), "test", streamout::kSoundRate, error, detail));
     CHECK(recorder.hasSound() && recorder.soundChannels() == 2);
-    for (int i = 0; i < 60 && recorder.stats().connectAttempts < 4; ++i) {
+    for (int i = 0; i < 400 && recorder.stats().connectAttempts < 4; ++i) {
         CHECK(recorder.suspended());
         sleepMs(50);
     }

@@ -25,6 +25,12 @@
 #endif
 #endif
 
+#ifndef _WIN32
+#include <spawn.h>
+
+extern char** environ;
+#endif
+
 namespace nvj {
 
 namespace {
@@ -244,18 +250,35 @@ const char* signalName(int signal) {
 }
 
 #ifndef _WIN32
+posix_spawnattr_t gRestartAttributes;
+bool gRestartPrepared = false;
+
+void prepareRestart() {
+    if (gRestartPrepared || ::posix_spawnattr_init(&gRestartAttributes) != 0) {
+        return;
+    }
+    sigset_t none;
+    sigemptyset(&none);
+    ::posix_spawnattr_setsigmask(&gRestartAttributes, &none);
+    ::posix_spawnattr_setflags(&gRestartAttributes, POSIX_SPAWN_SETSIGMASK);
+    gRestartPrepared = true;
+}
+
 void restartAfterCrash() {
     if (gRestart == 0 || gRestartExe[0] == '\0') {
         return;
     }
     gRestart = 0;
-    const pid_t child = ::fork();
-    if (child == 0) {
-        ::execl(gRestartExe, gRestartExe, "--after-crash", "--restart-delay", gRestartDelay, "--restart-count", gRestartCount, static_cast<char*>(nullptr));
-        ::_exit(127);
-    }
+    char afterCrash[] = "--after-crash";
+    char delay[] = "--restart-delay";
+    char count[] = "--restart-count";
+    char* arguments[] = {gRestartExe, afterCrash, delay, gRestartDelay, count, gRestartCount, nullptr};
+    pid_t child = 0;
+    ::posix_spawn(&child, gRestartExe, nullptr, gRestartPrepared ? &gRestartAttributes : nullptr, arguments, environ);
 }
 #else
+void prepareRestart() {}
+
 void restartAfterCrash() {
     if (gRestart == 0 || gRestartExe[0] == '\0') {
         return;
@@ -294,9 +317,18 @@ void handleCrash(const char* reason, unsigned long code, CrashPlace* place) {
     gReport.store(kReportDone);
 }
 
+CrashPlace* placeOf(int signal) {
+#ifdef _WIN32
+    return signal == SIGSEGV || signal == SIGFPE || signal == SIGILL ? static_cast<CrashPlace*>(_pxcptinfoptrs) : nullptr;
+#else
+    static_cast<void>(signal);
+    return nullptr;
+#endif
+}
+
 void onSignal(int signal) {
     std::signal(signal, SIG_DFL);
-    handleCrash(signalName(signal), static_cast<unsigned long>(signal), nullptr);
+    handleCrash(signalName(signal), static_cast<unsigned long>(signal), placeOf(signal));
     std::raise(signal);
 }
 
@@ -339,6 +371,7 @@ void setCrashRestart(const std::string& exePath, int delaySeconds, int restartCo
     std::snprintf(gRestartExe, sizeof(gRestartExe), "%s", exePath.c_str());
     std::snprintf(gRestartDelay, sizeof(gRestartDelay), "%d", std::clamp(delaySeconds, 0, 120));
     std::snprintf(gRestartCount, sizeof(gRestartCount), "%d", std::clamp(restartCount, 0, 1000));
+    prepareRestart();
     gRestart = enabled && !exePath.empty() && exePath.size() < sizeof(gRestartExe) ? 1 : 0;
 }
 

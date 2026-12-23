@@ -2,13 +2,15 @@
 
 #ifdef NYREXVJ_HAVE_FFMPEG
 
+#include "media/ffmpeg_error.hpp"
+
 #include <cstring>
 
 namespace nvj {
 
 std::string ffmpegErrorText(const FfmpegApi& api, int code) {
     char buffer[AV_ERROR_MAX_STRING_SIZE] = {};
-    api.av_strerror(code, buffer, sizeof(buffer));
+    api.av_strerror(portableNetworkError(code), buffer, sizeof(buffer));
     return buffer;
 }
 

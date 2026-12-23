@@ -401,9 +401,10 @@ void testRealCrashReport() {
     std::string line;
     size_t counted = 0;
     while (std::getline(lines, line)) {
-        ++counted;
-        const bool known = line.rfind("NyrexVJ ", 0) == 0 || line.rfind("reason: ", 0) == 0 || line.rfind("code: ", 0) == 0 || line.rfind("time: ", 0) == 0 || line.rfind("plugin: ", 0) == 0;
+        const bool place = line.rfind("frame: ", 0) == 0;
+        const bool known = place || line.rfind("NyrexVJ ", 0) == 0 || line.rfind("reason: ", 0) == 0 || line.rfind("code: ", 0) == 0 || line.rfind("time: ", 0) == 0 || line.rfind("plugin: ", 0) == 0;
         CHECK(known);
+        counted += place ? 0 : 1;
     }
     CHECK(counted == 5);
 

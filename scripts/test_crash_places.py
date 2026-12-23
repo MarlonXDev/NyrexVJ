@@ -76,6 +76,35 @@ class CrashPlaces(unittest.TestCase):
         self.assertEqual(crash_places.program_of(REPORT), "NyrexVJ.exe")
         self.assertEqual(crash_places.program_of("frame: libc.so.6+0x10"), "")
 
+    def test_a_failed_run_shows_its_reports_and_the_end_of_its_logs(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.makedirs(os.path.join(folder, "master", "recovery"))
+            os.makedirs(os.path.join(folder, "follower", "recovery"))
+            os.makedirs(os.path.join(folder, "master", "other"))
+            for place, text in ((("master", "recovery"), "reason: one\nframe: NyrexVJ+0x1110\n"), (("master", "other"), "not a report\n")):
+                with open(os.path.join(folder, *place, "crash-report.txt"), "w", encoding="utf-8") as handle:
+                    handle.write(text)
+            with open(os.path.join(folder, "master.log"), "w", encoding="utf-8") as handle:
+                handle.write("".join("line %d\n" % number for number in range(40)))
+            self.assertEqual(crash_places.reports_in(folder), [os.path.join(folder, "master", "recovery", "crash-report.txt")])
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                crash_places.explain_failure(folder, "", 3, crash_places.read_symbols(NM))
+            text = out.getvalue()
+            self.assertIn("frame: NyrexVJ+0x1110  drawSecond + 16", text)
+            self.assertNotIn("not a report", text)
+            self.assertIn("the end of master.log\nline 37\nline 38\nline 39\n", text)
+
+    def test_a_program_without_symbols_still_shows_its_report(self):
+        with tempfile.TemporaryDirectory() as folder:
+            os.makedirs(os.path.join(folder, "recovery"))
+            with open(os.path.join(folder, "recovery", "crash-report.txt"), "w", encoding="utf-8") as handle:
+                handle.write("reason: one\nframe: NyrexVJ+0x1110\n")
+            out = io.StringIO()
+            with contextlib.redirect_stdout(out):
+                crash_places.explain_failure(folder, os.path.join(folder, "missing"))
+            self.assertIn("frame: NyrexVJ+0x1110\n", out.getvalue())
+
     def test_the_command_line_reads_plain_and_packed_files(self):
         with tempfile.TemporaryDirectory() as folder:
             report = os.path.join(folder, "crash-report.txt")

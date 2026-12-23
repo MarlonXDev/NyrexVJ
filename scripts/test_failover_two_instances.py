@@ -10,6 +10,8 @@ import sys
 import tempfile
 import time
 
+import crash_places
+
 
 def free_udp_port():
     probe = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
@@ -260,6 +262,7 @@ def main():
         with open(options.output, "w") as handle:
             json.dump(summary, handle, indent=2)
     if failed:
+        crash_places.explain_failure(work, options.binary)
         print("kept the logs in " + work)
         sys.exit(1)
     shutil.rmtree(work, ignore_errors=True)

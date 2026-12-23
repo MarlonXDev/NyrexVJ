@@ -1,6 +1,7 @@
 import argparse
 import bisect
 import gzip
+import os
 import re
 import shutil
 import subprocess
@@ -82,6 +83,31 @@ def program_of(report):
         if found and found.group("module") and found.group("module").lower().startswith("nyrexvj"):
             counts[found.group("module")] = counts.get(found.group("module"), 0) + 1
     return max(counts, key=counts.get) if counts else ""
+
+
+def symbols_of(binary):
+    program = shutil.which("nm")
+    if program is None or not os.path.isfile(binary):
+        return []
+    run = subprocess.run([program, "--defined-only", binary], capture_output=True, text=True, errors="replace", check=False)
+    return read_symbols(run.stdout)
+
+
+def reports_in(folder):
+    return sorted(os.path.join(place, "crash-report.txt") for place, _, names in os.walk(folder) if os.path.basename(place) == "recovery" and "crash-report.txt" in names)
+
+
+def explain_failure(folder, binary, log_lines=15, symbols=None):
+    for path in reports_in(folder):
+        report = read_text(path).rstrip()
+        known = symbols_of(binary) if symbols is None else symbols
+        print("--- " + path)
+        print(translate(report, known, program_of(report)) if known else report)
+    for name in sorted(os.listdir(folder)):
+        if name.endswith(".log"):
+            print("--- the end of " + name)
+            print("\n".join(read_text(os.path.join(folder, name)).splitlines()[-log_lines:]))
+    sys.stdout.flush()
 
 
 def main(argv=None):

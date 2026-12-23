@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/fault_point.hpp"
 
 #include "app/theme.hpp"
 #include "app/ui_common.hpp"
@@ -201,6 +202,7 @@ void App::drawGpuDiagnostics() {
             }
         }
         ImGui::BeginDisabled(!d.driver.measured() && settings_.gpuMemoryReserveMb <= 0);
+        faultpoint::pass();
         int reserveMb = settings_.gpuMemoryReserveMb;
         ImGui::SetNextItemWidth(ui::px(220.0f));
         if (ui::dragInt(trId("Keep free for other programs (0 = off)", "optGpuReserve"), &reserveMb, 16.0f, 0, gpudiag::kMaxReserveMb, "%d MB")) {

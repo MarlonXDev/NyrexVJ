@@ -5,6 +5,7 @@
 #include "core/hardware_sync.hpp"
 #include "core/i18n.hpp"
 #include "core/log.hpp"
+#include "core/picture_plan.hpp"
 #include "media/video_types.hpp"
 #include "render/asset_import.hpp"
 #include "render/clip_library.hpp"
@@ -39,8 +40,11 @@ using json = nlohmann::json;
 using Clock = std::chrono::steady_clock;
 namespace fs = std::filesystem;
 
-constexpr int kProbeImages = kColumnCount;
-constexpr int kProbeSize = 3584;
+constexpr int kProbeImages = 10;
+constexpr int kProbeSize = 3456;
+constexpr std::uint64_t kProbeBytes = static_cast<std::uint64_t>(kProbeSize) * static_cast<std::uint64_t>(kProbeSize) * 16ull / 3ull;
+constexpr int kPlayingLayers = 4;
+constexpr double kSettleSeconds = 6.0;
 constexpr std::uint64_t kBudget = 256ull * gpudiag::kMiB;
 constexpr const char* kPrefix = "gd_selftest_";
 constexpr double kLoadAllowanceMilliseconds = 15000.0;
@@ -229,9 +233,28 @@ int readyCount(Engine& engine, const Probe& probe) {
     return count;
 }
 
+std::vector<char> readyFlags(Engine& engine, const Probe& probe) {
+    std::vector<char> flags;
+    for (const int clip : probe.clips) {
+        flags.push_back(ready(engine, clip) ? 1 : 0);
+    }
+    return flags;
+}
+
+bool thumbnailsDone(Engine& engine, const Probe& probe) {
+    return std::all_of(probe.clips.begin(), probe.clips.end(), [&engine](int clip) {
+        const MediaPlayer* player = engine.mediaPlayer(clip);
+        return player != nullptr && player->thumbnailDone;
+    });
+}
+
+int expectedReady(const Engine& engine) {
+    return static_cast<int>(std::clamp<std::uint64_t>(picturePreloadLimit(engine.diagnostics().driver) / kProbeBytes, 2, kProbeImages));
+}
+
 void placeRow(Engine& engine, const Probe& probe) {
     for (int c = 0; c < kColumnCount; ++c) {
-        engine.comp.layers[0].cells[static_cast<size_t>(c)] = probe.clips[static_cast<size_t>(c)];
+        engine.comp.layers[0].cells[static_cast<size_t>(c)] = c < kProbeImages ? probe.clips[static_cast<size_t>(c)] : -1;
     }
 }
 
@@ -344,12 +367,29 @@ void testOff(Report& report, Engine& engine, const Probe& probe, json& summary) 
     setPolicy(engine, 0, true, false);
     placeRow(engine, probe);
     engine.trigger(0, 0);
-    const int frames = stepUntil(engine, 900, 1.0 / 60.0, [&]() { return readyCount(engine, probe) == kProbeImages; });
+    engine.refreshDiagnostics();
+    const int expected = expectedReady(engine);
+    int most = 0;
+    const auto settled = [&]() {
+        most = std::max(most, readyCount(engine, probe));
+        return readyCount(engine, probe) == expected && thumbnailsDone(engine, probe);
+    };
+    const int frames = stepUntil(engine, 900, 1.0 / 60.0, settled);
+    int changes = 0;
+    std::vector<char> flags = readyFlags(engine, probe);
+    stepForSeconds(engine, kSettleSeconds, 1.0 / 60.0, [&]() {
+        const std::vector<char> now = readyFlags(engine, probe);
+        changes += now != flags ? 1 : 0;
+        flags = now;
+        return false;
+    });
     step(engine, 4, 0.25);
     engine.refreshDiagnostics();
     const Diagnostics& d = engine.diagnostics();
     summary["estimateWithEveryImageLoadedMegabytes"] = static_cast<double>(d.estimateBytes) / static_cast<double>(gpudiag::kMiB);
-    report.record("without a budget every image of the grid is loaded as before", frames > 0 && !engine.memoryTrimming() && d.budgetBytes == 0 && d.releasedCount == 0 && d.pressureLevel == 0 && !d.trimming, std::to_string(readyCount(engine, probe)) + " of " + std::to_string(kProbeImages) + " images loaded after " + std::to_string(frames) + " frames, estimate " + megabytes(d.estimateBytes) + ", nothing released");
+    summary["imagesPrepared"] = expected;
+    report.record("without a budget the images of the grid are loaded up to the limit for preparing", frames > 0 && readyCount(engine, probe) == expected && ready(engine, probe.clips[0]) && ready(engine, probe.clips[1]) && !engine.memoryTrimming() && d.budgetBytes == 0 && d.releasedCount == 0 && d.pressureLevel == 0 && !d.trimming, std::to_string(readyCount(engine, probe)) + " of " + std::to_string(kProbeImages) + " images loaded after " + std::to_string(frames) + " frames, " + std::to_string(expected) + " fit, estimate " + megabytes(d.estimateBytes) + ", nothing released by a budget");
+    report.record("images beyond the limit are loaded once for their thumbnail and not again", thumbnailsDone(engine, probe) && changes == 0 && most <= expected + 2, std::to_string(most) + " images at most at the same time, " + std::to_string(changes) + " changes afterwards in " + fixed(kSettleSeconds, 0) + " seconds");
 }
 
 void testTrim(Report& report, Engine& engine, const Probe& probe, json& summary) {
@@ -400,25 +440,25 @@ void testReload(Report& report, Engine& engine, const Probe& probe, json& summar
 void testBudgetOff(Report& report, Engine& engine, const Probe& probe) {
     const std::uint64_t releasedBefore = engine.diagnostics().releasedCount;
     setPolicy(engine, 0, true, false);
-    const int frames = stepUntil(engine, 900, 1.0 / 60.0, [&]() { return readyCount(engine, probe) == kProbeImages; });
+    const int frames = stepUntil(engine, 900, 1.0 / 60.0, [&]() { return readyCount(engine, probe) >= expectedReady(engine); });
     const Diagnostics& d = engine.diagnostics();
     report.record("turning the budget off restores the old behaviour", frames > 0 && d.releasedCount == releasedBefore && d.budgetBytes == 0 && d.pressureLevel == 0, std::to_string(readyCount(engine, probe)) + " of " + std::to_string(kProbeImages) + " images loaded again, nothing released after the switch");
 }
 
 void testPressure(Report& report, Engine& engine, const Probe& probe, json& summary) {
     setPolicy(engine, kBudget, true, true);
-    for (int l = 1; l < kLayerCount; ++l) {
+    for (int l = 1; l < kPlayingLayers; ++l) {
         engine.comp.layers[static_cast<size_t>(l)].cells[0] = probe.clips[static_cast<size_t>(l + 3)];
         engine.trigger(l, 0);
     }
     engine.trigger(0, 0);
     const auto fourReady = [&]() {
         int count = 0;
-        for (int l = 0; l < kLayerCount; ++l) {
+        for (int l = 0; l < kPlayingLayers; ++l) {
             const Layer& layer = engine.comp.layers[static_cast<size_t>(l)];
             count += layer.activeColumn >= 0 && ready(engine, layer.cells[static_cast<size_t>(layer.activeColumn)]) ? 1 : 0;
         }
-        return count == kLayerCount;
+        return count == kPlayingLayers;
     };
     stepUntil(engine, 900, 1.0 / 60.0, fourReady);
     step(engine, 8, 1.0 / 60.0);
@@ -436,7 +476,7 @@ void testPressure(Report& report, Engine& engine, const Probe& probe, json& summ
     step(engine, 4, 0.5);
     report.record("the layers are drawn at half resolution at the highest step", engine.layerScale() <= 0.51f && engine.layerScale() > 0.0f, "layer scale " + fixed(engine.layerScale() * 100.0f, 0) + " percent, " + std::to_string(engine.layerWidth()) + " x " + std::to_string(engine.layerHeight()));
     bool allReady = true;
-    for (int l = 0; l < kLayerCount; ++l) {
+    for (int l = 0; l < kPlayingLayers; ++l) {
         const Layer& layer = engine.comp.layers[static_cast<size_t>(l)];
         allReady = allReady && layer.activeColumn >= 0 && ready(engine, layer.cells[static_cast<size_t>(layer.activeColumn)]);
     }
@@ -491,7 +531,7 @@ json benchmark(Engine& engine, const Probe& probe, int frames) {
     placeRow(engine, probe);
     engine.trigger(0, 0);
     setPolicy(engine, 0, true, false);
-    stepUntil(engine, 900, 1.0 / 60.0, [&]() { return readyCount(engine, probe) == kProbeImages; });
+    stepUntil(engine, 900, 1.0 / 60.0, [&]() { return readyCount(engine, probe) >= expectedReady(engine); });
     step(engine, 30, 1.0 / 60.0);
     auto time = [&]() {
         const auto start = Clock::now();

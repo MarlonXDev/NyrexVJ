@@ -1,6 +1,7 @@
 #include "check.hpp"
 
 #include "core/gpu_diag.hpp"
+#include "core/picture_plan.hpp"
 #include "core/settings.hpp"
 
 #include <algorithm>
@@ -937,6 +938,134 @@ void testSettings() {
     std::filesystem::remove_all(dir, ignored);
 }
 
+namespace {
+
+struct SimulatedPicture {
+    std::uint64_t bytes = 0;
+    int loadingFrames = 0;
+    int idleFrames = 0;
+    bool ready = false;
+    bool known = false;
+    bool thumbnail = false;
+};
+
+struct PictureRun {
+    int ready = 0;
+    int thumbnails = 0;
+    int changesAtTheEnd = 0;
+    bool neededReady = true;
+    std::uint64_t mostBytes = 0;
+};
+
+PictureRun simulatePictures(std::vector<SimulatedPicture> pictures, size_t needed, std::uint64_t limit, bool onlyNeeded, int frames) {
+    constexpr int kLoadFrames = 6;
+    constexpr int kIdleFrames = 20;
+    PictureRun run;
+    const auto readyPictures = [&]() { return static_cast<int>(std::count_if(pictures.begin(), pictures.end(), [](const SimulatedPicture& picture) { return picture.ready; })); };
+    for (int frame = 0; frame < frames; ++frame) {
+        std::uint64_t loaded = 0;
+        for (const SimulatedPicture& picture : pictures) {
+            loaded += picture.ready ? picture.bytes : 0;
+        }
+        run.mostBytes = std::max(run.mostBytes, loaded);
+        std::vector<bool> before;
+        for (const SimulatedPicture& picture : pictures) {
+            before.push_back(picture.ready);
+        }
+        const auto use = [](SimulatedPicture& picture) {
+            picture.idleFrames = 0;
+            if (!picture.ready && ++picture.loadingFrames >= kLoadFrames) {
+                picture.loadingFrames = 0;
+                picture.ready = true;
+                picture.known = true;
+                picture.thumbnail = true;
+            }
+        };
+        nvj::PicturePlan plan(limit, loaded, onlyNeeded);
+        for (size_t i = 0; i < needed; ++i) {
+            use(pictures[i]);
+            plan.need(pictures[i].known ? pictures[i].bytes : 0);
+        }
+        for (size_t i = needed; i < pictures.size(); ++i) {
+            SimulatedPicture& picture = pictures[i];
+            if (plan.keep(picture.known ? picture.bytes : 0)) {
+                use(picture);
+            } else if (!picture.thumbnail && plan.visit(picture.loadingFrames > 0)) {
+                use(picture);
+                picture.ready = picture.ready && !picture.thumbnail;
+            }
+        }
+        for (SimulatedPicture& picture : pictures) {
+            ++picture.idleFrames;
+            if (plan.overLimit() && picture.idleFrames > kIdleFrames) {
+                picture.ready = false;
+            }
+        }
+        if (frame > frames - 200) {
+            for (size_t i = 0; i < pictures.size(); ++i) {
+                run.changesAtTheEnd += pictures[i].ready != before[i] ? 1 : 0;
+            }
+        }
+    }
+    run.ready = readyPictures();
+    run.thumbnails = static_cast<int>(std::count_if(pictures.begin(), pictures.end(), [](const SimulatedPicture& picture) { return picture.thumbnail; }));
+    for (size_t i = 0; i < needed; ++i) {
+        run.neededReady = run.neededReady && pictures[i].ready;
+    }
+    return run;
+}
+
+void testPicturePlan() {
+    constexpr std::uint64_t mib = kMiB;
+    DriverMemory driver;
+    CHECK(nvj::picturePreloadLimit(driver) == 512 * mib);
+    driver.hasTotal = true;
+    driver.totalBytes = 8192 * mib;
+    CHECK(nvj::picturePreloadLimit(driver) == 1024 * mib);
+    driver.totalBytes = 6144 * mib;
+    CHECK(nvj::picturePreloadLimit(driver) == 768 * mib);
+    driver.totalBytes = 1024 * mib;
+    CHECK(nvj::picturePreloadLimit(driver) == 256 * mib);
+    driver.totalBytes = 48ull * 1024 * mib;
+    CHECK(nvj::picturePreloadLimit(driver) == 1024 * mib);
+
+    SimulatedPicture large;
+    large.bytes = 85 * mib;
+    const PictureRun photos = simulatePictures(std::vector<SimulatedPicture>(60, large), 2, 512 * mib, false, 6000);
+    CHECK(photos.neededReady && photos.ready == 6);
+    CHECK(photos.thumbnails == 60);
+    CHECK(photos.changesAtTheEnd == 0);
+    CHECK(photos.mostBytes <= (512 + 2 * 85) * mib);
+
+    SimulatedPicture small;
+    small.bytes = 11 * mib;
+    const PictureRun many = simulatePictures(std::vector<SimulatedPicture>(40, small), 2, 512 * mib, false, 3000);
+    CHECK(many.neededReady && many.ready == 40 && many.thumbnails == 40);
+    CHECK(many.changesAtTheEnd == 0);
+
+    std::vector<SimulatedPicture> mixed;
+    for (int i = 0; i < 90; ++i) {
+        SimulatedPicture picture;
+        picture.bytes = static_cast<std::uint64_t>(3 + (i * 37) % 86) * mib;
+        mixed.push_back(picture);
+    }
+    const PictureRun mix = simulatePictures(mixed, 8, 512 * mib, false, 9000);
+    CHECK(mix.neededReady && mix.thumbnails == 90);
+    CHECK(mix.changesAtTheEnd == 0);
+    CHECK(mix.mostBytes <= (512 + 3 * 88) * mib);
+
+    const PictureRun heavy = simulatePictures(std::vector<SimulatedPicture>(20, large), 12, 512 * mib, false, 4000);
+    CHECK(heavy.neededReady && heavy.ready == 12);
+    CHECK(heavy.thumbnails == 20);
+    CHECK(heavy.changesAtTheEnd == 0);
+
+    const PictureRun trimming = simulatePictures(std::vector<SimulatedPicture>(20, large), 2, 512 * mib, true, 4000);
+    CHECK(trimming.neededReady && trimming.thumbnails == 20);
+    CHECK(trimming.changesAtTheEnd == 0);
+}
+
+}
+
 int main() {
     testDriverMemory();
     testEvictionWatch();
@@ -948,6 +1077,7 @@ int main() {
     testMonitor();
     testEviction();
     testLadder();
+    testPicturePlan();
     testDeterminism();
     testSettings();
     return testing::finish();

@@ -77,11 +77,23 @@ void App::refreshLibraryFolders() {
 }
 
 struct App::AutosaveState {
-    std::mutex mutex;
-    bool running = false;
-    double writtenAt = -1.0;
-    std::string sessionText;
-    std::string rotatingText;
+    struct Shared {
+        std::mutex mutex;
+        bool running = false;
+        double writtenAt = -1.0;
+        std::string sessionText;
+        std::string rotatingText;
+    };
+
+    struct AtEnd {
+        std::shared_ptr<Shared> shared;
+        ~AtEnd() {
+            std::lock_guard<std::mutex> lock(shared->mutex);
+            shared->running = false;
+        }
+    };
+
+    std::shared_ptr<Shared> shared = std::make_shared<Shared>();
     JobPool jobs{"Autosave", 1, 1};
 };
 
@@ -92,15 +104,16 @@ void App::autosaveTick(double dt) {
     if (!autosave_) {
         autosave_ = std::make_shared<AutosaveState>();
     }
+    const std::shared_ptr<AutosaveState::Shared> state = autosave_->shared;
     {
-        std::lock_guard<std::mutex> lock(autosave_->mutex);
-        snapshotAt_ = std::max(snapshotAt_, autosave_->writtenAt);
+        std::lock_guard<std::mutex> lock(state->mutex);
+        snapshotAt_ = std::max(snapshotAt_, state->writtenAt);
         autosaveTimer_ += dt;
         rotatingTimer_ += dt;
-        if (autosaveTimer_ <= kAutosaveSeconds || autosave_->running) {
+        if (autosaveTimer_ <= kAutosaveSeconds || state->running) {
             return;
         }
-        autosave_->running = true;
+        state->running = true;
     }
     autosaveTimer_ = 0.0;
     const bool rotate = rotatingTimer_ > kRotatingSeconds;
@@ -109,8 +122,8 @@ void App::autosaveTick(double dt) {
     }
     const bool unsavedCreator = creatorUnsaved();
     const std::shared_ptr<const Composition> show = std::make_shared<const Composition>(engine_.comp);
-    AutosaveState* state = autosave_.get();
     autosave_->jobs.post([state, show, rotate, unsavedCreator, creator = unsavedCreator ? creatorDocJson() : std::string(), folder = std::filesystem::path(userDataDir())]() {
+        const AutosaveState::AtEnd atEnd{state};
         std::string text;
         runGuarded("Autosave", [&]() {
             const LibraryHold hold(libraryGate());
@@ -126,12 +139,11 @@ void App::autosaveTick(double dt) {
         if (rotate && !text.empty() && text != state->rotatingText && writeRotatingAutosave(folder, text, static_cast<long long>(std::time(nullptr)))) {
             state->rotatingText = text;
         }
-        std::lock_guard<std::mutex> lock(state->mutex);
         if (written) {
+            std::lock_guard<std::mutex> lock(state->mutex);
             state->sessionText = std::move(text);
             state->writtenAt = steadyNowSeconds();
         }
-        state->running = false;
     });
 }
 

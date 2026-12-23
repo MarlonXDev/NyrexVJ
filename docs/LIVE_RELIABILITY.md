@@ -29,11 +29,11 @@ Columns: what notices it, where you are told, whether the show is saved at that 
 
 Two things to know about the picture watch. It looks at the final picture of the engine, before the output windows slice, warp, blend and colour it. A black output window because its display or its window failed is therefore reported by the display messages above, not by the picture watch. And it cannot tell a picture that is black or still on purpose of the show itself from one that failed unless the engine knows about it; the rules for that are below.
 
-| An error inside the program (an exception, for example not enough memory for one file) | Yes, since 0.138.0. The main loop catches it, writes it to the log, brings the interface back to a clean state and goes on with the next frame; every thread the program starts has the same net and ends alone instead of ending the program | Log line and a message, at most every 10 seconds | The session is saved once more when it happens, at most every 10 seconds | `--stress` (counted as `caughtErrors`), the job pool and sender tests throw on purpose | A crash (a wrong memory access, in the program or in a driver) is not an exception and still ends the program; the restart and the saved session are what is left then |
+| An error inside the program (an exception, for example not enough memory for one file) | Yes, since 0.137.0. The main loop catches it, writes it to the log, brings the interface back to a clean state and goes on with the next frame; every thread the program starts has the same net and ends alone instead of ending the program | Log line and a message, at most every 10 seconds | The session is saved once more when it happens, at most every 10 seconds | `--stress` (counted as `caughtErrors`), the job pool and sender tests throw on purpose | A crash (a wrong memory access, in the program or in a driver) is not an exception and still ends the program; the restart and the saved session are what is left then |
 
 ## What must never wait
 
-Drawing the interface, rendering the show and presenting the output windows happen on one thread. Whatever waits there makes everything stand still. Since 0.138.0 these run somewhere else:
+Drawing the interface, rendering the show and presenting the output windows happen on one thread. Whatever waits there makes everything stand still. Since 0.137.0 these run somewhere else:
 
 | Work | Where it runs | What happens when it is slow |
 | --- | --- | --- |

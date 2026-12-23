@@ -272,7 +272,7 @@ Meshes carry no tangents: `nyrexNormalMap` builds the tangent frame from the scr
 
 **What is refused.** `uniform`, `layout`, `attribute`, `varying`, `buffer`, `shared`, `sampler1D`, `sampler3D`, `samplerCube`, image load and store, atomics, `gl_FragColor`, `gl_FragData`, `#version`, `#extension`, `#line` and `#include`, a file over 64 KiB, a missing `materialFragment`, a vertex section without `materialVertex`, and a wrong header line. The message names the line of your file; the messages of the driver are turned into the same form (`0:LINE: text`).
 
-**When it breaks.** A shader that does not compile does not stop the show: the object keeps the last version that worked in this run, or the standard material when there was none, and the Clip Creator shows the error under the shader. A failed text is not compiled again until it changes. At most 16 material programs are kept, the least used goes first.
+**When it breaks.** A shader that does not compile does not stop the show: the object keeps the last version that worked in this run, or the standard material when there was none, and the Clip Creator shows the error under the shader. A failed text is not compiled again until it changes. More than 16 material programs are kept only while they are in use; those not drawn for about three seconds go first.
 
 **Example.** `rim_glow.glsl` (the template 3D material: rim glow in the Shader editor):
 

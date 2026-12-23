@@ -92,6 +92,14 @@ void OutputPictures::serviceFeed(size_t index, GLuint texture, double now) {
     std::vector<std::uint8_t> pixels;
     if (feed.ring.copyNext(pixels)) {
         const bool posted = jobs_.tryPost([results = results_, pixels = std::move(pixels), wanted, index, width = feed.width, height = feed.height]() mutable {
+            struct AtEnd {
+                Results& results;
+                size_t index;
+                ~AtEnd() {
+                    std::lock_guard<std::mutex> lock(results.mutex);
+                    results.encoding[index] = false;
+                }
+            } atEnd{*results, index};
             straighten(pixels, width, height);
             std::array<std::string, 2> encoded;
             for (size_t format = 0; format < encoded.size(); ++format) {
@@ -101,7 +109,6 @@ void OutputPictures::serviceFeed(size_t index, GLuint texture, double now) {
             }
             std::lock_guard<std::mutex> lock(results->mutex);
             results->pictures[index] = std::move(encoded);
-            results->encoding[index] = false;
         });
         if (!posted) {
             std::lock_guard<std::mutex> lock(results_->mutex);

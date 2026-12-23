@@ -2,6 +2,7 @@
 #include "nyrexvj_build_info.h"
 
 #include "app/deck_bar_probe.hpp"
+#include "app/fault_point.hpp"
 #include "app/id_audit.hpp"
 #include "app/node_editor.hpp"
 #include "app/theme.hpp"
@@ -41,6 +42,7 @@
 #include <cmath>
 #include <cstdint>
 #include <cstdlib>
+#include <cstring>
 #include <filesystem>
 #include <fstream>
 #include <memory>
@@ -4789,82 +4791,125 @@ void App::buildInterfaceTest() {
     buildSettingsTest(shot);
     const size_t settingsEnd = t.steps.size();
 
+    const size_t backgroundStart = t.steps.size();
+    {
+        struct BackgroundState {
+            std::string folder;
+            std::string kept;
+            std::string dropped;
+            RecordState first = RecordState::Idle;
+            RecordState second = RecordState::Idle;
+            double clickMs = 0.0;
+            bool started = false;
+            bool video = false;
+        };
+        const auto state = std::make_shared<BackgroundState>();
+        add([this, state]() {
+            state->folder = recordFolder_;
+            std::snprintf(recordFolder_, sizeof(recordFolder_), "%s", pathToUtf8(std::filesystem::path(userDataDir()) / "uitest recordings").c_str());
+            openSettings(SettingsRecording);
+        }, 2000, [this]() { return recordCapsKnown_; }, [this, state]() { state->video = recordCapsKnown_ && recordCaps_.available(recordSettingsFromConfig().profile); });
+        add([this, state]() {
+            if (!state->video) {
+                return;
+            }
+            const auto began = std::chrono::steady_clock::now();
+            state->started = startRecording();
+            state->clickMs = std::chrono::duration<double, std::milli>(std::chrono::steady_clock::now() - began).count();
+            state->first = recorder_.status().state;
+            state->kept = recordLastPath_;
+        }, 1, nullptr, [state, record]() {
+            const bool background = state->first == RecordState::Starting || state->first == RecordState::Recording;
+            record("background: Start recording returns at once and opens the encoder in the background", !state->video || (state->started && background && state->clickMs < 250.0), state->video ? std::to_string(state->clickMs) + " ms" : "this FFmpeg cannot record, not run");
+        });
+        shot("background-recording-starts");
+        add(nullptr, 2000, [this, state]() { return !state->video || recorder_.recording() || !recorder_.active(); });
+        add(nullptr, 6);
+        shot("background-recording-runs");
+        add([this]() { stopRecording(); }, 2000, [this]() { return !recorder_.active(); }, [this, state, record]() {
+            std::error_code ec;
+            const std::uintmax_t bytes = state->video ? std::filesystem::file_size(pathFromUtf8(state->kept), ec) : 0;
+            record("background: the recording is saved after Stop", !state->video || (!ec && bytes > 0 && !recordLastFailed_), state->kept + ", " + std::to_string(bytes) + " bytes");
+        });
+        add(nullptr, 30);
+        add([this, state]() {
+            if (state->video && startRecording()) {
+                state->dropped = recordLastPath_;
+                state->second = recorder_.status().state;
+                stopRecording();
+            }
+        }, 2000, [this]() { return !recorder_.active(); }, [state, record]() {
+            std::error_code ec;
+            const bool gone = !std::filesystem::exists(pathFromUtf8(state->dropped), ec);
+            record("background: Stop while the recording is still starting leaves no file", state->second != RecordState::Starting || gone, state->dropped);
+        });
+        add([this]() {
+            settings_.gpuMemoryReserveMb = 1024;
+            openSettings(SettingsPerformance);
+        }, 8, nullptr, [this, record]() {
+            const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+            record("background: the Performance page opens with memory kept free for other programs", window && insideMainWindow(window, 2.0f) && settingsPage_ == SettingsPerformance && settings_.gpuMemoryReserveMb == 1024, describe(window));
+        });
+        for (int part = 0; part < 4; ++part) {
+            add([part]() {
+                for (ImGuiWindow* window : ImGui::GetCurrentContext()->Windows) {
+                    if (window->ScrollMax.y > 0.0f && std::strstr(window->Name, "###settingsWindow") != nullptr) {
+                        ImGui::SetScrollY(window, window->ScrollMax.y * static_cast<float>(part) / 3.0f);
+                    }
+                }
+            }, 3);
+            shot("background-performance-" + std::to_string(part));
+        }
+        add([]() { faultpoint::arm(); }, 8, nullptr, [this, record]() {
+            const ImGuiWindow* window = ImGui::FindWindowByName("###settingsWindow");
+            const bool whole = window && window->Active && ImGui::GetCurrentContext()->DisabledStackSize == 0;
+            record("background: an error inside a window is caught, the show is saved and the next frames are drawn whole", !faultpoint::armed && frameFailureSaved_.has_value() && whole, describe(window));
+        });
+        shot("background-after-error");
+        add([this, state]() {
+            settings_.gpuMemoryReserveMb = 0;
+            std::snprintf(recordFolder_, sizeof(recordFolder_), "%s", state->folder.c_str());
+            std::error_code ec;
+            std::filesystem::remove_all(std::filesystem::path(userDataDir()) / "uitest recordings", ec);
+        }, 4);
+    }
+    const size_t backgroundEnd = t.steps.size();
+
     if (idaudit::compiledIn()) {
         add(nullptr, 1, nullptr, [record]() {
             record("no two items in one window shared an ID during the whole interface test", idaudit::duplicates().empty(), idaudit::duplicates().empty() ? std::to_string(idaudit::itemsSeen()) + " items in " + std::to_string(idaudit::framesSeen()) + " frames, none repeated" : idaudit::summary(10));
         });
     }
-    const size_t editorKeysEnd = t.steps.size();
     add([this]() {
         settings_.uiScale = 1.0f;
         settings_.uiAutoScale = false;
         saveSettings(settings_);
     }, 4);
     const char* onlySection = std::getenv("NYREXVJ_UITEST_SECTION");
-    if (onlySection != nullptr && std::string(onlySection) == "light") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(lightEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(lightStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "scale-audit") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysStart), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(scaleAuditStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "scale-plus") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(scalePlusEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(scalePlusStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "resoport-notice") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(resoNoticeEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(resoNoticeStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "resoport") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(resoportEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(resoConflictStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "resoport-conflicts") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(resoConflictEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(resoConflictStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "alpha-creator") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(alphaCreatorEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(alphaCreatorStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "round4") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(round4End), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(round4Start));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "round5") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(round5End), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(round5Start));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "round6") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(round6End), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(round6Start));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "materials") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(materialsEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(materialsStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "deck-cells") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(deckCellsEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(materialsEnd));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "stream-out") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(streamEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(streamStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "audio") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(audioEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(audioStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "settings") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(settingsEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(settingsStart));
-    }
-    if (onlySection != nullptr && std::string(onlySection) == "editor-keys") {
-        t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysEnd), t.steps.end());
-        t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(editorKeysStart));
-    }
+    const std::string wanted = onlySection != nullptr ? onlySection : "";
+    const auto section = [&t, &wanted](const char* name, size_t start, size_t end) {
+        if (wanted == name) {
+            t.steps.erase(t.steps.begin() + static_cast<std::ptrdiff_t>(end), t.steps.end());
+            t.steps.erase(t.steps.begin(), t.steps.begin() + static_cast<std::ptrdiff_t>(start));
+        }
+    };
+    section("light", lightStart, lightEnd);
+    section("scale-audit", scaleAuditStart, editorKeysStart);
+    section("scale-plus", scalePlusStart, scalePlusEnd);
+    section("resoport-notice", resoNoticeStart, resoNoticeEnd);
+    section("resoport", resoConflictStart, resoportEnd);
+    section("resoport-conflicts", resoConflictStart, resoConflictEnd);
+    section("alpha-creator", alphaCreatorStart, alphaCreatorEnd);
+    section("round4", round4Start, round4End);
+    section("round5", round5Start, round5End);
+    section("round6", round6Start, round6End);
+    section("materials", materialsStart, materialsEnd);
+    section("deck-cells", materialsEnd, deckCellsEnd);
+    section("stream-out", streamStart, streamEnd);
+    section("audio", audioStart, audioEnd);
+    section("settings", settingsStart, settingsEnd);
+    section("background", backgroundStart, backgroundEnd);
+    section("editor-keys", editorKeysStart, round4Start);
 }
 
 }

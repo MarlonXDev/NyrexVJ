@@ -36,7 +36,7 @@ Video is decoded with FFmpeg on a worker thread. The decoder never blocks the re
 - The video loops without dropping frames at the seam. The position follows the layer clock, so Speed, Tap, Pause and the BPM move it like everything else.
 - The picture that reaches the effects is at most 1920 pixels in its longer side. Larger videos are decoded in full and scaled down, on the graphics card when the colour conversion runs there.
 - A video that is not on a layer for a few seconds is released; an image after two minutes. Both load again when needed.
-- **Closing never waits.** A decoder that sits on a drive which does not answer is told to stop and is closed on a thread of its own. Opening a file or a stream gives up after 20 seconds.
+- **Closing never waits.** A decoder that sits on a drive which does not answer is told to stop and is closed on a thread of its own. Opening a file gives up after 20 seconds.
 - The sound of videos is off by default and plays when Clip sound is turned on, see [CLIP_AUDIO.md](CLIP_AUDIO.md).
 
 ### How a video gets to the screen

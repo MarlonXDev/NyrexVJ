@@ -13,6 +13,7 @@
 #include "render/readback_ring.hpp"
 #include "core/log.hpp"
 #include "core/mask_images.hpp"
+#include "core/picture_plan.hpp"
 #include "render/ffgl_host.hpp"
 #include "media/depth_model.hpp"
 #include "media/media_jobs.hpp"
@@ -67,8 +68,6 @@ constexpr int kPreviewWidth = 320;
 constexpr int kPreviewHeight = 180;
 constexpr int kPreviewBusWidth = 480;
 constexpr int kPreviewBusHeight = 270;
-constexpr std::uint64_t kMinImagePreloadBytes = 256ull * 1024ull * 1024ull;
-constexpr std::uint64_t kMaxImagePreloadBytes = 1024ull * 1024ull * 1024ull;
 constexpr double kImageOverLimitIdleSeconds = 2.0;
 constexpr std::uint64_t kSpareIdleFrames = 300;
 
@@ -2654,21 +2653,23 @@ void Engine::serviceFreshMedia() {
 }
 
 std::uint64_t Engine::imagePreloadLimit() const {
-    if (driverMemory_.hasTotal) {
-        return std::clamp<std::uint64_t>(driverMemory_.totalBytes / 8, kMinImagePreloadBytes, kMaxImagePreloadBytes);
-    }
-    return kMaxImagePreloadBytes / 2;
+    return picturePreloadLimit(driverMemory_);
 }
 
 void Engine::preloadImages() {
+    std::uint64_t loaded = 0;
+    for (const std::unique_ptr<MediaPlayer>& player : media_) {
+        if (player && !player->isVideo()) {
+            loaded += player->gpuBytes();
+        }
+    }
+    PicturePlan plan(imagePreloadLimit(), loaded, memoryTrimming());
     std::vector<char> handled = activeAndNextCells(media_.size(), true);
-    const std::uint64_t limit = memoryTrimming() ? 0 : imagePreloadLimit();
-    std::uint64_t kept = 0;
     for (size_t i = 0; i < handled.size(); ++i) {
-        if (handled[i] != 0 && media_[i] && !media_[i]->isVideo()) {
+        if (handled[i] != 0 && media_[i] && !media_[i]->isVideo() && media_[i]->state() != MediaState::Failed) {
             media_[i]->usedByDeck = true;
             ensureMedia(i, false);
-            kept += media_[i]->knownGpuBytes();
+            plan.need(media_[i]->knownGpuBytes());
         }
     }
     for (const Layer& layer : comp.layers) {
@@ -2678,27 +2679,21 @@ void Engine::preloadImages() {
             }
             const size_t index = static_cast<size_t>(cell);
             handled[index] = 1;
-            if (!media_[index] || media_[index]->isVideo()) {
+            if (!media_[index] || media_[index]->isVideo() || media_[index]->state() == MediaState::Failed) {
                 continue;
             }
-            const std::uint64_t bytes = media_[index]->knownGpuBytes();
-            const bool room = kept + bytes <= limit;
-            if (room) {
-                kept += bytes;
-            }
-            if (room || !media_[index]->thumbnailDone) {
-                media_[index]->usedByDeck = true;
+            MediaPlayer& player = *media_[index];
+            if (plan.keep(player.knownGpuBytes())) {
+                player.usedByDeck = true;
                 ensureMedia(index, false);
+            } else if (!player.thumbnailDone && plan.visit(player.state() == MediaState::Loading)) {
+                if (ensureMedia(index, false) && player.thumbnailDone) {
+                    player.release();
+                }
             }
         }
     }
-    std::uint64_t loaded = 0;
-    for (const std::unique_ptr<MediaPlayer>& player : media_) {
-        if (player && !player->isVideo()) {
-            loaded += player->gpuBytes();
-        }
-    }
-    imagesOverLimit_ = loaded > std::max(kept, imagePreloadLimit());
+    imagesOverLimit_ = plan.overLimit();
 }
 
 void Engine::serviceMedia() {
@@ -2710,7 +2705,7 @@ void Engine::serviceMedia() {
         const size_t i = deferredMediaThumbs_.front();
         if (i >= media_.size() || !media_[i] || media_[i]->state() == MediaState::Failed) {
             deferredMediaThumbs_.erase(deferredMediaThumbs_.begin());
-        } else {
+        } else if (!imagesOverLimit_ || media_[i]->state() == MediaState::Loading || media_[i]->isVideo()) {
             ensureMedia(i, false);
             if (media_[i]->thumbnailDone || media_[i]->state() == MediaState::Failed) {
                 deferredMediaThumbs_.erase(deferredMediaThumbs_.begin());

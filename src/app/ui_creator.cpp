@@ -80,6 +80,12 @@ bool colorEdit(const char* label, std::array<float, 3>& color) {
     return colortools::edit3(label, color.data(), ImGuiColorEditFlags_NoInputs);
 }
 
+void shareWidthWithNames() {
+    ImGuiWindow* window = ImGui::GetCurrentWindow();
+    window->DC.ItemWidthDefault = std::floor(ImGui::GetContentRegionAvail().x * 0.5f);
+    window->DC.ItemWidth = window->DC.ItemWidthDefault;
+}
+
 bool comboList(const char* label, int& index, const char* const* items, int count) {
     bool changed = false;
     if (ui::beginCombo(label, items[std::clamp(index, 0, count - 1)])) {
@@ -3973,6 +3979,7 @@ void App::drawCreator() {
     };
     const auto drawInspector = [&]() {
         ImGui::BeginChild("creatorInspector", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+        shareWidthWithNames();
         const size_t many = selectedObjects(cs).size();
         if (many > 1) {
             ImGui::TextColored(ui::kAccent, "%zu %s", many, tr("objects selected"));
@@ -3994,6 +4001,7 @@ void App::drawCreator() {
     };
     const auto drawMaterialArea = [&]() {
         ImGui::BeginChild("creatorMaterialArea", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+        shareWidthWithNames();
         if (cs.selectKind == CreatorSelect::Object && cs.selectIndex >= 0 && cs.selectIndex < static_cast<int>(cs.doc.objects.size())) {
             DocObject& object = cs.doc.objects[static_cast<size_t>(cs.selectIndex)];
             ImGui::PushID(cs.selectIndex);
@@ -4011,6 +4019,7 @@ void App::drawCreator() {
                 ImGui::EndChild();
                 ImGui::TableSetColumnIndex(1);
                 ImGui::BeginChild("creatorMaterialValues", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+                shareWidthWithNames();
                 ui::sectionHeader(tr("Material"));
                 changed |= materialSection(cs, object);
                 ImGui::EndChild();
@@ -4042,9 +4051,9 @@ void App::drawCreator() {
     }
     if (layout.workspace == 0) {
         if (ImGui::BeginTable("creatorLayout", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
-            ImGui::TableSetupColumn("list", ImGuiTableColumnFlags_WidthFixed, 230.0f);
+            ImGui::TableSetupColumn("list", ImGuiTableColumnFlags_WidthFixed, ui::px(230.0f));
             ImGui::TableSetupColumn("view", ImGuiTableColumnFlags_WidthStretch);
-            ImGui::TableSetupColumn("inspector", ImGuiTableColumnFlags_WidthFixed, 340.0f);
+            ImGui::TableSetupColumn("inspector", ImGuiTableColumnFlags_WidthFixed, ui::px(340.0f));
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
             drawOutliner();
@@ -4059,9 +4068,9 @@ void App::drawCreator() {
         }
     } else {
         if (ImGui::BeginTable("creatorShading", 3, ImGuiTableFlags_Resizable | ImGuiTableFlags_BordersInnerV)) {
-            ImGui::TableSetupColumn("list", ImGuiTableColumnFlags_WidthFixed, 200.0f);
+            ImGui::TableSetupColumn("list", ImGuiTableColumnFlags_WidthFixed, ui::px(200.0f));
             ImGui::TableSetupColumn("view", ImGuiTableColumnFlags_WidthStretch);
-            ImGui::TableSetupColumn("world", ImGuiTableColumnFlags_WidthFixed, 320.0f);
+            ImGui::TableSetupColumn("world", ImGuiTableColumnFlags_WidthFixed, ui::px(320.0f));
             ImGui::TableNextRow();
             ImGui::TableSetColumnIndex(0);
             drawOutliner();
@@ -4072,6 +4081,7 @@ void App::drawCreator() {
             drawMaterialArea();
             ImGui::TableSetColumnIndex(2);
             ImGui::BeginChild("creatorWorld", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
+            shareWidthWithNames();
             ui::sectionHeader(tr("World"));
             changed |= sceneInspector(cs.doc, cs.cameraSelect, cs.shown.get());
             ImGui::EndChild();

@@ -10255,7 +10255,7 @@ Eine Sprache ist eine einzige `.json`-Datei. Du kannst klein anfangen: Ein Text,
 - Behalt Platzhalter wie `%d` und `%.2f`.
 - Endet ein Text links mit einem Leerzeichen, geht er mit einem Namen oder einer Zahl weiter. Lass deinen auch so enden.
 - Buchstaben außerhalb des lateinischen Alphabets Westeuropas werden in eigenen Dateien übersprungen.
-- Eine Datei darf 1 MiB und 4000 Texte haben, und es ist Platz für 16 Dateien. In der Vorlage stehen mehr Texte, übersetz also zuerst die, die du am häufigsten siehst.
+- Eine Datei darf 4 MiB und 16000 Texte haben, und es ist Platz für 16 Dateien. Das reicht für alle Texte des Programms. Übersetz zuerst die, die du am häufigsten siehst.
 
 Wie eine Sprache fest in NyrexVJ aufgenommen wird, steht in docs/LANGUAGES.md des Projekts.
 

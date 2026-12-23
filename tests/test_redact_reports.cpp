@@ -658,12 +658,29 @@ int writeFixtures(const fs::path& target) {
 
 }
 
+void testRepeatedLinesAreCounted() {
+    const std::string line = "Fixture sound device lost";
+    for (int i = 0; i < 40; ++i) {
+        nvj::logLine(line);
+    }
+    nvj::logLine("Fixture sound device back");
+    const std::string text = logText();
+    int written = 0;
+    for (size_t at = text.find(line); at != std::string::npos; at = text.find(line, at + line.size())) {
+        ++written;
+    }
+    CHECK(written == 5);
+    CHECK(contains(text, "The line above came 40 times"));
+    CHECK(text.find("The line above came 40 times") < text.find("Fixture sound device back"));
+}
+
 int main(int argc, char** argv) {
     if (argc == 3 && std::string(argv[1]) == "--write-fixtures") {
         return writeFixtures(argv[2]);
     }
     gLogDir = freshDirectory("nyrexvj_secret_log");
     nvj::logInit();
+    testRepeatedLinesAreCounted();
     testExposure();
     testSecretFileRights();
     testReportsHideSecrets();

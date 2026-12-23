@@ -204,7 +204,7 @@ static int32_t sync_update(void* instance, const NvjSyncRequest* request, NvjSyn
         return NVJ_FAILED;
     }
     if (self->mode == MODE_CRASH) {
-        volatile int* nothing = NULL;
+        volatile int* volatile nothing = NULL;
         *nothing = 1;
     }
     if (self->mode == MODE_HANG) {

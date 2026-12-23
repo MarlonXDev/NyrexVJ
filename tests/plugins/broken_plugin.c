@@ -74,7 +74,7 @@ static void pause_ms(unsigned int ms)
 
 static void crash_now(void)
 {
-    volatile int* target = (volatile int*)0;
+    volatile int* volatile target = NULL;
     *target = 1;
 }
 
@@ -234,7 +234,10 @@ static int32_t modulation(void* instance, double time, double delta, float* valu
     if (self->host != NULL && self->host->log != NULL) {
         int i;
         for (i = 0; i < 50; ++i) {
-            self->host->log(self->host->context, NVJ_LOG_INFO, "spam");
+            char text[32];
+            snprintf(text, sizeof(text), "spam %u", (unsigned)self->calls);
+            ++self->calls;
+            self->host->log(self->host->context, NVJ_LOG_INFO, text);
         }
     }
     *value = 0.5f;

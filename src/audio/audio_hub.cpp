@@ -92,7 +92,11 @@ void AudioHub::setMainRoute(int route) {
 }
 
 void AudioHub::setFeed(SoundFeed feed, AudioSink* sink) {
-    feeds_[slotOf(feed)].sink = sink;
+    Feed& target = feeds_[slotOf(feed)];
+    if (target.sink == sink) {
+        return;
+    }
+    target.sink = sink;
     applyRoutes();
 }
 

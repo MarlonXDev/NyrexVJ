@@ -528,7 +528,7 @@ void App::drawFindInDecksWindow() {
             ImGui::TextDisabled("%s", tr("Nothing found"));
         }
     } else {
-        ImGui::TextDisabled("%s", tr("Searches the clips of every deck. A click on a result selects it. The picture only changes with the button above."));
+        ui::helpText(tr("Searches the clips of every deck. A click on a result selects it. The picture only changes with the button above."));
     }
     ImGui::EndChild();
     ImGui::End();

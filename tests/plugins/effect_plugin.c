@@ -151,7 +151,7 @@ static int32_t set_parameter(void* instance, uint32_t index, const NvjValue* val
 
 static void crash_now(void)
 {
-    volatile int* nothing = NULL;
+    volatile int* volatile nothing = NULL;
     *nothing = 1;
 }
 

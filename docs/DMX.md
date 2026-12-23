@@ -95,7 +95,7 @@ The shader works out the universe again with `ceil(channel number / 512)` althou
 - The strip has to survive video compression. Big blocks and the centre of each block are what make this work. Keep the bitrate high, and prefer the full size.
 - To use only the strip in OBS, crop the Spout capture so that just the strip stays, for example crop the bottom 872 pixels of a 1920 x 1080 picture when the strip is at the top.
 - The block value equals the DMX value divided by 255 in the output picture. HNode has a gamma switch because it writes into a linear texture that is converted on the way out, which gives the same picture.
-- An output that does not take the master picture (Spout or NDI from a layer or a group) carries no strip, and the brightness and gamma of an output window also change the strip.
+- An output that does not take the master picture (Spout or NDI from a layer or a group) carries no strip. The brightness and gamma of an output window change a strip that is drawn into the composition. A strip that is drawn into this one output (Draw into) keeps its exact values.
 - **Not tried:** a real VRSL world, HNode next to it, and the strip after the compression of a real stream.
 
 ## VRChat avatar parameters

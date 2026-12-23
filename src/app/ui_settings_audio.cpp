@@ -47,6 +47,7 @@ void App::drawAudioPage() {
         drawAudioMeterRow();
     }
     if (ui::section(tr("Analysis"))) {
+        drawAudioAutoGain();
         ui::sliderFloat(trId("Gain", "audioGain"), &settings_.audioGain, 0.1f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
         ImGui::SetItemTooltip("%s", tr("Makes the sound louder or quieter for the analysis only."));
         ui::sliderFloat(trId("Smoothing", "audioSmoothing"), &settings_.audioSmoothing, 0.0f, 1.0f, "%.2f");

@@ -805,19 +805,6 @@ bool OutputWindow::pictureSize(int& width, int& height) const {
     return width > 0 && height > 0;
 }
 
-bool OutputWindow::pictureSize(int& width, int& height) const {
-    if (window_ == nullptr) {
-        return false;
-    }
-    if (hidden_) {
-        width = windowedWidth_;
-        height = windowedHeight_;
-    } else {
-        glfwGetFramebufferSize(window_, &width, &height);
-    }
-    return width > 0 && height > 0;
-}
-
 size_t OutputWindow::gpuBytes() const {
     size_t total = ndiBytes();
     for (const SliceGpu& slice : slices_) {

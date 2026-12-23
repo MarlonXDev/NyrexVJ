@@ -177,7 +177,7 @@ static int32_t set_parameter(void* instance, uint32_t index, const NvjValue* val
         return NVJ_FAILED;
     }
     if (strcmp(fault(), "setcrash") == 0 && index == PARAM_ON && value->number >= 0.5) {
-        volatile int* nothing = NULL;
+        volatile int* volatile nothing = NULL;
         *nothing = 1;
     }
     if (strcmp(fault(), "setfail") == 0 && index == PARAM_COUNT_VALUE) {

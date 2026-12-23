@@ -118,8 +118,7 @@ std::string nowText() {
     localtime_r(&now, &parts);
 #endif
     char text[32];
-    std::snprintf(text, sizeof(text), "%04d-%02d-%02d %02d:%02d:%02d", parts.tm_year + 1900, parts.tm_mon + 1, parts.tm_mday, parts.tm_hour, parts.tm_min, parts.tm_sec);
-    return text;
+    return std::strftime(text, sizeof(text), "%Y-%m-%d %H:%M:%S", &parts) > 0 ? text : "";
 }
 
 }

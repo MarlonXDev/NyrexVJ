@@ -67,7 +67,7 @@ Rules:
 - Keys that end in a space (`"Layer "`, `"Saved preset: "`) are the first part of a message that continues with a name or a number. NyrexVJ puts the space back if you forget it. Keep placeholders such as `%.2f`, `%d` and `<name>` and numbers like `16` unchanged.
 - Values must be plain text with at most 1000 characters. Empty values and values that are not text are ignored.
 - The built-in font only has the letters up to U+00FF (English, German, Spanish, French, Italian, Portuguese, Dutch, the Nordic languages and similar). Texts with other characters, such as Cyrillic, Greek or Asian scripts, are skipped in your own files and Reload languages tells you how many. The system fonts that show the built-in languages with other letters are not used for files you write yourself.
-- A file can be at most 1 MiB, there is room for 16 language files, and a file that is not valid JSON or has no `code`, `name` or `translations` is skipped. The first problem is shown after Reload languages and written to the log.
+- A file can be at most 4 MiB with up to 16000 texts, there is room for 16 language files, and a file that is not valid JSON or has no `code`, `name` or `translations` is skipped. The first problem is shown after Reload languages and written to the log.
 
 ## Adding a built-in language
 

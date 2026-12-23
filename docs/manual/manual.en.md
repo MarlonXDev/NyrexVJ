@@ -10255,7 +10255,7 @@ A language is one `.json` file. You can start small: a text that you leave out s
 - Keep placeholders such as `%d` and `%.2f`.
 - A text on the left that ends with a space goes on with a name or a number. End yours with a space too.
 - Letters outside the Latin alphabet of Western Europe are skipped in your own files.
-- A file can have 1 MiB and 4000 texts, and there is room for 16 files. The template holds more texts than that, so translate the ones you see most first.
+- A file can have 4 MiB and 16000 texts, and there is room for 16 files. That is enough for every text of the program. Translate the ones you see most first.
 
 To make a language part of NyrexVJ itself, see docs/LANGUAGES.md of the project.
 

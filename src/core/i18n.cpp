@@ -22,8 +22,8 @@ namespace nvj {
 
 namespace {
 
-constexpr size_t kMaxLanguageFileBytes = 1024 * 1024;
-constexpr size_t kMaxLanguageEntries = 4000;
+constexpr size_t kMaxLanguageFileBytes = 4 * 1024 * 1024;
+constexpr size_t kMaxLanguageEntries = 16000;
 constexpr size_t kMaxTextLength = 1000;
 constexpr size_t kMaxUserLanguages = 16;
 

@@ -376,7 +376,7 @@ void App::drawAudioEvents() {
     ImGui::TextWrapped("%s", tr("Use them as a source in the Audio reactivity rows or as an event in the rules. They are estimates and fit music with a clear bass best."));
 }
 
-void App::drawAudioTracking() {
+void App::drawAudioAutoGain() {
     if (ImGui::Checkbox(trId("Automatic gain", "audioAutoGain"), &settings_.audioAutoGain)) {
         saveSettings(settings_);
     }
@@ -385,6 +385,9 @@ void App::drawAudioTracking() {
         ImGui::SameLine();
         ImGui::TextDisabled("x %.2f", static_cast<double>(audioHub_.mainAutoGain()));
     }
+}
+
+void App::drawAudioTracking() {
     if (ui::section(tr("Beat tracking"))) {
         const char* methods[2] = {tr("Classic"), tr("Improved")};
         const int method = settings_.audioTracking == "improved" ? 1 : 0;
@@ -479,6 +482,7 @@ void App::drawAudioTab() {
     ImGui::Checkbox(trId("Sync BPM to audio", "audioSyncBpm"), &settings_.audioSyncBpm);
 
     if (ui::section(tr("Analysis"))) {
+        drawAudioAutoGain();
         ui::sliderFloat(trId("Gain", "audioGain"), &settings_.audioGain, 0.1f, 8.0f, "%.2f", ImGuiSliderFlags_Logarithmic);
         ui::sliderFloat(trId("Smoothing", "audioSmoothing"), &settings_.audioSmoothing, 0.0f, 1.0f, "%.2f");
         ui::sliderFloat(trId("Beat sensitivity", "audioSensitivity"), &settings_.audioBeatSensitivity, 0.0f, 1.0f, "%.2f");

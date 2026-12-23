@@ -1722,7 +1722,9 @@ bool writeSettings(const Settings& settings, std::string* problem) {
     doc["gamepadInput"] = settings.gamepadInput;
     doc["autoRestart"] = settings.autoRestart;
     doc["presetsNewestFirst"] = settings.presetsNewestFirst;
-    doc["browserSingleClick"] = settings.browserSingleClick;
+    if (settings.browserSingleClick) {
+        doc["browserSingleClick"] = true;
+    }
     doc["twitchEnabled"] = settings.twitchEnabled;
     doc["oscQueryEnabled"] = settings.oscQueryEnabled;
     doc["hoverPreview"] = settings.hoverPreview;

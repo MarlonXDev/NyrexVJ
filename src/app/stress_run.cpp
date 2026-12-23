@@ -80,8 +80,8 @@ void App::startStressTest(double seconds, unsigned seed) {
     settings_.recordFolder = recordFolder_;
     settings_.recordStartAt = 0;
     settings_.recordLengthKind = 0;
-    settings_.streamOutUrl = kStreamTarget;
-    std::snprintf(streamOutUrl_, sizeof(streamOutUrl_), "%s", kStreamTarget);
+    settings_.streamOut.setFirstUrl(kStreamTarget);
+    settings_.streamOut.sound = audioRouteName(0);
     const std::vector<Composition>& looks = factoryPresets();
     for (int deck = 0; deck < 4 && !looks.empty(); ++deck) {
         engine_.switchDeck(deck);

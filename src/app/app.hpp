@@ -694,6 +694,7 @@ private:
     void drawAudioSource();
     void drawAudioInputs();
     unsigned audioInputMask() const;
+    void drawAudioAutoGain();
     void drawAudioTracking();
     void drawAudioTempoOptions();
     void drawAudioDelay();

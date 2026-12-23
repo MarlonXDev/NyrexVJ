@@ -602,7 +602,7 @@ void App::drawStreamPicture(bool running) {
     }
     if (constant) {
         ImGui::SetNextItemWidth(ui::px(120.0f));
-        ImGui::InputInt("kbit/s##streamOutBitrate", &stream.bitrate, 100, 1000);
+        ui::inputInt("kbit/s##streamOutBitrate", &stream.bitrate, 100, 1000);
         if (ImGui::IsItemDeactivatedAfterEdit()) {
             persistStreamOut();
         }

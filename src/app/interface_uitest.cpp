@@ -4659,10 +4659,10 @@ void App::buildInterfaceTest() {
             std::unique_ptr<Composition> comp;
         };
         const auto state = std::make_shared<StreamState>();
-        const auto scrollSettings = [](float aboveEnd) {
+        const auto scrollSettings = [](float fromTop) {
             for (ImGuiWindow* window : GImGui->Windows) {
                 if (window->WasActive && std::string(window->Name).find("settingsPage") != std::string::npos) {
-                    ImGui::SetScrollY(window, std::max(0.0f, window->ScrollMax.y - ui::px(aboveEnd)));
+                    ImGui::SetScrollY(window, std::min(window->ScrollMax.y, ui::px(fromTop)));
                 }
             }
         };
@@ -4705,29 +4705,31 @@ void App::buildInterfaceTest() {
         add(nullptr, 10, nullptr, [this, record, readTexture]() {
             const PictureFrom picture = pictureFrom("output:1");
             const std::vector<unsigned char> output = readTexture(picture.texture, picture.width, picture.height);
-            const std::uint8_t* grid = stage_.vrslGrid();
-            const int strip = DmxStrip::stripHeight(picture.width, picture.height);
+            const StripShape shape = stripShape(settings_.dmx);
+            const StripArea area = stripArea(shape, picture.width, picture.height);
+            const auto blockCenter = [](const StripArea& place, int height, int column, int row) {
+                return std::pair<int, int>(static_cast<int>(place.x + (static_cast<float>(column) + 0.5f) * place.block), height - 1 - static_cast<int>(place.y + (static_cast<float>(row) + 0.5f) * place.block));
+            };
+            const auto cellValue = [this](int column, int row) { return static_cast<int>(stage_.strip()[(row * kVrslColumns + column) * kVrslColors]); };
             int wrong = 0;
             int bright = 0;
             for (int row = 0; row < kVrslRows && !output.empty(); ++row) {
                 for (int column = 0; column < kVrslColumns; ++column) {
-                    const int x = (column * 2 + 1) * picture.width / (kVrslColumns * 2);
-                    const int y = picture.height - 1 - (row * 2 + 1) * strip / (kVrslRows * 2);
+                    const auto [x, y] = blockCenter(area, picture.height, column, row);
                     const int shown = output[(static_cast<size_t>(y) * static_cast<size_t>(picture.width) + static_cast<size_t>(x)) * 4u];
-                    const int wanted = grid[row * kVrslColumns + column];
+                    const int wanted = cellValue(column, row);
                     wrong += std::abs(shown - wanted) > 1 ? 1 : 0;
                     bright += wanted > 60 ? 1 : 0;
                 }
             }
             record("the strip on an output keeps its exact values below a color correction", !output.empty() && wrong == 0 && bright > 100, std::to_string(wrong) + " wrong cells, " + std::to_string(bright) + " bright cells");
             const std::vector<unsigned char> main = readTexture(engine_.outputTexture(), engine_.width(), engine_.height());
-            const int mainStrip = DmxStrip::stripHeight(engine_.width(), engine_.height());
+            const StripArea mainArea = stripArea(shape, engine_.width(), engine_.height());
             int same = 0;
             for (int column = 0; column < kVrslColumns && !main.empty(); ++column) {
-                const int x = (column * 2 + 1) * engine_.width() / (kVrslColumns * 2);
-                const int y = engine_.height() - 1 - mainStrip / (kVrslRows * 2);
+                const auto [x, y] = blockCenter(mainArea, engine_.height(), column, 0);
                 const unsigned char* pixel = &main[(static_cast<size_t>(y) * static_cast<size_t>(engine_.width()) + static_cast<size_t>(x)) * 4u];
-                same += std::abs(static_cast<int>(pixel[0]) - static_cast<int>(grid[column])) <= 1 && pixel[0] == pixel[1] && pixel[1] == pixel[2] ? 1 : 0;
+                same += std::abs(static_cast<int>(pixel[0]) - cellValue(column, 0)) <= 1 && pixel[0] == pixel[1] && pixel[1] == pixel[2] ? 1 : 0;
             }
             record("the composition stays free of a strip that belongs to an output", same < kVrslColumns / 2, std::to_string(same) + " of 120 cells look like the strip");
         });
@@ -4742,13 +4744,13 @@ void App::buildInterfaceTest() {
             settings_.streamOut.from = "output:1";
             settings_.streamOut.sound = "tone";
             settings_.streamOut.bitrate = 2500;
-            openSettings(SettingsOutput);
-        }, 120, [this]() { return recordCapsKnown_; }, [this, record]() {
+            openSettings(SettingsStream);
+        }, 400, [this]() { return recordCapsKnown_; }, [this, record]() {
             record("the stream page knows the formats of this computer", recordCapsKnown_, "");
         });
-        for (const float aboveEnd : {0.0f, 260.0f}) {
-            add([scrollSettings, aboveEnd]() { scrollSettings(aboveEnd); }, 6);
-            shot(("stream-page-" + std::to_string(static_cast<int>(aboveEnd))).c_str());
+        for (const float fromTop : {0.0f, 260.0f}) {
+            add([scrollSettings, fromTop]() { scrollSettings(fromTop); }, 6);
+            shot(("stream-page-" + std::to_string(static_cast<int>(fromTop))).c_str());
         }
         add([this]() {
             if (recordCaps_.available(RecordProfile::H264Software)) {
@@ -4760,7 +4762,7 @@ void App::buildInterfaceTest() {
             const bool possible = recordCaps_.available(RecordProfile::H264Software);
             record("two targets are tried at the same time and nothing is encoded without a connection", !possible || (streamOut_.active() && status.targets.size() == 2 && status.frames == 0), std::to_string(status.targets.size()) + " targets, " + std::to_string(status.frames) + " pictures");
         });
-        add([scrollSettings]() { scrollSettings(330.0f); }, 6);
+        add([scrollSettings]() { scrollSettings(110.0f); }, 6);
         shot("stream-running");
         add([this]() { toggleStreamTarget(1, false); }, 120, [this]() { return !streamOut_.active() || streamOut_.status().targets.size() == 1; }, [this, record]() {
             const bool possible = recordCaps_.available(RecordProfile::H264Software);

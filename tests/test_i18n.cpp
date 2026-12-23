@@ -370,6 +370,22 @@ void testUserLanguages() {
     CHECK(nvj::currentLanguage() == finnish);
     CHECK(std::string(nvj::tr("Save")) == "Tallenna");
 
+    std::string complete = R"({"code":"whole","name":"Whole","translations":{"Save":"Tallenna")";
+    for (int i = 0; i < 9000; ++i) {
+        complete += ",\"" + std::string(60, 'a') + std::to_string(i) + "\":\"" + std::string(70, 'b') + std::to_string(i) + "\"";
+    }
+    writeFile(folder / "whole.json", complete + "}}");
+    CHECK(complete.size() > 1024 * 1024);
+    CHECK(nvj::loadUserLanguages(folder.string()).loaded == 2);
+    nvj::setLanguage(nvj::languageFromCode("whole"));
+    int translated = 0;
+    for (int i = 0; i < 9000; ++i) {
+        translated += std::string(nvj::tr((std::string(60, 'a') + std::to_string(i)).c_str())) == std::string(70, 'b') + std::to_string(i) ? 1 : 0;
+    }
+    CHECK(translated == 9000);
+    std::filesystem::remove(folder / "whole.json");
+    nvj::setLanguage(finnish);
+
     std::filesystem::remove(folder / "suomi.json");
     const nvj::UserLanguageReport gone = nvj::loadUserLanguages(folder.string());
     CHECK(gone.loaded == 0);

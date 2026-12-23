@@ -7,6 +7,7 @@
 #include "audio/stream_blend.hpp"
 #include "check.hpp"
 #include "core/delay_line.hpp"
+#include "media/stream_sound.hpp"
 
 #include <algorithm>
 #include <atomic>
@@ -450,6 +451,40 @@ void testFeedsKeepSides() {
     CHECK(hub.recorderRate() == 44100);
 }
 
+void testStreamHearsInput() {
+    auto wire = std::make_shared<Wire>();
+    wire->rate = 44100;
+    nvj::AudioHub hub(factoryFor(wire));
+    nvj::StereoTap tap;
+    nvj::SoundPump pump;
+    hub.setFeed(nvj::SoundFeed::Stream, &tap);
+    hub.setFeedRoute(nvj::SoundFeed::Stream, nvj::audioRouteFromName("1"));
+    CHECK(hub.input(0).select("wire"));
+    size_t offset = 0;
+    std::vector<float> sent;
+    for (int i = 0; i <= 240; ++i) {
+        feed(wire, 735, offset);
+        hub.update(1.0 / 60.0, 120.0f);
+        const std::vector<float>& chunk = pump.pull(&tap, i / 60.0, 48000);
+        if (i > 60) {
+            sent.insert(sent.end(), chunk.begin(), chunk.end());
+        }
+    }
+    CHECK(sent.size() == 180u * 800u * 2u);
+    CHECK(strengthInWindows(sent, 0, 48000, 300.0).weakest > 0.48 && strengthInWindows(sent, 1, 48000, 300.0).strongest < 0.01);
+    CHECK(strengthInWindows(sent, 1, 48000, 3000.0).weakest > 0.45 && strengthInWindows(sent, 0, 48000, 3000.0).strongest < 0.01);
+    CHECK(pump.takePeaks().right > 0.45f);
+    hub.setFeed(nvj::SoundFeed::Stream, nullptr);
+    for (int i = 241; i <= 300; ++i) {
+        feed(wire, 735, offset);
+        hub.update(1.0 / 60.0, 120.0f);
+        pump.pull(&tap, i / 60.0, 48000);
+    }
+    pump.takePeaks();
+    pump.pull(&tap, 301 / 60.0, 48000);
+    CHECK(pump.takePeaks().left == 0.0f);
+}
+
 void testClipSoundRoute() {
     auto wire = std::make_shared<Wire>();
     nvj::AudioHub hub(factoryFor(wire));
@@ -671,6 +706,7 @@ int main() {
     testBlend();
     testProgramIds();
     testFeedsKeepSides();
+    testStreamHearsInput();
     testClipSoundRoute();
     testAnalysisDelay();
     testChooseNeverBlocks();

@@ -8166,6 +8166,8 @@ const Translation kJapanese[] = {
     {"The VRSL strip needs a picture in 16:9.", "VRSLストリップには 16:9 の映像が必要です。"},
     {"The time of day and the date in nodes and shaders count from the moment the job starts, so two files are not the same.", "ノードとシェーダーの時刻と日付は、ジョブが始まった時点から進みます。そのため、2つのファイルは同じにはなりません。"},
     {"MIDI and OSC nodes keep the values they have when the job starts.", "MIDIノードとOSCノードは、ジョブが始まったときの値を保ちます。"},
+    {"Emergency stop. The laser stays off until you arm it again.", "Emergency stop. The laser stays off until you arm it again."},
+    {"Connection lost. The laser stays off until you arm it again.", "Connection lost. The laser stays off until you arm it again."},
 };
 
 }

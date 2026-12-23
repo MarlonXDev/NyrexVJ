@@ -745,6 +745,12 @@ std::string clockText(double daySeconds) {
     return out;
 }
 
+std::string timeAhead(double seconds) {
+    char text[96];
+    std::snprintf(text, sizeof(text), tr("in %s"), clockText(seconds).c_str());
+    return text;
+}
+
 std::string differenceText(double seconds) {
     const long long whole = std::llround(std::fabs(seconds));
     if (whole < 30) {
@@ -877,7 +883,7 @@ void App::drawScheduleWindow() {
     const int next = nextPlannedIndex(plan, now);
     if (next >= 0) {
         const double wait = -planOffsetSeconds(plan[static_cast<size_t>(next)].minutes, now);
-        ImGui::Text("%s %s %s %s", tr("Next:"), columnLabel(plan[static_cast<size_t>(next)].deck, plan[static_cast<size_t>(next)].column).c_str(), planTimeText(plan[static_cast<size_t>(next)].minutes).c_str(), (std::string("(") + tr("in") + " " + clockText(wait) + ")").c_str());
+        ImGui::Text("%s %s %s %s", tr("Next:"), columnLabel(plan[static_cast<size_t>(next)].deck, plan[static_cast<size_t>(next)].column).c_str(), planTimeText(plan[static_cast<size_t>(next)].minutes).c_str(), ("(" + timeAhead(wait) + ")").c_str());
         ImGui::SameLine();
         const PlannedColumn& upcoming = plan[static_cast<size_t>(next)];
         if (ImGui::SmallButton(upcoming.deck == comp.activeDeck ? tr("Start it now") : tr("Switch the deck and start"))) {

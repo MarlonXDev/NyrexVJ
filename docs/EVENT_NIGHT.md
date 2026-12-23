@@ -58,3 +58,9 @@ Silence means that the level of the main sound input is below -48 dB, or that a 
 - The colours of a DJ are set, not mixed with colours that an animation or a rule writes.
 - The still picture is a picture. Sound goes on.
 - The line-up is not part of a collaboration session. Each computer has its own.
+
+## Tests
+
+- `nvj_lineup_tests`: the text list, the order and who plays, the file, decks and columns that move, readiness, planned starts, file names, the view of the prepared deck with kept layers, undo of the prepared deck, rules by clock, silence and signals, live sources that drop out, the emergency picture by itself and the settings.
+- `NYREXVJ_UITEST_SECTION=event NyrexVJ --interface-uitest`: an evening from the pasted list over Next DJ, preparing and taking a deck, the still picture, the emergency picture, the planned question, a rule and a planned column to another show that loads with its transition. It looks at the pixels of the output.
+- `NyrexVJ --record-selftest`: the next recording file with its overlap.

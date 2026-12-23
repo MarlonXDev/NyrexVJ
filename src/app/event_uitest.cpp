@@ -267,7 +267,10 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
         record("undo brings it back and leaves the deck on air alone", engine_.comp.decks[1].layers[0].cells[1] == state->clips[3] && engine_.comp.activeDeck == 0 && engine_.preparedDeck() == 1 && isColor(air(), kRed), textOf(air()));
     });
     both("event-prepare");
-    add([this]() { control_.fireTarget("deck/take", 1.0f); }, 200, [this]() { return engine_.comp.activeDeck == 1 && !engine_.transitioning() && engine_.preparedDeck() < 0; }, [this, record, playing]() {
+    add([this]() {
+        lineUpRun_.changedAt = -10.0;
+        control_.fireTarget("deck/take", 1.0f);
+    }, 200, [this]() { return engine_.comp.activeDeck == 1 && !engine_.transitioning() && engine_.preparedDeck() < 0; }, [this, record, playing]() {
         record("taking the prepared deck of the next DJ starts this DJ", engine_.comp.activeDeck == 1 && playing() == "DJ Nachtlicht" && engine_.preparedDeck() < 0, playing() + ", deck " + std::to_string(engine_.comp.activeDeck + 1));
     });
     add(nullptr, 20, nullptr, [this, state, record]() {
@@ -275,12 +278,15 @@ void App::buildEventNightTest(const UiTestAdd& step, const UiTestRecord& write, 
         record("the DJ brings the own colors", std::fabs(layer.colorA[0] - 0.9f) < 0.01f && std::fabs(layer.colorB[2] - 0.9f) < 0.01f, std::to_string(layer.colorA[0]) + ", " + std::to_string(layer.colorB[2]));
         record("the logo clip shows the logo of this DJ", engine_.lineUpClipShown(0) == state->clips[3], std::to_string(engine_.lineUpClipShown(0)));
     });
-    add([this]() { control_.fireTarget("dj/previous", 1.0f); }, 200, [this, playing]() { return playing() == "Warm-up Crew" && !engine_.transitioning(); }, [record, playing, air]() {
+    add([this]() {
+        lineUpRun_.changedAt = -10.0;
+        control_.fireTarget("dj/previous", 1.0f);
+    }, 200, [this, playing]() { return playing() == "Warm-up Crew" && !engine_.transitioning(); }, [record, playing, air]() {
         record("the control target for the previous DJ goes back", playing() == "Warm-up Crew" && isColor(air(), kRed), playing() + ", " + textOf(air()));
     });
 
     press(ImGuiKey_F, true, true);
-    add([this]() { engine_.trigger(0, 1); }, 30, nullptr, [this, record, air]() {
+    add([this]() { engine_.trigger(0, 1); }, 200, [this]() { return isColor(centreOf(engine_.livePicture()), kGrey); }, [this, record, air]() {
         record("the still picture holds the way out while the show goes on", engine_.stillPicture() && isColor(air(), kRed) && isColor(centreOf(engine_.livePicture()), kGrey), "out " + textOf(air()) + ", show " + textOf(centreOf(engine_.livePicture())));
     });
     both("event-still");

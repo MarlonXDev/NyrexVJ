@@ -4792,6 +4792,7 @@ void Engine::followShape(const ShapeChange& change) {
 }
 
 void Engine::applyComposition(const Composition& source) {
+    leavePreparedDeck();
     const int wanted = checkedResolution(source.resolution);
     transition_ = Transition{};
     cycleSlot_ = -1;

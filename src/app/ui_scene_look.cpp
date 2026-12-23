@@ -235,7 +235,7 @@ bool textEditor(DocText& text) {
         text.text = buffer;
         changed = true;
     }
-    ImGui::SetItemTooltip("%s", tr("Up to 256 letters. The live values of text clips work here too: {time}, {seconds}, {date}, {bpm}, {beat}, {bar}, {timecode}, {title}, {countdown 22:00}, {subtitle name.srt} and {web https://address}."));
+    ImGui::SetItemTooltip("%s\n%s", tr("Up to 256 letters. The live values of text clips work here too: {time}, {seconds}, {date}, {bpm}, {beat}, {bar}, {timecode}, {title}, {countdown 22:00}, {subtitle name.srt} and {web https://address}."), tr("From the line-up: {dj}, {djtime}, {next} and {nexttime}. {title} is the song that plays."));
     Text3dStyle& style = text.style;
     ImGui::SetNextItemWidth(-FLT_MIN);
     if (ui::beginCombo("##docTextFont", style.font.c_str())) {

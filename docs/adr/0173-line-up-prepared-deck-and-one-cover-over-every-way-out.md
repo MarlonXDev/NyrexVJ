@@ -1,6 +1,6 @@
 # ADR 0173: Line-up, a prepared deck seen through a view, and one cover over every way out
 
-- **Status:** Accepted (0.137.0). Unit tests, interface tests and self tests on Linux with software OpenGL. Not run on a graphics card, on Windows, on macOS, with VRChat or with a real remote DJ.
+- **Status:** Accepted (0.137.0). Covered by unit tests, a section of the interface test and the recording self test, all with software OpenGL on Linux. Not run on a graphics card, with VRChat or with a real remote DJ.
 - **Date:** 2026-12-23
 - **Owners:** NyrexFur (MarlonXDev)
 - **Related:** [EVENT_NIGHT.md](../EVENT_NIGHT.md), [ADR 0028](0028-live-recording.md), [ADR 0033](0033-live-workflow.md), [ADR 0066](0066-event-graph-visual-scripting-on-control-targets.md), [ADR 0089](0089-live-stability-matrix-4k-composition-and-schedule-drift.md), [ADR 0171](0171-nothing-waits-on-the-render-thread-bounded-loading-background-saving-and-a-safety-net.md)

@@ -4701,7 +4701,7 @@ void App::buildInterfaceTest() {
             hit.section = tr("3D scenes");
             hit.label = tr("Smooth 3D edges");
             openSettingsAt(hit);
-        }, 40, nullptr, [record]() {
+        }, 40, []() { return ui::labelFinder.active && ui::labelFinder.rect.GetHeight() > 1.0f; }, [record]() {
             record("scene-stage: the settings show the smooth edges of 3D scenes", ui::labelFinder.active && ui::labelFinder.rect.GetHeight() > 1.0f, "");
         });
         shot("scene-stage-settings");

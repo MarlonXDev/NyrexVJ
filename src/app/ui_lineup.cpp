@@ -60,7 +60,12 @@ std::string spanText(double seconds) {
 
 std::string distanceText(int minutes) {
     const double offset = planOffsetSeconds(minutes, localDaySeconds());
-    return offset <= 0.0 ? std::string(tr("in")) + " " + spanText(offset) : spanText(offset) + " " + tr("late");
+    if (offset > 0.0) {
+        return spanText(offset) + " " + tr("late");
+    }
+    char text[96];
+    std::snprintf(text, sizeof(text), tr("in %s"), spanText(offset).c_str());
+    return text;
 }
 
 ImVec4 distanceColor(int minutes) {
@@ -256,7 +261,7 @@ void App::drawLineUpNow(float width) {
         }
         ImGui::PopTextWrapPos();
     } else {
-        bigText(lineup.entries.empty() ? tr("The line-up is empty") : tr("None"), 2.0f, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), room);
+        bigText(lineup.entries.empty() ? tr("The line-up is empty") : "-", 2.0f, ImGui::GetStyleColorVec4(ImGuiCol_TextDisabled), room);
     }
     ImGui::EndGroup();
 
@@ -686,10 +691,10 @@ void App::drawLineUpEntry() {
     ImGui::SameLine();
     colortools::edit3("B##lineUpB", entry.colorB.data());
     ImGui::EndDisabled();
-    labelRight(tr("Note"));
+    label(tr("Note"));
     char note[kMaxLineUpNote + 1];
     utf::copyTo(note, entry.note);
-    ImGui::SetNextItemWidth(field);
+    ImGui::SetNextItemWidth(-FLT_MIN);
     if (ImGui::InputText("##note", note, sizeof(note))) {
         entry.note = note;
     }

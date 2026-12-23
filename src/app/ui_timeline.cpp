@@ -1205,7 +1205,7 @@ void App::drawTimelineLibrary() {
     ImGui::SetNextItemWidth(-FLT_MIN);
     ImGui::InputTextWithHint("##tlLibFilter", tr("Search"), view.libraryFilter, sizeof(view.libraryFilter));
     const std::string filter = lowerText(view.libraryFilter);
-    ImGui::TextDisabled("%s", tr("Drag onto a track, or double click to add at the playhead"));
+    ui::helpText(tr("Drag onto a track, or double click to add at the playhead"));
     ImGui::BeginChild("##tlLibList", ImVec2(0.0f, 0.0f), ImGuiChildFlags_None);
     const TimelineItemKind kind = static_cast<TimelineItemKind>(view.libraryTab);
     std::vector<std::pair<std::string, int>> entries;

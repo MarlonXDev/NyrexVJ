@@ -1430,6 +1430,7 @@ void App::drawOutputColor(OutputSpec& spec, int index) {
         }
         ImGui::EndDisabled();
         spec.display = sanitized(spec.display);
+        ImGui::PushTextWrapPos(0.0f);
         const DisplayPath* path = outputs_.displayPath(index);
         if (path != nullptr) {
             ImGui::TextDisabled("%s: %s, %s", tr("Window format"), describeDisplayDepth(*path).c_str(), tr(displayPathVerdict(*path)));
@@ -1463,6 +1464,7 @@ void App::drawOutputColor(OutputSpec& spec, int index) {
             ImGui::TextDisabled("%s: %s", tr("Driver offers"), describeDisplayExtensions(*path).c_str());
             ImGui::SetItemTooltip("%s", tr("Extensions that the driver lists. A listed extension is not proof that a 10 bit or HDR picture reaches the screen."));
         }
+        ImGui::PopTextWrapPos();
     }
 }
 

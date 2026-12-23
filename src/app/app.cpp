@@ -1,4 +1,5 @@
 #include "app/app.hpp"
+#include "app/help_text.hpp"
 #include "app/stream_question.hpp"
 #include "app/target_writer.hpp"
 #include "core/ndi_receiver.hpp"
@@ -2912,23 +2913,49 @@ namespace {
 
 char gHoverHelp[1024] = {};
 int gHoverHelpFrame = -1;
+bool gHoverHelpOpen = false;
 bool gHoverHelpOnly = false;
 
-bool captureHoverHelp(const char* fmt, va_list args) {
-    std::vsnprintf(gHoverHelp, sizeof(gHoverHelp), fmt, args);
-    gHoverHelpFrame = ImGui::GetFrameCount();
-    return !gHoverHelpOnly;
+bool showItemHelp(const char* fmt, va_list args) {
+    char text[2048];
+    std::vsnprintf(text, sizeof(text), fmt, args);
+    if (gHoverHelpOpen) {
+        utf::copyTo(gHoverHelp, text);
+        gHoverHelpFrame = ImGui::GetFrameCount();
+    }
+    if (!gHoverHelpOnly && ImGui::IsItemHovered(ImGuiHoveredFlags_ForTooltip)) {
+        showHelpText(text);
+    }
+    return false;
 }
 
+}
+
+void keepHelpInside(float width, float height) {
+    const ImGuiViewport* viewport = ImGui::GetWindowViewport();
+    if (viewport->Size.x > width * 1.2f && viewport->Size.y > height * 1.2f) {
+        ImGui::SetNextWindowViewport(viewport->ID);
+    }
+}
+
+void showHelpText(const char* text) {
+    const float width = ImGui::GetFontSize() * 36.0f;
+    keepHelpInside(width, width * 0.5f);
+    if (ImGui::BeginTooltipEx(ImGuiTooltipFlags_OverridePrevious, ImGuiWindowFlags_None)) {
+        ImGui::PushTextWrapPos(ImGui::GetCursorPosX() + width);
+        ImGui::TextUnformatted(text);
+        ImGui::PopTextWrapPos();
+        ImGui::EndTooltip();
+    }
 }
 
 void App::drawHoverHelp() {
+    GImNyrexHelpHook = showItemHelp;
+    gHoverHelpOpen = hoverHelpOpen_;
+    gHoverHelpOnly = hoverHelpOpen_ && hoverHelpOnly_;
     if (!hoverHelpOpen_) {
-        GImNyrexHelpHook = nullptr;
         return;
     }
-    GImNyrexHelpHook = captureHoverHelp;
-    gHoverHelpOnly = hoverHelpOnly_;
     ui::setNextWindowSize(ImVec2(360.0f, 160.0f), ImGuiCond_FirstUseEver);
     const std::string title = std::string(tr("Help under the mouse")) + "###hoverHelp";
     if (!ui::beginTool(title.c_str(), &hoverHelpOpen_)) {

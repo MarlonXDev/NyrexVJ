@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 #include "app/deck_bar_probe.hpp"
+#include "app/help_text.hpp"
 #include "app/plugin_previews.hpp"
 #include "app/prepared_scope.hpp"
 
@@ -1479,6 +1480,7 @@ void App::drawClipTile(int index, const ImVec2& size) {
         ImGui::TextUnformatted(clip.name.c_str());
         ImGui::EndDragDropSource();
     } else if (ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
+        keepHelpInside(ui::px(420.0f), ui::px(320.0f));
         ImGui::BeginTooltip();
         ImGui::TextUnformatted(clip.name.c_str());
         const std::vector<std::string>& clipTags = libraryMeta_.tags(clip.name);

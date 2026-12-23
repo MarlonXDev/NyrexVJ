@@ -5,6 +5,7 @@
 #include "render/effect_library.hpp"
 
 #include "app/deck_bar_probe.hpp"
+#include "app/help_text.hpp"
 #include "app/label_colors.hpp"
 #include "app/prepared_scope.hpp"
 #include "app/ui_common.hpp"
@@ -336,7 +337,7 @@ void App::drawDeckBar() {
             std::string tip = deckDisplayName(comp, d);
             tip += "\n";
             tip += preparedDeck >= 0 && active ? tr("Goes back to the deck on air. Everything you changed stays in the prepared deck.") : preparedDeck >= 0 ? tr("Opens a deck for editing while the deck on air plays on. Clicks then only choose what will start.") : used ? tr("Click to switch with a smooth transition") : tr("Empty. Click to start a new deck here");
-            ImGui::SetTooltip("%s", tip.c_str());
+            showHelpText(tip.c_str());
         }
         if (ImGui::BeginPopupContextItem("deckmenu")) {
             ImGui::TextDisabled("%s", deckDisplayName(comp, d).c_str());
@@ -730,7 +731,8 @@ void App::drawDeck() {
                 if (!comp.master.columnNotes[static_cast<size_t>(c)].empty()) {
                     about += comp.master.columnNotes[static_cast<size_t>(c)] + "\n\n";
                 }
-                ImGui::SetTooltip("%s%s", about.c_str(), preparing ? tr("Chooses what starts with this deck. Nothing changes on air.") : tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns."));
+                about += preparing ? tr("Chooses what starts with this deck. Nothing changes on air.") : tr("Plays this column. Drop a clip here to put it into the selected layer. Right click to insert, duplicate, move or remove columns.");
+                showHelpText(about.c_str());
             }
             if (ImGui::BeginPopupContextItem("##columnMenu")) {
                 const auto shape = [&](bool done, const char* text) {
@@ -1041,9 +1043,9 @@ void App::drawDeck() {
                 bool hovered = ImGui::IsItemHovered();
                 const std::string& cellNote = layer.notes[static_cast<size_t>(c)];
                 if (hovered && !cellNote.empty() && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayShort)) {
-                    ImGui::SetTooltip("%s", cellNote.c_str());
+                    showHelpText(cellNote.c_str());
                 } else if (hovered && !ImGui::IsMouseDown(ImGuiMouseButton_Left) && ImGui::IsItemHovered(ImGuiHoveredFlags_DelayNormal)) {
-                    ImGui::SetTooltip("%s", preparing && clip >= 0 ? tr("Chooses what starts with this deck. Nothing changes on air.") : clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Shift+click selects a range, Ctrl+Shift+click adds one cell. Drag it to an empty cell to copy it, to a filled cell to swap both. Right click for more.") : tr("Empty cell. Drag a clip here, or double click to search for one."));
+                    showHelpText(preparing && clip >= 0 ? tr("Chooses what starts with this deck. Nothing changes on air.") : clip >= 0 ? tr("Click to play. Ctrl+click to preview without playing. Shift+click selects a range, Ctrl+Shift+click adds one cell. Drag it to an empty cell to copy it, to a filled cell to swap both. Right click for more.") : tr("Empty cell. Drag a clip here, or double click to search for one."));
                 }
 
                 ImDrawList* draw = ImGui::GetWindowDrawList();

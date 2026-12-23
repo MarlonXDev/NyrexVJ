@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 
+#include "app/help_text.hpp"
 #include "app/ui_common.hpp"
 #include "core/ndi_receiver.hpp"
 #include "core/ndi_runtime.hpp"
@@ -235,7 +236,7 @@ void App::drawStreamControls(int slot) {
     const bool finished = entered || ImGui::IsItemDeactivatedAfterEdit();
     streamTyping_[index] = active && !finished;
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s", tr("Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"));
+        showHelpText(tr("Examples: rtspt://server/live/name, rtsp://192.168.1.20:8554/live, https://server/live/name.ts, srt://host:9000, udp://@192.168.1.5:5000"));
     }
     if (finished) {
         const std::string text = buffer;
@@ -303,7 +304,7 @@ void App::drawStreamControls(int slot) {
         ImGui::EndCombo();
     }
     if (ImGui::IsItemHovered()) {
-        ImGui::SetTooltip("%s", tr("Low latency keeps almost no buffer and may stutter on a bad network. Smooth buffers about a second and rides out bursts. Balanced sits between."));
+        showHelpText(tr("Low latency keeps almost no buffer and may stutter on a bad network. Smooth buffers about a second and rides out bursts. Balanced sits between."));
     }
     ImGui::PushTextWrapPos(0.0f);
     ImGui::TextDisabled("%s", tr("The sound of the stream can drive the visuals: choose it as Source in the Audio window, under Live source. When the sender stops, the picture freezes and the input reconnects by itself."));
@@ -351,7 +352,7 @@ void App::drawLiveInputControls(const ClipDef& def) {
                     persist();
                 }
                 if (ImGui::IsItemHovered()) {
-                    ImGui::SetTooltip("%s", tr("Uses the first NDI source found that is not the NyrexVJ output."));
+                    showHelpText(tr("Uses the first NDI source found that is not the NyrexVJ output."));
                 }
                 for (const NdiSourceInfo& source : sources) {
                     if (ImGui::Selectable(source.name.c_str(), wanted == source.name)) {

@@ -1,5 +1,6 @@
 #include "app/app.hpp"
 #include "app/deck_bar_probe.hpp"
+#include "app/help_text.hpp"
 
 #include "app/label_colors.hpp"
 #include "app/prepared_scope.hpp"
@@ -147,7 +148,7 @@ bool App::stripFader(const char* id, const char* letter, float* value, float low
     if (hovered || ImGui::IsItemActive()) {
         char shown[48];
         std::snprintf(shown, sizeof(shown), format, static_cast<double>(*value));
-        ImGui::SetTooltip("%s\n%s\n%s", tip, shown, tr("Double-click resets. Right click for more."));
+        showHelpText((std::string(tip) + "\n" + shown + "\n" + tr("Double-click resets. Right click for more.")).c_str());
     }
     bool openEntry = false;
     if (ImGui::BeginPopupContextItem("faderMenu")) {
@@ -350,7 +351,7 @@ void App::drawLayerStrip(int row, float height) {
             status += std::string("\n") + tr("Transition") + ": " + (layer.transitionRandom ? std::string(tr("Random transition")) : transitionLabel(layer.transitionType)) + seconds;
         }
         status += std::string("\n") + tr("Right click for more");
-        ImGui::SetTooltip("%s", status.c_str());
+        showHelpText(status.c_str());
     }
     if (layout.faders) {
         ImGui::SameLine(0.0f, style.gap);

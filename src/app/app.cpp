@@ -2781,8 +2781,8 @@ void App::drawControlMonitor() {
         if (ImGui::BeginTable("##universes", 4, ImGuiTableFlags_RowBg | ImGuiTableFlags_BordersInnerH | ImGuiTableFlags_ScrollY, ImVec2(0.0f, ui::px(110.0f)))) {
             ImGui::TableSetupColumn(tr("Universe"));
             ImGui::TableSetupColumn(tr("Channels"));
-            ImGui::TableSetupColumn(tr("Frames"));
-            ImGui::TableSetupColumn(tr("Last frame"));
+            ImGui::TableSetupColumn(tr("Packets"));
+            ImGui::TableSetupColumn(tr("Last message"));
             ImGui::TableHeadersRow();
             for (const auto& [universe, data] : monitor.universes()) {
                 ImGui::TableNextRow();

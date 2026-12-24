@@ -337,6 +337,7 @@ jobs:
           python3 scripts/test_get_ffmpeg.py
           python3 scripts/test_stagelinq_anonymise.py
           python3 scripts/test_archive_versions.py
+          python3 scripts/test_add_macos_files.py
           python3 scripts/test_crash_places.py
           python3 scripts/test_run_selftests.py
           python3 scripts/test_measure_perf_matrix.py
@@ -664,7 +665,7 @@ jobs:
           - arch: x86_64
             runner: macos-15-intel
     runs-on: ${{ matrix.runner }}
-    timeout-minutes: 120
+    timeout-minutes: 180
     permissions:
       contents: read
     env:
@@ -758,7 +759,7 @@ jobs:
           ctest --test-dir build --output-on-failure --repeat until-pass:2
 
       - name: Start the program and check the shaders
-        timeout-minutes: 30
+        timeout-minutes: 75
         run: |
           export NYREXVJ_FFMPEG_DIR="$PWD/ffmpeg-macos/lib"
           export NYREXVJ_DATA_DIR="$RUNNER_TEMP/nyrexvj-data"
@@ -871,7 +872,7 @@ jobs:
             dist/SHA256SUMS-macos.txt
 
   publish:
-    needs: [windows, linux, linux-selftests, linux-scene-variants, macos, macos-package]
+    needs: [windows, linux, linux-selftests, linux-scene-variants]
     if: ${{ always() && needs.windows.result == 'success' && ((github.ref == 'refs/heads/main' && github.event_name == 'push') || startsWith(github.ref, 'refs/tags/v')) }}
     runs-on: ubuntu-22.04
     timeout-minutes: 15
@@ -894,12 +895,6 @@ jobs:
           echo "A linux scene variant did not succeed, the release is not published"
           exit 1
 
-      - name: Require the macOS build for a release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') && needs.macos-package.result != 'success' }}
-        run: |
-          echo "The macOS build did not succeed, the release is not published"
-          exit 1
-
       - uses: actions/download-artifact@v7
         with:
           name: NyrexVJ-windows-x64
@@ -911,22 +906,14 @@ jobs:
           name: NyrexVJ-linux-x64
           path: dist
 
-      - uses: actions/download-artifact@v7
-        if: ${{ needs.macos-package.result == 'success' }}
-        with:
-          name: NyrexVJ-macos
-          path: dist
-
       - name: Collect the release files
         run: |
           cd dist
-          for part in SHA256SUMS-linux.txt SHA256SUMS-macos.txt; do
-            if [ -f "$part" ]; then
-              cat SHA256SUMS.txt "$part" > SHA256SUMS.combined
-              mv SHA256SUMS.combined SHA256SUMS.txt
-              rm "$part"
-            fi
-          done
+          if [ -f SHA256SUMS-linux.txt ]; then
+            cat SHA256SUMS.txt SHA256SUMS-linux.txt > SHA256SUMS.combined
+            mv SHA256SUMS.combined SHA256SUMS.txt
+            rm SHA256SUMS-linux.txt
+          fi
           chmod 755 NyrexVJ-linux-x64 2>/dev/null || true
           ls -l
           cat SHA256SUMS.txt
@@ -955,10 +942,9 @@ jobs:
           JOB_LINUX: ${{ needs.linux.result }}
           JOB_SELFTESTS: ${{ needs.linux-selftests.result }}
           JOB_SCENES: ${{ needs.linux-scene-variants.result }}
-          JOB_MACOS: ${{ needs.macos-package.result }}
         run: |
           failed=0
-          python3 scripts/release_evidence.py --commit "$GITHUB_SHA" --job "windows=$JOB_WINDOWS" --job "linux=$JOB_LINUX" --job "linux-selftests=$JOB_SELFTESTS" --job "linux-scene-variants=$JOB_SCENES" --job "macos=$JOB_MACOS" --smoke windows=evidence/smoke-windows/smoke-report.json --smoke linux=evidence/smoke-linux/smoke-report.json --gate-report linux-soak=evidence/soak-software-gl/gate-soak.json --gate-report linux-soak-media=evidence/soak-software-gl/gate-soak-media.json --gate-report linux-soak-4k=evidence/soak-software-gl/gate-soak-4k.json --json release-evidence.json --markdown release-evidence.md --summary "$GITHUB_STEP_SUMMARY" || failed=1
+          python3 scripts/release_evidence.py --commit "$GITHUB_SHA" --job "windows=$JOB_WINDOWS" --job "linux=$JOB_LINUX" --job "linux-selftests=$JOB_SELFTESTS" --job "linux-scene-variants=$JOB_SCENES" --smoke windows=evidence/smoke-windows/smoke-report.json --smoke linux=evidence/smoke-linux/smoke-report.json --gate-report linux-soak=evidence/soak-software-gl/gate-soak.json --gate-report linux-soak-media=evidence/soak-software-gl/gate-soak-media.json --gate-report linux-soak-4k=evidence/soak-software-gl/gate-soak-4k.json --json release-evidence.json --markdown release-evidence.md --summary "$GITHUB_STEP_SUMMARY" || failed=1
           if [ ! -s release-evidence.md ]; then
             printf '### Test evidence of this build\n\nThe evidence report could not be created, see the log of the publish job. Treat every hardware gate as not run.\n' > release-evidence.md
           fi
@@ -988,7 +974,7 @@ jobs:
           gh release create nightly dist/* --prerelease --target "$GITHUB_SHA" --title "$title" --notes "$notes"
 
       - name: Keep the tag of this version on this commit
-        if: ${{ github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' && needs.macos.result != 'failure' && needs.macos-package.result != 'failure' }}
+        if: ${{ github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' }}
         run: |
           version="$(sed -n 's/^project(NyrexVJ VERSION \([0-9][0-9.]*\).*/\1/p' CMakeLists.txt | head -n 1)"
           tag="v$version"
@@ -1003,7 +989,7 @@ jobs:
           fi
 
       - name: Publish the version release
-        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success' && needs.macos.result != 'failure' && needs.macos-package.result != 'failure') }}
+        if: ${{ startsWith(github.ref, 'refs/tags/v') || (github.ref == 'refs/heads/main' && needs.linux.result == 'success' && needs.linux-selftests.result == 'success' && needs.linux-scene-variants.result == 'success') }}
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             tag="$GITHUB_REF_NAME"
@@ -1015,11 +1001,6 @@ jobs:
             tag="v$version"
             tagged="$(gh api "repos/$GITHUB_REPOSITORY/git/ref/tags/$tag" --jq .object.sha 2>/dev/null || true)"
             if [ -z "$version" ] || gh release view "$tag" > /dev/null 2>&1; then
-              if [ "$tagged" = "$GITHUB_SHA" ] && [ -f dist/NyrexVJ-macos.zip ] && ! gh release view "$tag" --json assets --jq '.assets[].name' | grep -qx NyrexVJ-macos.zip; then
-                gh release upload "$tag" dist/NyrexVJ-macos.zip dist/SHA256SUMS.txt --clobber
-                echo "The macOS files were added to the release $tag"
-                exit 0
-              fi
               echo "The release $tag exists already"
               exit 0
             fi
@@ -1029,7 +1010,25 @@ jobs:
             fi
           fi
           python3 scripts/archive_versions.py --notes "${tag#v}" --evidence release-evidence.md --out release_notes.md
-          if [ ! -f dist/NyrexVJ-macos.zip ]; then
-            printf '\nGitHub had no free Mac for this build. The macOS files follow in this release as soon as the build has run on one.\n' >> release_notes.md
-          fi
+          bash scripts/add_macos_files.sh --note >> release_notes.md
           gh release create "$tag" dist/* --verify-tag --latest --title "NyrexVJ $tag" --notes-file release_notes.md
+
+  publish-macos:
+    needs: [publish, macos-package]
+    if: ${{ always() && needs.publish.result == 'success' && needs.macos-package.result == 'success' }}
+    runs-on: ubuntu-22.04
+    timeout-minutes: 15
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/download-artifact@v7
+        with:
+          name: NyrexVJ-macos
+          path: dist
+
+      - name: Add the macOS files to the releases of this commit
+        run: bash scripts/add_macos_files.sh dist

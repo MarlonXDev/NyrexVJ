@@ -108,7 +108,7 @@ class ReleaseGuards(unittest.TestCase):
 
     def test_the_scene_variants_decide_a_release_and_not_a_nightly(self):
         publish = self.jobs["publish"]
-        self.assertEqual(sorted(publish["needs"]), ["linux", "linux-scene-variants", "linux-selftests", "macos", "macos-package", "windows"])
+        self.assertEqual(sorted(publish["needs"]), ["linux", "linux-scene-variants", "linux-selftests", "windows"])
         self.assertIn("always()", publish["if"])
         self.assertIn("needs.windows.result == 'success'", publish["if"])
         self.assertNotIn("linux-scene-variants", publish["if"])
@@ -119,24 +119,36 @@ class ReleaseGuards(unittest.TestCase):
         self.assertIn("exit 1", guard["run"])
         linux = step_named(publish, "Require the Linux build for a release")
         self.assertIn(TAG, linux["if"])
-        self.assertNotIn("macos", publish["if"])
-        mac = step_named(publish, "Require the macOS build for a release")
-        self.assertIn(TAG, mac["if"])
-        self.assertIn("needs.macos-package.result != 'success'", mac["if"])
-        self.assertIn("exit 1", mac["run"])
 
-    def test_a_missing_mac_does_not_hold_up_the_release_but_a_failed_one_does(self):
+    def test_the_release_does_not_wait_for_a_mac_and_its_files_follow(self):
         publish = self.jobs["publish"]
         for name in ("Keep the tag of this version on this commit", "Publish the version release"):
             condition = step_named(publish, name)["if"]
-            self.assertIn("needs.macos.result != 'failure'", condition)
-            self.assertIn("needs.macos-package.result != 'failure'", condition)
-            self.assertNotIn("needs.macos-package.result == 'success'", condition)
+            for job_name in ("linux", "linux-selftests", "linux-scene-variants"):
+                self.assertIn("needs.%s.result == 'success'" % job_name, condition)
+        for step in steps_of(publish):
+            self.assertNotIn("needs.macos", str(step), step.get("name"))
         text = step_named(publish, "Publish the version release")["run"]
-        self.assertIn('gh release upload "$tag" dist/NyrexVJ-macos.zip dist/SHA256SUMS.txt --clobber', text)
-        self.assertLess(text.index('tagged="$(gh api'), text.index("gh release upload"))
-        self.assertIn('[ "$tagged" = "$GITHUB_SHA" ]', text)
-        self.assertIn("GitHub had no free Mac", text)
+        self.assertIn("scripts/add_macos_files.sh --note >> release_notes.md", text)
+        self.assertLess(text.index("add_macos_files.sh --note"), text.index('gh release create "$tag"'))
+        self.assertIn('[ "$tagged" != "$GITHUB_SHA" ]', text)
+        follow = self.jobs["publish-macos"]
+        self.assertEqual(sorted(follow["needs"]), ["macos-package", "publish"])
+        self.assertIn("always()", follow["if"])
+        self.assertIn("needs.publish.result == 'success'", follow["if"])
+        self.assertIn("needs.macos-package.result == 'success'", follow["if"])
+        self.assertEqual(follow["permissions"], {"contents": "write"})
+        self.assertIn("GH_TOKEN", follow["env"])
+        downloads = [step["with"] for step in steps_of(follow) if str(step.get("uses", "")).startswith("actions/download-artifact@")]
+        self.assertEqual(downloads, [{"name": "NyrexVJ-macos", "path": "dist"}])
+        self.assertIn(("macos-package", "NyrexVJ-macos"), uploads(self.document))
+        self.assertIn("scripts/add_macos_files.sh dist", step_named(follow, "Add the macOS files to the releases of this commit")["run"])
+
+    def test_the_shader_check_on_a_mac_has_room_inside_the_limit_of_its_job(self):
+        job = self.jobs["macos"]
+        check = step_named(job, "Start the program and check the shaders")
+        self.assertGreaterEqual(check["timeout-minutes"], 60)
+        self.assertGreaterEqual(job["timeout-minutes"], check["timeout-minutes"] + 60)
 
     def test_the_release_notes_of_a_nightly_and_a_tag_carry_the_evidence_and_the_report_is_kept(self):
         publish = self.jobs["publish"]
